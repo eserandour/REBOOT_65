@@ -1,0 +1,2564 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>REBOOT 65</title>
+<style>
+  html, body { margin: 0; background: #101018; color: #c8c8d8; font: 15px/1.4 system-ui, sans-serif; }
+  main { max-width: 980px; margin: 0 auto; padding: 16px; }
+  h1 { font-size: 20px; letter-spacing: .15em; margin: 0 0 4px; color: #e8e8ff; }
+  .sous-titre { margin: 0 0 12px; color: #a8a8c0; font-size: 15px; }
+  .sous-titre a { color: #a8a8c0; }
+  #cadre { line-height: 0; }
+  #ecran { display: block; width: 100%; aspect-ratio: 4 / 3; image-rendering: pixelated; image-rendering: crisp-edges; outline: none; }
+  #cadre { position: relative; }
+  #saisie { position: absolute; left: 0; top: 0; width: 1px; height: 1px; opacity: 0; border: 0; padding: 0; resize: none; }
+  .barre { display: flex; gap: 8px; margin: 10px 0; flex-wrap: wrap; }
+  button { background: #2a2a44; color: #e8e8ff; border: 1px solid #44446a; border-radius: 4px; padding: 6px 12px; font: inherit; cursor: pointer; }
+  button:hover, select:hover { background: #36365a; }
+  select { background: #2a2a44; color: #e8e8ff; border: 1px solid #44446a; border-radius: 4px; padding: 6px 8px; font: inherit; }
+  .aide { font-size: 13px; color: #9090a8; }
+  dialog { background: #1a1a2a; color: #d8d8e8; border: 1px solid #44446a; border-radius: 8px; width: min(720px, 92vw); padding: 18px; }
+  dialog::backdrop { background: rgba(0,0,0,.6); }
+  dialog h2 { font-size: 17px; margin: 0 0 6px; color: #e8e8ff; }
+  #programme { width: 100%; box-sizing: border-box; background: #0c0c16; color: #e8e8ff; border: 1px solid #44446a; border-radius: 4px; padding: 8px; font: 14px/1.4 ui-monospace, Consolas, monospace; resize: vertical; }
+  #imResultat, #etResultat { white-space: pre-line; }
+  #avert { color: #ffb070; min-height: 1.2em; margin: 6px 0; font-size: 13px; }
+  dialog label { font-size: 14px; }
+  button.principal { background: #3a3a8a; border-color: #5a5aaa; }
+  .panneau { background: #16162a; border: 1px solid #33335a; border-radius: 6px; padding: 10px; margin: 6px 0 10px; }
+  .sortie { background: #0c0c16; color: #c8f0c8; font: 13px/1.35 ui-monospace, Consolas, monospace; padding: 8px; margin: 0; max-height: 340px; overflow: auto; white-space: pre; border-radius: 4px; }
+  .commande, #asmSource { width: 100%; box-sizing: border-box; background: #0c0c16; color: #e8e8ff; border: 1px solid #44446a; border-radius: 4px; padding: 6px 8px; font: 14px/1.4 ui-monospace, Consolas, monospace; margin-top: 6px; }
+  button.onglet.ouvert { background: #4a4a8a; }
+  #listeFichiers { border-collapse: collapse; font-size: 14px; }
+  #listeFichiers td { padding: 3px 10px 3px 0; }
+  #listeFichiers button { padding: 2px 8px; font-size: 13px; }
+  input[type=number], input:not([type]) { background: #0c0c16; color: #e8e8ff; border: 1px solid #44446a; border-radius: 3px; padding: 3px 5px; font: inherit; }
+  #voile { position: fixed; inset: 0; background: rgba(0,0,0,.75); display: flex; align-items: center; justify-content: center; cursor: pointer; z-index: 10; }
+  #voile[hidden] { display: none; }
+  #voile div { color: #fff; font-size: 26px; letter-spacing: .05em; }
+  body.oeuvre main { max-width: none; padding: 0; }
+  body.oeuvre h1, body.oeuvre .sous-titre, body.oeuvre .barre, body.oeuvre .aide, body.oeuvre .panneau { display: none; }
+  body.oeuvre #cadre { height: 100vh; display: flex; align-items: center; justify-content: center; }
+  body.oeuvre #ecran { width: auto; height: 100vh; max-width: 100vw; }
+  body.oeuvre { background: #000; }
+  kbd { background: #24243a; border: 1px solid #3a3a5a; border-radius: 3px; padding: 0 4px; font-size: 12px; }
+</style>
+</head>
+<body>
+<main>
+  <h1>REBOOT 65</h1>
+  <p class="sous-titre">Ordinateur virtuel 8 bits entièrement libre, dans le navigateur. <span class="version">Version 2026.12.08e</span> · <a href="manuel.html">Manuel</a></p>
+  <div id="cadre"><canvas id="ecran" width="320" height="240"></canvas><textarea id="saisie" autocomplete="off" autocapitalize="off" spellcheck="false"></textarea></div>
+  <div class="barre">
+    <button id="reinit">Réinitialiser</button>
+    <button id="coller">Coller un programme</button>
+    <select id="exemples"><option value="">Exemples…</option></select>
+    <button id="son">Son : activé</button>
+    <span style="flex:1"></span>
+    <button class="onglet" data-panneau="pMoniteur">Moniteur</button>
+    <button class="onglet" data-panneau="pAssembleur">Assembleur</button>
+    <button class="onglet" data-panneau="pFichiers">Fichiers</button>
+    <button id="publier">Publier…</button>
+  </div>
+  <section id="pMoniteur" class="panneau" hidden>
+    <pre id="monSortie" class="sortie">Moniteur de REBOOT 65 — tapez h pour l'aide.</pre>
+    <input id="monCmd" class="commande" autocomplete="off" spellcheck="false" placeholder="commande (h pour l'aide), puis Entrée">
+  </section>
+  <section id="pAssembleur" class="panneau" hidden>
+    <textarea id="asmSource" rows="16" spellcheck="false" autocomplete="off"></textarea>
+    <div class="barre">
+      <button id="asmCharger" class="principal">Assembler et charger</button>
+      <label>Banque pour $8000-$9FFF : <input id="asmBanque" type="number" min="0" max="255" value="255" style="width:5em"></label>
+      <span style="flex:1"></span>
+      <button id="asmOuvrir">Ouvrir…</button>
+      <button id="asmEnregistrer">Enregistrer la source</button>
+    </div>
+    <pre id="asmSortie" class="sortie"></pre>
+  </section>
+  <section id="pFichiers" class="panneau" hidden>
+    <p class="aide">Fichiers gardés dans ce navigateur : programmes (<code>LOAD "NOM"</code>, <code>SAVE "NOM"</code>) et fichiers de données (<code>OPEN</code>, <code>PRINT#</code>, <code>INPUT#</code>, <code>CLOSE</code>).
+    Déposez sur la page un fichier <code>.prg</code> (programme, y compris du C64), <code>.seq</code> (données), <code>.bas</code>/<code>.txt</code> (programme en texte),
+    <code>.s</code> (source assembleur), une image (<code>.png</code>, <code>.jpg</code>…), un son (<code>.wav</code>, <code>.mp3</code>, <code>.ogg</code>) ou tout autre fichier (chargé en mémoire étendue).</p>
+    <div class="barre"><button id="importer">Importer un fichier…</button></div>
+    <table id="listeFichiers"></table>
+  </section>
+  <p class="aide">
+    Cliquez sur l'écran puis tapez. <kbd>Échap</kbd> STOP ·
+    <kbd>Entrée</kbd> RETURN · <kbd>Retour arrière</kbd> DEL · <kbd>Inser</kbd> INST ·
+    <kbd>↖</kbd> HOME · <kbd>Maj</kbd>+<kbd>↖</kbd> effacer l'écran ·
+    <kbd>Ctrl</kbd>+<kbd>V</kbd> sur l'écran colle aussi un programme.
+    Les mots-clés peuvent être tapés en minuscules.
+    <code>SAVE "NOM"</code> et <code>LOAD "NOM"</code> gardent les programmes dans ce navigateur.
+  </p>
+</main>
+<input type="file" id="fichierImport" hidden>
+<input type="file" id="fichierAsm" accept=".s,.asm,.txt" hidden>
+<dialog id="fenEtendue">
+  <h2>Charger en mémoire étendue</h2>
+  <p id="etNom" class="aide"></p>
+  <label>Adresse de début (0 à 2097151) : <input id="etAdresse" type="number" min="0" max="2097151" value="0" style="width:9em"></label>
+  <p id="etSon"><label>Fréquence d'échantillonnage :
+    <select id="etFreq"><option>8000</option><option selected>11025</option><option>16000</option><option>22050</option><option>32000</option></select> Hz
+    (le son est converti en mono, 8 bits)</label></p>
+  <p id="etResultat" class="aide"></p>
+  <div class="barre"><span style="flex:1"></span><button id="etFermer">Fermer</button><button id="etCharger" class="principal">Charger</button></div>
+</dialog>
+<dialog id="fenImage">
+  <h2>Charger une image</h2>
+  <p id="imNom" class="aide"></p>
+  <p><label>Emplacement (0 à 24) : <input id="imNum" type="number" min="0" max="24" value="0" style="width:5em"></label>
+    <span class="aide">— l'image est rangée en mémoire étendue et s'affiche par <code>SHOW</code> suivi de ce numéro.</span></p>
+  <p><label><input type="radio" name="imCadre" value="remplir" checked> Remplir l'écran (recadrer)</label>
+     <label><input type="radio" name="imCadre" value="entiere"> Image entière (bandes noires)</label><br>
+     <label><input type="checkbox" id="imTrame"> Tramage (dégradés plus doux, grain visible)</label></p>
+  <canvas id="imApercu" width="320" height="240" style="width:480px;max-width:100%;image-rendering:pixelated;background:#000"></canvas>
+  <p id="imResultat" class="aide"></p>
+  <div class="barre"><span style="flex:1"></span><button id="imFermer">Fermer</button><button id="imCharger" class="principal">Convertir et charger</button></div>
+</dialog>
+<dialog id="fenPublier">
+  <h2>Publier une œuvre</h2>
+  <p class="aide">Crée une page HTML autonome qui contient la machine et le programme BASIC actuellement en mémoire. Il suffit de la déposer sur un site.</p>
+  <p><label>Titre : <input id="pubTitre" value="REBOOT 65" style="width:24em"></label></p>
+  <label><input type="checkbox" id="pubLancer" checked> Lancer le programme au premier clic (le clic autorise aussi le son)</label><br>
+  <label><input type="checkbox" id="pubSeul" checked> Écran seul (sans boutons ni aide)</label><br>
+  <label><input type="checkbox" id="pubEtendue"> Inclure la mémoire étendue de l'adresse
+    <input id="pubEtDebut" type="number" value="0" min="0" style="width:8em"> sur
+    <input id="pubEtLong" type="number" value="8192" min="0" style="width:8em"> octets</label>
+  <p id="pubInfo" class="aide"></p>
+  <div class="barre"><span style="flex:1"></span><button id="pubAnnuler">Annuler</button><button id="pubCreer" class="principal">Créer la page</button></div>
+</dialog>
+<div id="voile" hidden><div>▶ Cliquez pour commencer</div></div>
+<dialog id="fenetre">
+  <h2>Coller un programme BASIC</h2>
+  <p class="aide">Collez le programme ici (Ctrl+V), ou ouvrez un fichier <code>.bas</code> ou <code>.txt</code>. Les lignes seront tapées une à une, comme au clavier.</p>
+  <textarea id="programme" rows="18" spellcheck="false" autocomplete="off" placeholder="10 print &quot;bonjour&quot;&#10;20 goto 10"></textarea>
+  <p id="avert"></p>
+  <label><input type="checkbox" id="effacer" checked> Redémarrer la machine avant (efface le programme en mémoire)</label><br>
+  <label><input type="checkbox" id="lancer"> Lancer le programme ensuite (RUN)</label>
+  <div class="barre">
+    <button id="ouvrir">Ouvrir un fichier…</button>
+    <span style="flex:1"></span>
+    <button id="annuler">Annuler</button>
+    <button id="taper" class="principal">Taper le programme</button>
+  </div>
+  <input type="file" id="fichier" accept=".bas,.txt,text/plain" hidden>
+</dialog>
+<script>
+// cpu65c02.js — REBOOT 65
+// Émulation du processeur 65C02 (jeu WDC complet : BBR/BBS/RMB/SMB, WAI, STP).
+// © 2026 ENTROPIE, licence MIT.
+
+(function (root) {
+'use strict';
+
+const C = 1, Z = 2, I = 4, D = 8, B = 16, U = 32, V = 64, N = 128;
+
+// durée de base de chaque instruction (65C02)
+const CYC = [
+ 7,6,2,1,5,3,5,5,3,2,2,1,6,4,6,5, 2,5,5,1,5,4,6,5,2,4,2,1,6,4,6,5,
+ 6,6,2,1,3,3,5,5,4,2,2,1,4,4,6,5, 2,5,5,1,4,4,6,5,2,4,2,1,4,4,6,5,
+ 6,6,2,1,3,3,5,5,3,2,2,1,3,4,6,5, 2,5,5,1,4,4,6,5,2,4,3,1,8,4,6,5,
+ 6,6,2,1,3,3,5,5,4,2,2,1,6,4,6,5, 2,5,5,1,4,4,6,5,2,4,4,1,6,4,6,5,
+ 3,6,2,1,3,3,3,5,2,2,2,1,4,4,4,5, 2,6,5,1,4,4,4,5,2,5,2,1,4,5,5,5,
+ 2,6,2,1,3,3,3,5,2,2,2,1,4,4,4,5, 2,5,5,1,4,4,4,5,2,4,2,1,4,4,4,5,
+ 2,6,2,1,3,3,5,5,2,2,2,3,4,4,6,5, 2,5,5,1,4,4,6,5,2,4,3,3,4,4,7,5,
+ 2,6,2,1,3,3,5,5,2,2,2,1,4,4,6,5, 2,5,5,1,4,4,6,5,2,4,4,1,4,4,7,5];
+
+class CPU65C02 {
+  constructor(read, write) {
+    this.read = read; this.write = write;
+    this.a = 0; this.x = 0; this.y = 0; this.s = 0xFD; this.p = U | I; this.pc = 0;
+    this.cycles = 0; this.irqLine = false; this.nmiPending = false;
+    this.waiting = false; this.stopped = false;
+  }
+  reset() {
+    this.s = 0xFD; this.p = U | I; this.waiting = false; this.stopped = false;
+    this.pc = this.read(0xFFFC) | (this.read(0xFFFD) << 8);
+    this.cycles += 7;
+  }
+  // ---- outils
+  rd16(a) { return this.read(a) | (this.read((a + 1) & 0xFFFF) << 8); }
+  rd16zp(a) { return this.read(a & 0xFF) | (this.read((a + 1) & 0xFF) << 8); }
+  push(v) { this.write(0x100 | this.s, v); this.s = (this.s - 1) & 0xFF; }
+  pull() { this.s = (this.s + 1) & 0xFF; return this.read(0x100 | this.s); }
+  nz(v) { this.p = (this.p & ~(N | Z)) | (v & N) | (v ? 0 : Z); return v; }
+  fetch() { const v = this.read(this.pc); this.pc = (this.pc + 1) & 0xFFFF; return v; }
+  fetch16() { const v = this.rd16(this.pc); this.pc = (this.pc + 2) & 0xFFFF; return v; }
+  interrupt(vec, brk) {
+    this.push(this.pc >> 8); this.push(this.pc & 0xFF);
+    this.push((this.p | U | (brk ? B : 0)) & (brk ? 0xFF : ~B));
+    this.p = (this.p | I) & ~D;
+    this.pc = this.rd16(vec);
+    this.cycles += 7;
+  }
+  adc(v) {
+    const a = this.a, c = this.p & C;
+    if (this.p & D) {
+      let lo = (a & 0x0F) + (v & 0x0F) + c;
+      let hi = (a & 0xF0) + (v & 0xF0);
+      if (lo > 9) { lo += 6; }
+      if (lo > 0x0F) hi += 0x10;
+      const ov = (~(a ^ v) & (a ^ hi) & 0x80);
+      if (hi > 0x90) hi += 0x60;
+      this.p = (this.p & ~(C | V)) | (hi > 0xFF ? C : 0) | (ov ? V : 0);
+      this.a = this.nz(((lo & 0x0F) | hi) & 0xFF);
+      this.cycles++;
+    } else {
+      const r = a + v + c;
+      this.p = (this.p & ~(C | V)) | (r > 0xFF ? C : 0) | ((~(a ^ v) & (a ^ r) & 0x80) ? V : 0);
+      this.a = this.nz(r & 0xFF);
+    }
+  }
+  sbc(v) {
+    if (this.p & D) {
+      const a = this.a, c = this.p & C;
+      let lo = (a & 0x0F) - (v & 0x0F) - (1 - c);
+      let hi = (a & 0xF0) - (v & 0xF0);
+      if (lo < 0) { lo -= 6; hi -= 0x10; }
+      if (hi < 0) hi -= 0x60;
+      const r = a - v - (1 - c);
+      this.p = (this.p & ~(C | V)) | (r >= 0 ? C : 0) | (((a ^ v) & (a ^ r) & 0x80) ? V : 0);
+      this.a = this.nz(((lo & 0x0F) | hi) & 0xFF);
+      this.cycles++;
+    } else this.adc(v ^ 0xFF);
+  }
+  cmp(r, v) { const t = r - v; this.p = (this.p & ~C) | (t >= 0 ? C : 0); this.nz(t & 0xFF); }
+  branch(cond) {
+    const off = this.fetch();
+    if (cond) {
+      const t = (this.pc + (off < 128 ? off : off - 256)) & 0xFFFF;
+      this.cycles += ((t ^ this.pc) & 0xFF00) ? 2 : 1;
+      this.pc = t;
+    }
+  }
+  // ---- adresses effectives
+  zp() { return this.fetch(); }
+  zpx() { return (this.fetch() + this.x) & 0xFF; }
+  zpy() { return (this.fetch() + this.y) & 0xFF; }
+  abs() { return this.fetch16(); }
+  absx() { const b = this.fetch16(), a = (b + this.x) & 0xFFFF; if ((a ^ b) & 0xFF00) this.cycles++; return a; }
+  absy() { const b = this.fetch16(), a = (b + this.y) & 0xFFFF; if ((a ^ b) & 0xFF00) this.cycles++; return a; }
+  indx() { return this.rd16zp(this.fetch() + this.x); }
+  indy() { const b = this.rd16zp(this.fetch()), a = (b + this.y) & 0xFFFF; if ((a ^ b) & 0xFF00) this.cycles++; return a; }
+  zpi() { return this.rd16zp(this.fetch()); }
+  // read-modify-write
+  rmw(addr, f) { const v = f.call(this, this.read(addr)); this.write(addr, v); }
+  asl(v) { this.p = (this.p & ~C) | (v >> 7); return this.nz((v << 1) & 0xFF); }
+  lsr(v) { this.p = (this.p & ~C) | (v & 1); return this.nz(v >> 1); }
+  rol(v) { const c = this.p & C; this.p = (this.p & ~C) | (v >> 7); return this.nz(((v << 1) | c) & 0xFF); }
+  ror(v) { const c = this.p & C; this.p = (this.p & ~C) | (v & 1); return this.nz((v >> 1) | (c << 7)); }
+  inc(v) { return this.nz((v + 1) & 0xFF); }
+  dec(v) { return this.nz((v - 1) & 0xFF); }
+  bit(v) { this.p = (this.p & ~(N | V | Z)) | (v & (N | V)) | ((this.a & v) ? 0 : Z); }
+
+  // exécute au plus « budget » cycles ; renvoie les cycles consommés
+  run(budget) {
+    const start = this.cycles, end = start + budget;
+    while (this.cycles < end) {
+      if (this.nmiPending) { this.nmiPending = false; this.waiting = false; this.interrupt(0xFFFA, false); continue; }
+      if (this.irqLine) {
+        if (this.waiting) this.waiting = false;
+        if (!(this.p & I)) { this.interrupt(0xFFFE, false); continue; }
+      }
+      if (this.waiting || this.stopped) { this.cycles = end; break; }
+      this.step();
+    }
+    return this.cycles - start;
+  }
+
+  step() {
+    const op = this.fetch();
+    this.cycles += CYC[op];
+    let a, v;
+    switch (op) {
+      // LDA
+      case 0xA9: this.a = this.nz(this.fetch()); break;
+      case 0xA5: this.a = this.nz(this.read(this.zp())); break;
+      case 0xB5: this.a = this.nz(this.read(this.zpx())); break;
+      case 0xAD: this.a = this.nz(this.read(this.abs())); break;
+      case 0xBD: this.a = this.nz(this.read(this.absx())); break;
+      case 0xB9: this.a = this.nz(this.read(this.absy())); break;
+      case 0xA1: this.a = this.nz(this.read(this.indx())); break;
+      case 0xB1: this.a = this.nz(this.read(this.indy())); break;
+      case 0xB2: this.a = this.nz(this.read(this.zpi())); break;
+      // LDX
+      case 0xA2: this.x = this.nz(this.fetch()); break;
+      case 0xA6: this.x = this.nz(this.read(this.zp())); break;
+      case 0xB6: this.x = this.nz(this.read(this.zpy())); break;
+      case 0xAE: this.x = this.nz(this.read(this.abs())); break;
+      case 0xBE: this.x = this.nz(this.read(this.absy())); break;
+      // LDY
+      case 0xA0: this.y = this.nz(this.fetch()); break;
+      case 0xA4: this.y = this.nz(this.read(this.zp())); break;
+      case 0xB4: this.y = this.nz(this.read(this.zpx())); break;
+      case 0xAC: this.y = this.nz(this.read(this.abs())); break;
+      case 0xBC: this.y = this.nz(this.read(this.absx())); break;
+      // STA
+      case 0x85: this.write(this.zp(), this.a); break;
+      case 0x95: this.write(this.zpx(), this.a); break;
+      case 0x8D: this.write(this.abs(), this.a); break;
+      case 0x9D: a = (this.fetch16() + this.x) & 0xFFFF; this.write(a, this.a); break;
+      case 0x99: a = (this.fetch16() + this.y) & 0xFFFF; this.write(a, this.a); break;
+      case 0x81: this.write(this.indx(), this.a); break;
+      case 0x91: a = (this.rd16zp(this.fetch()) + this.y) & 0xFFFF; this.write(a, this.a); break;
+      case 0x92: this.write(this.zpi(), this.a); break;
+      // STX STY STZ
+      case 0x86: this.write(this.zp(), this.x); break;
+      case 0x96: this.write(this.zpy(), this.x); break;
+      case 0x8E: this.write(this.abs(), this.x); break;
+      case 0x84: this.write(this.zp(), this.y); break;
+      case 0x94: this.write(this.zpx(), this.y); break;
+      case 0x8C: this.write(this.abs(), this.y); break;
+      case 0x64: this.write(this.zp(), 0); break;
+      case 0x74: this.write(this.zpx(), 0); break;
+      case 0x9C: this.write(this.abs(), 0); break;
+      case 0x9E: a = (this.fetch16() + this.x) & 0xFFFF; this.write(a, 0); break;
+      // transferts
+      case 0xAA: this.x = this.nz(this.a); break;
+      case 0x8A: this.a = this.nz(this.x); break;
+      case 0xA8: this.y = this.nz(this.a); break;
+      case 0x98: this.a = this.nz(this.y); break;
+      case 0xBA: this.x = this.nz(this.s); break;
+      case 0x9A: this.s = this.x; break;
+      // pile
+      case 0x48: this.push(this.a); break;
+      case 0x68: this.a = this.nz(this.pull()); break;
+      case 0x08: this.push(this.p | B | U); break;
+      case 0x28: this.p = (this.pull() | U) & ~B; break;
+      case 0xDA: this.push(this.x); break;
+      case 0xFA: this.x = this.nz(this.pull()); break;
+      case 0x5A: this.push(this.y); break;
+      case 0x7A: this.y = this.nz(this.pull()); break;
+      // logique
+      case 0x29: this.a = this.nz(this.a & this.fetch()); break;
+      case 0x25: this.a = this.nz(this.a & this.read(this.zp())); break;
+      case 0x35: this.a = this.nz(this.a & this.read(this.zpx())); break;
+      case 0x2D: this.a = this.nz(this.a & this.read(this.abs())); break;
+      case 0x3D: this.a = this.nz(this.a & this.read(this.absx())); break;
+      case 0x39: this.a = this.nz(this.a & this.read(this.absy())); break;
+      case 0x21: this.a = this.nz(this.a & this.read(this.indx())); break;
+      case 0x31: this.a = this.nz(this.a & this.read(this.indy())); break;
+      case 0x32: this.a = this.nz(this.a & this.read(this.zpi())); break;
+      case 0x09: this.a = this.nz(this.a | this.fetch()); break;
+      case 0x05: this.a = this.nz(this.a | this.read(this.zp())); break;
+      case 0x15: this.a = this.nz(this.a | this.read(this.zpx())); break;
+      case 0x0D: this.a = this.nz(this.a | this.read(this.abs())); break;
+      case 0x1D: this.a = this.nz(this.a | this.read(this.absx())); break;
+      case 0x19: this.a = this.nz(this.a | this.read(this.absy())); break;
+      case 0x01: this.a = this.nz(this.a | this.read(this.indx())); break;
+      case 0x11: this.a = this.nz(this.a | this.read(this.indy())); break;
+      case 0x12: this.a = this.nz(this.a | this.read(this.zpi())); break;
+      case 0x49: this.a = this.nz(this.a ^ this.fetch()); break;
+      case 0x45: this.a = this.nz(this.a ^ this.read(this.zp())); break;
+      case 0x55: this.a = this.nz(this.a ^ this.read(this.zpx())); break;
+      case 0x4D: this.a = this.nz(this.a ^ this.read(this.abs())); break;
+      case 0x5D: this.a = this.nz(this.a ^ this.read(this.absx())); break;
+      case 0x59: this.a = this.nz(this.a ^ this.read(this.absy())); break;
+      case 0x41: this.a = this.nz(this.a ^ this.read(this.indx())); break;
+      case 0x51: this.a = this.nz(this.a ^ this.read(this.indy())); break;
+      case 0x52: this.a = this.nz(this.a ^ this.read(this.zpi())); break;
+      // BIT
+      case 0x89: v = this.fetch(); this.p = (this.p & ~Z) | ((this.a & v) ? 0 : Z); break;
+      case 0x24: this.bit(this.read(this.zp())); break;
+      case 0x34: this.bit(this.read(this.zpx())); break;
+      case 0x2C: this.bit(this.read(this.abs())); break;
+      case 0x3C: this.bit(this.read(this.absx())); break;
+      // TRB TSB
+      case 0x14: case 0x1C: case 0x04: case 0x0C:
+        a = (op & 8) ? this.abs() : this.zp(); v = this.read(a);
+        this.p = (this.p & ~Z) | ((this.a & v) ? 0 : Z);
+        this.write(a, op & 0x10 ? v & ~this.a & 0xFF : v | this.a); break;
+      // ADC SBC
+      case 0x69: this.adc(this.fetch()); break;
+      case 0x65: this.adc(this.read(this.zp())); break;
+      case 0x75: this.adc(this.read(this.zpx())); break;
+      case 0x6D: this.adc(this.read(this.abs())); break;
+      case 0x7D: this.adc(this.read(this.absx())); break;
+      case 0x79: this.adc(this.read(this.absy())); break;
+      case 0x61: this.adc(this.read(this.indx())); break;
+      case 0x71: this.adc(this.read(this.indy())); break;
+      case 0x72: this.adc(this.read(this.zpi())); break;
+      case 0xE9: this.sbc(this.fetch()); break;
+      case 0xE5: this.sbc(this.read(this.zp())); break;
+      case 0xF5: this.sbc(this.read(this.zpx())); break;
+      case 0xED: this.sbc(this.read(this.abs())); break;
+      case 0xFD: this.sbc(this.read(this.absx())); break;
+      case 0xF9: this.sbc(this.read(this.absy())); break;
+      case 0xE1: this.sbc(this.read(this.indx())); break;
+      case 0xF1: this.sbc(this.read(this.indy())); break;
+      case 0xF2: this.sbc(this.read(this.zpi())); break;
+      // comparaisons
+      case 0xC9: this.cmp(this.a, this.fetch()); break;
+      case 0xC5: this.cmp(this.a, this.read(this.zp())); break;
+      case 0xD5: this.cmp(this.a, this.read(this.zpx())); break;
+      case 0xCD: this.cmp(this.a, this.read(this.abs())); break;
+      case 0xDD: this.cmp(this.a, this.read(this.absx())); break;
+      case 0xD9: this.cmp(this.a, this.read(this.absy())); break;
+      case 0xC1: this.cmp(this.a, this.read(this.indx())); break;
+      case 0xD1: this.cmp(this.a, this.read(this.indy())); break;
+      case 0xD2: this.cmp(this.a, this.read(this.zpi())); break;
+      case 0xE0: this.cmp(this.x, this.fetch()); break;
+      case 0xE4: this.cmp(this.x, this.read(this.zp())); break;
+      case 0xEC: this.cmp(this.x, this.read(this.abs())); break;
+      case 0xC0: this.cmp(this.y, this.fetch()); break;
+      case 0xC4: this.cmp(this.y, this.read(this.zp())); break;
+      case 0xCC: this.cmp(this.y, this.read(this.abs())); break;
+      // décalages, incréments
+      case 0x0A: this.a = this.asl(this.a); break;
+      case 0x06: this.rmw(this.zp(), this.asl); break;
+      case 0x16: this.rmw(this.zpx(), this.asl); break;
+      case 0x0E: this.rmw(this.abs(), this.asl); break;
+      case 0x1E: this.rmw((this.fetch16() + this.x) & 0xFFFF, this.asl); break;
+      case 0x4A: this.a = this.lsr(this.a); break;
+      case 0x46: this.rmw(this.zp(), this.lsr); break;
+      case 0x56: this.rmw(this.zpx(), this.lsr); break;
+      case 0x4E: this.rmw(this.abs(), this.lsr); break;
+      case 0x5E: this.rmw((this.fetch16() + this.x) & 0xFFFF, this.lsr); break;
+      case 0x2A: this.a = this.rol(this.a); break;
+      case 0x26: this.rmw(this.zp(), this.rol); break;
+      case 0x36: this.rmw(this.zpx(), this.rol); break;
+      case 0x2E: this.rmw(this.abs(), this.rol); break;
+      case 0x3E: this.rmw((this.fetch16() + this.x) & 0xFFFF, this.rol); break;
+      case 0x6A: this.a = this.ror(this.a); break;
+      case 0x66: this.rmw(this.zp(), this.ror); break;
+      case 0x76: this.rmw(this.zpx(), this.ror); break;
+      case 0x6E: this.rmw(this.abs(), this.ror); break;
+      case 0x7E: this.rmw((this.fetch16() + this.x) & 0xFFFF, this.ror); break;
+      case 0x1A: this.a = this.inc(this.a); break;
+      case 0xE6: this.rmw(this.zp(), this.inc); break;
+      case 0xF6: this.rmw(this.zpx(), this.inc); break;
+      case 0xEE: this.rmw(this.abs(), this.inc); break;
+      case 0xFE: this.rmw((this.fetch16() + this.x) & 0xFFFF, this.inc); break;
+      case 0x3A: this.a = this.dec(this.a); break;
+      case 0xC6: this.rmw(this.zp(), this.dec); break;
+      case 0xD6: this.rmw(this.zpx(), this.dec); break;
+      case 0xCE: this.rmw(this.abs(), this.dec); break;
+      case 0xDE: this.rmw((this.fetch16() + this.x) & 0xFFFF, this.dec); break;
+      case 0xE8: this.x = this.nz((this.x + 1) & 0xFF); break;
+      case 0xCA: this.x = this.nz((this.x - 1) & 0xFF); break;
+      case 0xC8: this.y = this.nz((this.y + 1) & 0xFF); break;
+      case 0x88: this.y = this.nz((this.y - 1) & 0xFF); break;
+      // sauts
+      case 0x4C: this.pc = this.fetch16(); break;
+      case 0x6C: this.pc = this.rd16(this.fetch16()); break;
+      case 0x7C: this.pc = this.rd16((this.fetch16() + this.x) & 0xFFFF); break;
+      case 0x20: a = this.fetch16(); v = (this.pc - 1) & 0xFFFF; this.push(v >> 8); this.push(v & 0xFF); this.pc = a; break;
+      case 0x60: this.pc = ((this.pull() | (this.pull() << 8)) + 1) & 0xFFFF; break;
+      case 0x40: this.p = (this.pull() | U) & ~B; this.pc = this.pull() | (this.pull() << 8); break;
+      case 0x00: this.pc = (this.pc + 1) & 0xFFFF; this.cycles -= 7; this.interrupt(0xFFFE, true); break;
+      // branchements
+      case 0x10: this.branch(!(this.p & N)); break;
+      case 0x30: this.branch(this.p & N); break;
+      case 0x50: this.branch(!(this.p & V)); break;
+      case 0x70: this.branch(this.p & V); break;
+      case 0x90: this.branch(!(this.p & C)); break;
+      case 0xB0: this.branch(this.p & C); break;
+      case 0xD0: this.branch(!(this.p & Z)); break;
+      case 0xF0: this.branch(this.p & Z); break;
+      case 0x80: this.branch(true); break;
+      // drapeaux
+      case 0x18: this.p &= ~C; break;
+      case 0x38: this.p |= C; break;
+      case 0x58: this.p &= ~I; break;
+      case 0x78: this.p |= I; break;
+      case 0xB8: this.p &= ~V; break;
+      case 0xD8: this.p &= ~D; break;
+      case 0xF8: this.p |= D; break;
+      case 0xEA: break;
+      case 0xCB: this.waiting = true; break;    // WAI
+      case 0xDB: this.stopped = true; break;    // STP
+      default:
+        if ((op & 0x0F) === 0x07) {            // RMB / SMB
+          a = this.zp(); v = this.read(a); const bitn = (op >> 4) & 7;
+          this.write(a, op & 0x80 ? v | (1 << bitn) : v & ~(1 << bitn));
+        } else if ((op & 0x0F) === 0x0F) {     // BBR / BBS
+          a = this.zp(); v = this.read(a); const bitn = (op >> 4) & 7;
+          const set = (v >> bitn) & 1;
+          this.branch(op & 0x80 ? set : !set);
+        } else {
+          // NOP du 65C02 : longueur 1, 2 ou 3 octets
+          const lo = op & 0x0F;
+          if (lo === 0x02) this.pc = (this.pc + 1) & 0xFFFF;
+          else if (op === 0x44) this.pc = (this.pc + 1) & 0xFFFF;
+          else if (op === 0x54 || op === 0xD4 || op === 0xF4) this.pc = (this.pc + 1) & 0xFFFF;
+          else if (op === 0x5C || op === 0xDC || op === 0xFC) this.pc = (this.pc + 2) & 0xFFFF;
+        }
+    }
+  }
+}
+
+if (typeof module !== 'undefined' && module.exports) module.exports = {CPU65C02};
+else root.CPU65C02 = CPU65C02;
+})(typeof window !== 'undefined' ? window : this);
+
+</script>
+<script>
+// machine.js — REBOOT 65
+// La machine : mémoire, circuits d'entrée-sortie, console, clavier, stockage.
+// Fonctionne dans le navigateur et avec Node (tests). © 2026 ENTROPIE, licence MIT.
+//
+// Carte mémoire
+//   $0000-$7FFF  mémoire vive (32 Ko)
+//   $8000-$9FFF  fenêtre sur la mémoire étendue (2 Mo, 256 banques de 8 Ko) — registre $FE00
+//   $A000-$BFFF  fenêtre sur la mémoire vidéo (256 Ko, 32 tranches de 8 Ko)  — registre $FE01
+//   $C000-$FDFF  ROM : BASIC puis KERNAL
+//   $FE00-$FEFF  registres des circuits
+//   $FF00-$FFFF  ROM : table de sauts du KERNAL et vecteurs
+//
+// Registres (voir doc/registres.md)
+
+(function (root) {
+'use strict';
+
+const CPU = (typeof module !== 'undefined' && module.exports) ? require('./cpu65c02.js').CPU65C02 : root.CPU65C02;
+
+const FREQ = 8000000;              // 8 MHz
+const IMAGES_PAR_S = 50;
+const CYCLES_IMAGE = FREQ / IMAGES_PAR_S;
+const CYCLES_JIFFY = FREQ / 60;    // horloge TI à 60 Hz, comme sur les Commodore
+const L = 320, H = 240, PAGE = L * H;
+const COLS = 40, ROWS = 24, CW = 8, CH = 10;
+
+// Palette de départ : 16 couleurs dans l'ordre du C64, 16 gris, cube 6×6×6, 8 gris
+function palettePrincipale() {
+  const p = new Uint8Array(256 * 3);
+  const c64 = [0x000000,0xFFFFFF,0x880000,0xAAFFEE,0xCC44CC,0x00CC55,0x0000AA,0xEEEE77,
+               0xDD8855,0x664400,0xFF7777,0x333333,0x777777,0xAAFF66,0x0088FF,0xBBBBBB];
+  for (let i = 0; i < 16; i++) { p[i*3] = c64[i] >> 16; p[i*3+1] = (c64[i] >> 8) & 255; p[i*3+2] = c64[i] & 255; }
+  for (let i = 0; i < 16; i++) { const g = Math.round(i * 255 / 15); p[(16+i)*3] = p[(16+i)*3+1] = p[(16+i)*3+2] = g; }
+  const lv = [0, 51, 102, 153, 204, 255];
+  for (let r = 0; r < 6; r++) for (let g = 0; g < 6; g++) for (let b = 0; b < 6; b++) {
+    const i = 32 + r * 36 + g * 6 + b; p[i*3] = lv[r]; p[i*3+1] = lv[g]; p[i*3+2] = lv[b];
+  }
+  for (let i = 0; i < 8; i++) { const g = Math.round(16 + i * 223 / 7); p[(248+i)*3] = p[(248+i)*3+1] = p[(248+i)*3+2] = g; }
+  return p;
+}
+
+// codes couleur du C64 (CHR$) -> numéro de couleur 0-15
+const CODES_COULEUR = {144:0, 5:1, 28:2, 159:3, 156:4, 30:5, 31:6, 158:7, 129:8, 149:9, 150:10, 151:11, 152:12, 153:13, 154:14, 155:15};
+
+function octet3(v, i, b) { const s = i * 8; return (v & ~(0xFF << s)) | (b << s); }
+
+// ------------------------------------------------------------------ console
+class Console {
+  constructor(m) {
+    this.m = m;
+    this.ch = new Uint8Array(COLS * ROWS).fill(32);
+    this.fg = new Uint8Array(COLS * ROWS);
+    this.bg = new Uint8Array(COLS * ROWS);
+    this.tr = new Uint8Array(COLS * ROWS);   // 1 = caractère sans fond (transparent)
+    this.transparent = false;
+    this.lien = new Uint8Array(ROWS);   // 1 = cette ligne prolonge la précédente
+    this.col = 0; this.row = 0;
+    this.encre = 14; this.fond = 6; this.inverse = false;
+    this.curseurVisible = false;
+    this.edition = false;       // saisie d'une ligne en cours
+    this.ligne = [];            // ligne prête à être lue par le KERNAL
+    this.pret = false;
+    this.debutCol = 0; this.debutRow = 0;
+    this.quotes = false;
+  }
+  page() { return (this.m.pageDessin % 3) * PAGE; }
+  dessinerCase(c, r) {
+    const i = r * COLS + c, code = this.ch[i], f = this.fg[i], b = this.bg[i];
+    const vram = this.m.vram, font = this.m.police;
+    let o = this.page() + r * CH * L + c * CW;
+    if (this.tr[i]) {                      // sans fond : seuls les points de la lettre
+      for (let y = 0; y < CH; y++, o += L) {
+        const bits = font[code * CH + y];
+        for (let x = 0; x < CW; x++) if (bits & (0x80 >> x)) vram[o + x] = f;
+      }
+      return;
+    }
+    for (let y = 0; y < CH; y++, o += L) {
+      const bits = font[code * CH + y];
+      for (let x = 0; x < CW; x++) vram[o + x] = (bits & (0x80 >> x)) ? f : b;
+    }
+  }
+  poser(c, r, code) {
+    const i = r * COLS + c;
+    this.ch[i] = code;
+    this.fg[i] = this.inverse ? this.fond : this.encre;
+    this.bg[i] = this.inverse ? this.encre : this.fond;
+    this.tr[i] = this.transparent && !this.inverse ? 1 : 0;
+    this.dessinerCase(c, r);
+  }
+  effacer() {
+    this.ch.fill(32); this.fg.fill(this.encre); this.bg.fill(this.fond); this.lien.fill(0); this.tr.fill(0);
+    this.m.vram.fill(this.fond, this.page(), this.page() + PAGE);
+    this.col = 0; this.row = 0;
+  }
+  defiler() {
+    this.ch.copyWithin(0, COLS); this.fg.copyWithin(0, COLS); this.bg.copyWithin(0, COLS); this.tr.copyWithin(0, COLS);
+    const n = (ROWS - 1) * COLS;
+    this.ch.fill(32, n); this.fg.fill(this.encre, n); this.bg.fill(this.fond, n); this.tr.fill(0, n);
+    this.lien.copyWithin(0, 1); this.lien[ROWS - 1] = 0;
+    const p = this.page(), v = this.m.vram;
+    v.copyWithin(p, p + CH * L, p + ROWS * CH * L);
+    v.fill(this.fond, p + (ROWS - 1) * CH * L, p + ROWS * CH * L);
+    if (this.debutRow > 0) this.debutRow--;
+  }
+  ligneSuivante(lier) {
+    const etaitSuite = this.lien[this.row];
+    this.row++;
+    if (this.row >= ROWS) { this.defiler(); this.row = ROWS - 1; }
+    this.lien[this.row] = (lier && !etaitSuite) ? 1 : 0;
+    if (!lier) this.lien[this.row] = 0;
+  }
+  avancer() {
+    this.col++;
+    if (this.col >= COLS) { this.col = 0; this.ligneSuivante(true); }
+  }
+  // début et longueur de la ligne logique qui contient la rangée r
+  ligneLogique(r) {
+    let r0 = r; if (this.lien[r0] && r0 > 0) r0--;
+    let n = 1; if (r0 + 1 < ROWS && this.lien[r0 + 1]) n = 2;
+    return [r0, n];
+  }
+  supprimer() {    // DEL : efface le caractère à gauche et ramène la fin de ligne
+    const [r0, n] = this.ligneLogique(this.row);
+    let pos = (this.row - r0) * COLS + this.col;
+    if (pos === 0) return;
+    pos--;
+    const fin = n * COLS;
+    for (let k = pos; k < fin - 1; k++) this.copierCase(r0, k + 1, k);
+    this.viderCase(r0, fin - 1);
+    this.col--; if (this.col < 0) { this.col = COLS - 1; this.row--; }
+  }
+  inserer() {     // INST : ouvre une case à la position du curseur
+    const [r0, n] = this.ligneLogique(this.row);
+    const pos = (this.row - r0) * COLS + this.col;
+    const fin = n * COLS;
+    if (this.ch[r0 * COLS + fin - 1] !== 32) {
+      if (n === 1 && r0 + 1 < ROWS + 1) {     // allonger la ligne logique
+        if (r0 === ROWS - 1) { this.defiler(); this.row--; return this.inserer(); }
+        this.insererRangee(r0 + 1); this.lien[r0 + 1] = 1;
+        return this.inserer();
+      }
+      return;
+    }
+    for (let k = fin - 1; k > pos; k--) this.copierCase(r0, k - 1, k);
+    this.viderCase(r0, pos);
+  }
+  insererRangee(r) {
+    const s = r * COLS;
+    this.ch.copyWithin(s + COLS, s, (ROWS - 1) * COLS); this.fg.copyWithin(s + COLS, s, (ROWS - 1) * COLS); this.bg.copyWithin(s + COLS, s, (ROWS - 1) * COLS); this.tr.copyWithin(s + COLS, s, (ROWS - 1) * COLS);
+    this.lien.copyWithin(r + 1, r, ROWS - 1);
+    this.ch.fill(32, s, s + COLS); this.fg.fill(this.encre, s, s + COLS); this.bg.fill(this.fond, s, s + COLS); this.tr.fill(0, s, s + COLS);
+    for (let rr = r; rr < ROWS; rr++) for (let c = 0; c < COLS; c++) this.dessinerCase(c, rr);
+  }
+  copierCase(r0, de, vers) {
+    const a = r0 * COLS + de, b = r0 * COLS + vers;
+    this.ch[b] = this.ch[a]; this.fg[b] = this.fg[a]; this.bg[b] = this.bg[a]; this.tr[b] = 0;
+    this.dessinerCase(vers % COLS, r0 + Math.floor(vers / COLS));
+  }
+  viderCase(r0, k) {
+    const b = r0 * COLS + k;
+    this.ch[b] = 32; this.fg[b] = this.encre; this.bg[b] = this.fond; this.tr[b] = 0;
+    this.dessinerCase(k % COLS, r0 + Math.floor(k / COLS));
+  }
+  // sortie d'un caractère (CHROUT)
+  ecrire(c) {
+    if (c === 13 || c === 141) { this.col = 0; this.inverse = false; this.quotes = false; this.ligneSuivante(false); return; }
+    if (c === 10) return;
+    if (c === 7) { this.m.son.bip(); return; }
+    if (c === 147) { this.effacer(); return; }
+    if (c === 19) { this.col = 0; this.row = 0; return; }
+    if (c === 17) { this.ligneSuivante(this.lien[this.row + 1] === 1 && this.row + 1 < ROWS); return; }
+    if (c === 145) { if (this.row > 0) this.row--; return; }
+    if (c === 29) { this.avancer(); return; }
+    if (c === 157) { if (this.col > 0) this.col--; else if (this.row > 0) { this.row--; this.col = COLS - 1; } return; }
+    if (c === 20) { this.supprimer(); return; }
+    if (c === 148) { this.inserer(); return; }
+    if (c === 18) { this.inverse = true; return; }
+    if (c === 146) { this.inverse = false; return; }
+    if (CODES_COULEUR[c] !== undefined) { this.encre = CODES_COULEUR[c]; return; }
+    if (c < 32 || (c >= 128 && c < 160)) return;
+    this.poser(this.col, this.row, c);
+    this.avancer();
+  }
+  // ---- saisie d'une ligne (éditeur plein écran)
+  commencerSaisie() {
+    this.edition = true; this.pret = false; this.ligne = [];
+    this.debutCol = this.col; this.debutRow = this.row;
+  }
+  touche(k) {      // une touche pendant la saisie
+    if (k === 13) { this.finirSaisie(); return; }
+    if (k === 34) this.quotes = !this.quotes;
+    // dans une chaîne entre guillemets, les codes de contrôle s'écrivent tels quels
+    this.ecrireSaisie(k);
+  }
+  ecrireSaisie(k) {
+    if (k === 20) { this.supprimer(); return; }
+    if (k === 148) { this.inserer(); return; }
+    if (k === 147 || k === 19 || k === 17 || k === 145 || k === 29 || k === 157) { this.ecrire(k); return; }
+    if (k === 18 || k === 146 || CODES_COULEUR[k] !== undefined) { this.ecrire(k); return; }
+    if (k < 32 || (k >= 128 && k < 160)) return;
+    this.poser(this.col, this.row, k);
+    this.avancer();
+  }
+  finirSaisie() {
+    const [r0, n] = this.ligneLogique(this.row);
+    let debut = 0;
+    if (this.debutRow >= r0 && this.debutRow < r0 + n) debut = (this.debutRow - r0) * COLS + this.debutCol;
+    const codes = [];
+    for (let k = debut; k < n * COLS; k++) codes.push(this.ch[r0 * COLS + k]);
+    while (codes.length && codes[codes.length - 1] === 32) codes.pop();
+    this.ligne = codes.slice(0, 80);
+    this.ligne.push(13);
+    this.row = r0 + n - 1; this.col = 0;
+    this.edition = false; this.pret = true; this.quotes = false;
+  }
+  lireSaisie() {
+    if (!this.ligne.length) return 0;
+    const c = this.ligne.shift();
+    if (!this.ligne.length) this.pret = false;
+    return c;
+  }
+}
+
+
+// ------------------------------------------------------------------ son
+// Circuit sonore : 8 voix ($FE60-$FE9F, 8 registres par voix) et
+// 1 canal d'échantillons ($FEA0-$FEAA), volume général en $FEB0.
+// Voix : +0/+1 fréquence en quarts de hertz (16 bits), +2 contrôle
+// (bits 0-1 forme : 0 triangle, 1 dent de scie, 2 impulsion, 3 bruit ;
+// bit 7 porte : 1 = note tenue, 0 = relâchement), +3 largeur d'impulsion,
+// +4 attaque/déclin, +5 maintien/relâchement (4 bits chacun),
+// +6 volume, +7 panoramique (0 gauche, 128 centre, 255 droite).
+const T_ATT = [2,8,16,24,38,56,68,80,100,250,500,800,1000,3000,5000,8000];   // ms
+const T_DEC = [6,24,48,72,114,168,204,240,300,750,1500,2400,3000,9000,15000,24000];
+
+class Son {
+  constructor(m) {
+    this.m = m;
+    this.r = new Uint8Array(0x60);       // registres $FE60-$FEBF
+    this.v = [];
+    for (let i = 0; i < 8; i++) this.v.push({phase: 0, env: 0, etat: 0, bruit: 0, pas: -1});
+    this.ech = {pos: 0, actif: false};
+    this.bipRestant = 0; this.bipPhase = 0;
+    this.r[0x50] = 255;                   // volume général
+  }
+  lire(i) {
+    if (i === 0x4A) return (this.r[0x4A] & 0xFE) | (this.ech.actif ? 1 : 0);
+    return this.r[i];
+  }
+  ecrire(i, x) {
+    if (i < 0x40) {
+      const n = i >> 3, k = i & 7;
+      if (k === 2) {
+        const avant = this.r[i] & 0x80;
+        if ((x & 0x80) && !avant) this.v[n].etat = 1;          // attaque
+        if (!(x & 0x80) && avant) this.v[n].etat = 4;          // relâchement
+      }
+    } else if (i === 0x4A) {
+      if (x & 1) { this.ech.pos = 0; this.ech.actif = true; } else this.ech.actif = false;
+    }
+    this.r[i] = x;
+  }
+  bip() { this.bipRestant = 0.12; }
+  // remplit gauche[] et droite[] (n échantillons à « taux » Hz)
+  generer(gauche, droite, n, taux) {
+    const r = this.r, maitre = r[0x50] / 255;
+    for (let j = 0; j < n; j++) { gauche[j] = 0; droite[j] = 0; }
+    for (let k = 0; k < 8; k++) {
+      const v = this.v[k], b = k * 8;
+      if (v.etat === 0) continue;
+      const f = (r[b] | (r[b + 1] << 8)) / 4, inc = f / taux;
+      const forme = r[b + 2] & 3, larg = r[b + 3] / 256;
+      const att = 1 / (T_ATT[r[b + 4] >> 4] / 1000 * taux);
+      const dec = 1 / (T_DEC[r[b + 4] & 15] / 1000 * taux);
+      const rel = 1 / (T_DEC[r[b + 5] & 15] / 1000 * taux);
+      const maint = (r[b + 5] >> 4) / 15;
+      const vol = r[b + 6] / 255 * 0.18;
+      const pan = r[b + 7] / 255;
+      const pg = Math.cos(pan * Math.PI / 2), pd = Math.sin(pan * Math.PI / 2);
+      for (let j = 0; j < n; j++) {
+        // enveloppe
+        if (v.etat === 1) { v.env += att; if (v.env >= 1) { v.env = 1; v.etat = 2; } }
+        else if (v.etat === 2) { v.env -= dec; if (v.env <= maint) { v.env = maint; v.etat = 3; } }
+        else if (v.etat === 4) { v.env -= rel; if (v.env <= 0) { v.env = 0; v.etat = 0; } }
+        // onde
+        v.phase += inc; if (v.phase >= 1) v.phase -= Math.floor(v.phase);
+        let o;
+        if (forme === 0) o = 1 - 4 * Math.abs(v.phase - 0.5);
+        else if (forme === 1) o = 2 * v.phase - 1;
+        else if (forme === 2) o = v.phase < larg ? 1 : -1;
+        else { const p = Math.floor(v.phase * 8); if (p !== v.pas) { v.pas = p; v.bruit = Math.random() * 2 - 1; } o = v.bruit; }
+        const s = o * v.env * vol;
+        gauche[j] += s * pg; droite[j] += s * pd;
+        if (v.etat === 0) break;
+      }
+    }
+    // échantillons (8 bits non signés en mémoire étendue)
+    const e = this.ech;
+    if (e.actif) {
+      const deb = r[0x40] | (r[0x41] << 8) | (r[0x42] << 16);
+      const lon = r[0x43] | (r[0x44] << 8) | (r[0x45] << 16);
+      const inc = (r[0x46] | (r[0x47] << 8)) / taux;
+      const vol = r[0x48] / 255 * 0.5, pan = r[0x49] / 255, boucle = r[0x4A] & 2;
+      const pg = Math.cos(pan * Math.PI / 2), pd = Math.sin(pan * Math.PI / 2);
+      const X = this.m.xram;
+      for (let j = 0; j < n && e.actif; j++) {
+        if (e.pos >= lon) { if (boucle && lon) e.pos -= lon; else { e.actif = false; break; } }
+        const s = (X[(deb + Math.floor(e.pos)) & 0x1FFFFF] - 128) / 128 * vol;
+        gauche[j] += s * pg; droite[j] += s * pd;
+        e.pos += inc;
+      }
+    }
+    // sonnerie de CHR$(7)
+    if (this.bipRestant > 0) {
+      for (let j = 0; j < n && this.bipRestant > 0; j++) {
+        this.bipPhase += 880 / taux; const s = (this.bipPhase % 1 < 0.5 ? 0.08 : -0.08);
+        gauche[j] += s; droite[j] += s; this.bipRestant -= 1 / taux;
+      }
+    }
+    for (let j = 0; j < n; j++) {
+      gauche[j] = Math.max(-1, Math.min(1, gauche[j] * maitre));
+      droite[j] = Math.max(-1, Math.min(1, droite[j] * maitre));
+    }
+  }
+}
+
+// ------------------------------------------------------------------ machine
+class Machine {
+  constructor(rom, police) {
+    this.ram = new Uint8Array(0x8000);
+    this.xram = new Uint8Array(2 * 1024 * 1024);
+    this.vram = new Uint8Array(256 * 1024);
+    this.rom = new Uint8Array(0x10000);
+    this.rom.set(rom.subarray ? rom : new Uint8Array(rom), 0x10000 - rom.length);
+    this.police = police;
+    this.palette = palettePrincipale();
+    this.banque = 0; this.tranche = 0;
+    this.pageVue = 0; this.pageDessin = 0;
+    this.irqEtat = 0; this.irqMasque = 0;
+    this.vadr = 0; this.palIndex = 0; this.palComp = 0;
+    this.touches = []; this.stop = false;
+    this.nom = []; this.fichier = {debut: 0, fin: 0, etat: 0};
+    this.stockage = null;           // {lire(nom) -> Uint8Array|null, ecrire(nom, data)}
+    this.hasard = 0x2F6B;
+    this.dma = {dst: 0, src: 0, n: 0, val: 0};
+    this.canaux = new Map(); this.canal = 0; this.etatCanal = 0;
+    this.son = new Son(this);
+    this.con = new Console(this);
+    this.cpu = new CPU((a) => this.lire(a), (a, v) => this.ecrireMem(a, v));
+    this.prochainJiffy = CYCLES_JIFFY;
+    this.prochaineImage = CYCLES_IMAGE;
+    this.images = 0;
+    this.surImage = null;
+  }
+  reset() {
+    this.ram.fill(0); this.banque = 0; this.tranche = 0; this.irqEtat = 0; this.irqMasque = 0;
+    this.pageVue = 0; this.pageDessin = 0; this.palette = palettePrincipale();
+    this.con = new Console(this);
+    this.son = new Son(this);
+    this.fermerCanaux();
+    this.touches = []; this.stop = false;
+    this.cpu.reset();
+  }
+  lire(a) {
+    if (a < 0x8000) return this.ram[a];
+    if (a < 0xA000) return this.xram[(this.banque << 13) | (a & 0x1FFF)];
+    if (a < 0xC000) return this.vram[((this.tranche & 31) << 13) | (a & 0x1FFF)];
+    if (a >= 0xFE00 && a < 0xFF00) return this.lireES(a & 0xFF);
+    return this.rom[a];
+  }
+  ecrireMem(a, v) {
+    if (a < 0x8000) { this.ram[a] = v; return; }
+    if (a < 0xA000) { this.xram[(this.banque << 13) | (a & 0x1FFF)] = v; return; }
+    if (a < 0xC000) { this.vram[((this.tranche & 31) << 13) | (a & 0x1FFF)] = v; return; }
+    if (a >= 0xFE00 && a < 0xFF00) this.ecrireES(a & 0xFF, v);
+  }
+  alea() { this.hasard = (this.hasard * 1103515245 + 12345) >>> 0; return (this.hasard >>> 16) & 255; }
+  lireES(r) {
+    const con = this.con;
+    switch (r) {
+      case 0x00: return this.banque;
+      case 0x01: return this.tranche;
+      case 0x02: return this.irqEtat;
+      case 0x03: return this.irqMasque;
+      case 0x04: return this.cpu.cycles & 255;
+      case 0x05: return (this.cpu.cycles >>> 8) & 255;
+      case 0x06: return (this.cpu.cycles >>> 16) & 255;
+      case 0x07: return this.alea();
+      case 0x08: return this.alea();
+      case 0x09: return this.alea();
+      case 0x0A: return this.alea();
+      case 0x0F: return 0x65;                     // identifiant de la machine
+      case 0x11: return con.col;
+      case 0x12: return con.row;
+      case 0x13: return con.encre;
+      case 0x14: return con.fond;
+      case 0x15: return (con.curseurVisible ? 1 : 0) | (con.inverse ? 2 : 0) | (con.transparent ? 4 : 0);
+      case 0x16: return (con.pret ? 0x80 : 0) | (con.edition ? 0x40 : 0);
+      case 0x17: return con.lireSaisie();
+      case 0x18: return con.ch[con.row * COLS + con.col];
+      case 0x20: return this.touches.length ? this.touches.shift() : 0;
+      case 0x21: return Math.min(255, this.touches.length);
+      case 0x22: { const s = this.stop ? 1 : 0; this.stop = false; return s; }
+      case 0x30: return this.pageVue;
+      case 0x31: return this.pageDessin;
+      case 0x32: return this.vadr & 255;
+      case 0x33: return (this.vadr >> 8) & 255;
+      case 0x34: return (this.vadr >> 16) & 3;
+      case 0x35: { const v = this.vram[this.vadr]; this.vadr = (this.vadr + 1) & 0x3FFFF; return v; }
+      case 0x36: return this.palIndex;
+      case 0x37: { const v = this.palette[this.palIndex * 3 + this.palComp]; this.avancerPal(); return v; }
+      case 0x42: return this.fichier.debut & 255;
+      case 0x43: return this.fichier.debut >> 8;
+      case 0x44: return this.fichier.fin & 255;
+      case 0x45: return this.fichier.fin >> 8;
+      case 0x46: return this.fichier.etat;
+      case 0x48: return this.canal;
+      case 0x4A: return this.lireCanal();
+      case 0x4B: return this.etatCanal;
+      case 0x50: return this.dma.dst & 255;
+      case 0x51: return (this.dma.dst >> 8) & 255;
+      case 0x52: return (this.dma.dst >> 16) & 255;
+      case 0x53: return this.dma.src & 255;
+      case 0x54: return (this.dma.src >> 8) & 255;
+      case 0x55: return (this.dma.src >> 16) & 255;
+      case 0x56: return this.dma.n & 255;
+      case 0x57: return (this.dma.n >> 8) & 255;
+      case 0x58: return (this.dma.n >> 16) & 255;
+      case 0x59: return this.dma.val;
+      default: if (r >= 0x60 && r < 0xC0) return this.son.lire(r - 0x60);
+    }
+    return 0;
+  }
+  avancerPal() { if (++this.palComp === 3) { this.palComp = 0; this.palIndex = (this.palIndex + 1) & 255; } }
+  ecrireES(r, v) {
+    const con = this.con;
+    switch (r) {
+      case 0x00: this.banque = v; return;
+      case 0x01: this.tranche = v & 31; return;
+      case 0x02: this.irqEtat &= ~v; this.majIRQ(); return;
+      case 0x03: this.irqMasque = v; this.majIRQ(); return;
+      case 0x10: con.ecrire(v); return;
+      case 0x11: con.col = Math.min(v, COLS - 1); return;
+      case 0x12: con.row = Math.min(v, ROWS - 1); return;
+      case 0x13: con.encre = v; return;
+      case 0x14: con.fond = v; return;
+      case 0x15: con.curseurVisible = !!(v & 1); con.inverse = !!(v & 2); con.transparent = !!(v & 4); return;
+      case 0x16: if (v & 1) con.commencerSaisie(); return;
+      case 0x23: this.touches = []; return;
+      case 0x30: this.pageVue = v % 3; return;
+      case 0x31: this.pageDessin = v % 3; return;
+      case 0x32: this.vadr = (this.vadr & 0x3FF00) | v; return;
+      case 0x33: this.vadr = (this.vadr & 0x300FF) | (v << 8); return;
+      case 0x34: this.vadr = (this.vadr & 0xFFFF) | ((v & 3) << 16); return;
+      case 0x35: this.vram[this.vadr] = v; this.vadr = (this.vadr + 1) & 0x3FFFF; return;
+      case 0x36: this.palIndex = v; this.palComp = 0; return;
+      case 0x37: this.palette[this.palIndex * 3 + this.palComp] = v; this.avancerPal(); return;
+      case 0x40: if (v === 0) this.nom = []; else if (this.nom.length < 64) this.nom.push(v); return;
+      case 0x41: this.commandeFichier(v); return;
+      case 0x42: this.fichier.debut = (this.fichier.debut & 0xFF00) | v; return;
+      case 0x43: this.fichier.debut = (this.fichier.debut & 0xFF) | (v << 8); return;
+      case 0x44: this.fichier.fin = (this.fichier.fin & 0xFF00) | v; return;
+      case 0x45: this.fichier.fin = (this.fichier.fin & 0xFF) | (v << 8); return;
+      case 0x48: this.canal = v; return;
+      case 0x49: this.commandeCanal(v); return;
+      case 0x4A: this.ecrireCanal(v); return;
+      case 0x50: case 0x51: case 0x52: this.dma.dst = octet3(this.dma.dst, r - 0x50, v); return;
+      case 0x53: case 0x54: case 0x55: this.dma.src = octet3(this.dma.src, r - 0x53, v); return;
+      case 0x56: case 0x57: case 0x58: this.dma.n = octet3(this.dma.n, r - 0x56, v); return;
+      case 0x59: this.dma.val = v; return;
+      case 0x5A: this.commandeDMA(v); return;
+      default: if (r >= 0x60 && r < 0xC0) this.son.ecrire(r - 0x60, v);
+    }
+  }
+  // Circuit de remplissage et de copie : un octet par cycle.
+  // 1 remplir la mémoire vidéo, 2 copier vidéo -> vidéo, 3 copier étendue -> vidéo,
+  // 4 copier vidéo -> étendue, 5 remplir la mémoire étendue, 6 copier étendue -> étendue.
+  commandeDMA(cmd) {
+    const d = this.dma, n = d.n;
+    if (!n) return;
+    const V = this.vram, X = this.xram;
+    const copier = (de, a, vers, b) => {
+      if (de === vers && a < b && a + n > b) { for (let i = n - 1; i >= 0; i--) vers[(b + i) % vers.length] = de[(a + i) % de.length]; }
+      else for (let i = 0; i < n; i++) vers[(b + i) % vers.length] = de[(a + i) % de.length];
+    };
+    switch (cmd) {
+      case 1: for (let i = 0; i < n; i++) V[(d.dst + i) & 0x3FFFF] = d.val; break;
+      case 2: copier(V, d.src & 0x3FFFF, V, d.dst & 0x3FFFF); break;
+      case 3: copier(X, d.src & 0x1FFFFF, V, d.dst & 0x3FFFF); break;
+      case 4: copier(V, d.src & 0x3FFFF, X, d.dst & 0x1FFFFF); break;
+      case 5: for (let i = 0; i < n; i++) X[(d.dst + i) & 0x1FFFFF] = d.val; break;
+      case 6: copier(X, d.src & 0x1FFFFF, X, d.dst & 0x1FFFFF); break;
+      case 7: for (let i = 0; i < n && (d.dst + i) < 768; i++) this.palette[d.dst + i] = X[(d.src + i) & 0x1FFFFF]; break;
+      default: return;
+    }
+    this.cpu.cycles += n;
+  }
+  nomFichier() { return this.nom.map(c => String.fromCharCode(c)).join(''); }
+  commandeFichier(cmd) {
+    const f = this.fichier, nom = this.nomFichier();
+    if (!this.stockage) { f.etat = 3; return; }
+    if (cmd === 1 || cmd === 3) {          // charger / vérifier
+      const d = this.stockage.lire(nom);
+      if (!d || d.length < 2) { f.etat = 1; return; }
+      const n = d.length - 2;
+      let a = f.debut;
+      if (cmd === 1) {
+        for (let i = 0; i < n && a + i < 0x8000; i++) this.ram[a + i] = d[2 + i];
+        f.fin = Math.min(a + n, 0x8000); f.etat = 0;
+      } else {
+        let ok = n === f.fin - f.debut;
+        for (let i = 0; ok && i < n; i++) if (this.ram[a + i] !== d[2 + i]) ok = false;
+        f.etat = ok ? 0 : 2;
+      }
+    } else if (cmd === 2) {                // enregistrer
+      const n = Math.max(0, f.fin - f.debut);
+      const d = new Uint8Array(n + 2);
+      d[0] = f.debut & 255; d[1] = f.debut >> 8;
+      d.set(this.ram.subarray(f.debut, f.debut + n), 2);
+      f.etat = this.stockage.ecrire(nom, d) ? 0 : 3;
+    }
+  }
+  // Fichiers de données : canaux ouverts par OPEN (numéro logique 1-255).
+  // Commandes ($FE49) : 1 lire, 2 écrire, 3 ajouter (fichiers de données),
+  // 4 lire, 5 écrire (fichiers programmes), 8 fermer.
+  // État ($FE4B) : 0 bon, 1 introuvable, 3 erreur, 64 fin du fichier.
+  commandeCanal(cmd) {
+    const nom = this.nomFichier(), lf = this.canal;
+    this.etatCanal = 0;
+    if (cmd === 8) {
+      const c = this.canaux.get(lf);
+      if (c && c.ecriture && this.stockage) this.stockage.ecrire(c.nom, Uint8Array.from(c.donnees), c.type);
+      this.canaux.delete(lf);
+      return;
+    }
+    if (!this.stockage) { this.etatCanal = 3; return; }
+    const type = cmd >= 4 ? 'prg' : 'seq';
+    if (cmd === 1 || cmd === 4) {
+      const d = this.stockage.lire(nom, type);
+      if (!d) { this.etatCanal = 1; return; }
+      this.canaux.set(lf, {nom, type, ecriture: false, donnees: d, pos: 0});
+    } else if (cmd === 2 || cmd === 5) {
+      this.canaux.set(lf, {nom, type, ecriture: true, donnees: [], pos: 0});
+    } else if (cmd === 3) {
+      const d = this.stockage.lire(nom, type);
+      this.canaux.set(lf, {nom, type, ecriture: true, donnees: d ? Array.from(d) : [], pos: 0});
+    } else this.etatCanal = 3;
+  }
+  lireCanal() {
+    const c = this.canaux.get(this.canal);
+    if (!c || c.ecriture) { this.etatCanal = 3; return 13; }
+    if (c.pos >= c.donnees.length) { this.etatCanal = 64; return 13; }
+    const v = c.donnees[c.pos++];
+    if (v === 13 && c.donnees[c.pos] === 10) c.pos++;      // fin de ligne 13 10 : un seul 13
+    this.etatCanal = c.pos >= c.donnees.length ? 64 : 0;
+    return v;
+  }
+  ecrireCanal(v) {
+    const c = this.canaux.get(this.canal);
+    if (!c || !c.ecriture) { this.etatCanal = 3; return; }
+    c.donnees.push(v); this.etatCanal = 0;
+  }
+  fermerCanaux() { for (const lf of Array.from(this.canaux.keys())) { this.canal = lf; this.commandeCanal(8); } }
+  majIRQ() { this.cpu.irqLine = (this.irqEtat & this.irqMasque) !== 0; }
+  // touches venant de l'hôte
+  appuyer(code) {
+    if (this.touches.length < 65536) this.touches.push(code);
+  }
+  appuyerStop() { this.stop = true; this.touches = []; }
+  // fait tourner la machine pendant « cycles » cycles
+  executer(cycles) {
+    const cpu = this.cpu, fin = cpu.cycles + cycles;
+    while (cpu.cycles < fin) {
+      // traiter les touches si l'éditeur attend une ligne
+      if (this.con.edition && this.touches.length) {
+        while (this.con.edition && this.touches.length) this.con.touche(this.touches.shift());
+      }
+      const cible = Math.min(fin, this.prochainJiffy, this.prochaineImage);
+      if (cible > cpu.cycles) cpu.run(cible - cpu.cycles);
+      if (cpu.cycles >= this.prochainJiffy) { this.prochainJiffy += CYCLES_JIFFY; this.irqEtat |= 1; this.majIRQ(); }
+      if (cpu.cycles >= this.prochaineImage) {
+        this.prochaineImage += CYCLES_IMAGE; this.irqEtat |= 2; this.majIRQ(); this.images++;
+        if (this.surImage) this.surImage();
+      }
+    }
+  }
+}
+
+const api = {Machine, Console, Son, FREQ, CYCLES_IMAGE, L, H, PAGE, COLS, ROWS, palettePrincipale};
+if (typeof module !== 'undefined' && module.exports) module.exports = api;
+else root.Reboot65 = api;
+})(typeof window !== 'undefined' ? window : this);
+
+</script>
+<script>
+// police.js — REBOOT 65
+// Police de caractères 8×10 pixels, jeu ISO-8859-15 (codes 32-126 et 160-255).
+// © 2026 ENTROPIE, licence MIT. Dessinée pour REBOOT 65.
+//
+// Organisation d'une case de 10 lignes :
+//   lignes 0-1 : accents des majuscules
+//   lignes 2-8 : majuscules et chiffres (7 lignes), la ligne 8 est la ligne de base
+//   lignes 4-8 : corps des minuscules ; lignes 2-3 : accents des minuscules
+//   ligne  9   : jambages (g, j, p, q, y) et cédille
+// Une majuscule accentuée a donc exactement la même hauteur que la même
+// lettre sans accent : l'accent se place au-dessus, dans les lignes 0-1.
+//
+// Les dessins font 5 pixels de large ; ils sont placés dans les colonnes 1-5
+// puis épaissis d'un pixel vers la droite (colonnes 1-6), à la manière des
+// polices des ordinateurs 8 bits. Les colonnes 0 et 7 restent vides.
+
+(function (root) {
+'use strict';
+
+// Dessins : lignes séparées par « / », 7 lignes = lignes 2 à 8,
+// 8 lignes = lignes 2 à 9 (avec jambage).
+const G = {
+' ': '...../...../...../...../...../...../.....',
+'!': '..#../..#../..#../..#../..#../...../..#..',
+'"': '.#.#./.#.#./.#.#./...../...../...../.....',
+'#': '.#.#./.#.#./#####/.#.#./#####/.#.#./.#.#.',
+'$': '..#../.####/#.#../.###./..#.#/####./..#..',
+'%': '##.../##..#/...#./..#../.#.../#..##/...##',
+'&': '.##../#..#./#.#../.#.../#.#.#/#..#./.##.#',
+"'": '..#../..#../.#.../...../...../...../.....',
+'(': '...#./..#../.#.../.#.../.#.../..#../...#.',
+')': '.#.../..#../...#./...#./...#./..#../.#...',
+'*': '...../..#../#.#.#/.###./#.#.#/..#../.....',
+'+': '...../..#../..#../#####/..#../..#../.....',
+',': '...../...../...../...../...../..#../..#../.#...',
+'-': '...../...../...../#####/...../...../.....',
+'.': '...../...../...../...../...../.##../.##..',
+'/': '...../....#/...#./..#../.#.../#..../.....',
+'0': '.###./#...#/#..##/#.#.#/##..#/#...#/.###.',
+'1': '..#../.##../..#../..#../..#../..#../.###.',
+'2': '.###./#...#/....#/...#./..#../.#.../#####',
+'3': '#####/...#./..#../...#./....#/#...#/.###.',
+'4': '...#./..##./.#.#./#..#./#####/...#./...#.',
+'5': '#####/#..../####./....#/....#/#...#/.###.',
+'6': '..##./.#.../#..../####./#...#/#...#/.###.',
+'7': '#####/....#/...#./..#../.#.../.#.../.#...',
+'8': '.###./#...#/#...#/.###./#...#/#...#/.###.',
+'9': '.###./#...#/#...#/.####/....#/...#./.##..',
+':': '...../.##../.##../...../.##../.##../.....',
+';': '...../.##../.##../...../.##../.##../..#../.#...',
+'<': '...#./..#../.#.../#..../.#.../..#../...#.',
+'=': '...../...../#####/...../#####/...../.....',
+'>': '.#.../..#../...#./....#/...#./..#../.#...',
+'?': '.###./#...#/....#/...#./..#../...../..#..',
+'@': '.###./#...#/#.###/#.#.#/#.###/#..../.####',
+'A': '.###./#...#/#...#/#####/#...#/#...#/#...#',
+'B': '####./#...#/#...#/####./#...#/#...#/####.',
+'C': '.###./#...#/#..../#..../#..../#...#/.###.',
+'D': '###../#..#./#...#/#...#/#...#/#..#./###..',
+'E': '#####/#..../#..../####./#..../#..../#####',
+'F': '#####/#..../#..../####./#..../#..../#....',
+'G': '.###./#...#/#..../#.###/#...#/#...#/.####',
+'H': '#...#/#...#/#...#/#####/#...#/#...#/#...#',
+'I': '.###./..#../..#../..#../..#../..#../.###.',
+'J': '..###/...#./...#./...#./...#./#..#./.##..',
+'K': '#...#/#..#./#.#../##.../#.#../#..#./#...#',
+'L': '#..../#..../#..../#..../#..../#..../#####',
+'M': '#...#/##.##/#.#.#/#.#.#/#...#/#...#/#...#',
+'N': '#...#/#...#/##..#/#.#.#/#..##/#...#/#...#',
+'O': '.###./#...#/#...#/#...#/#...#/#...#/.###.',
+'P': '####./#...#/#...#/####./#..../#..../#....',
+'Q': '.###./#...#/#...#/#...#/#.#.#/#..#./.##.#',
+'R': '####./#...#/#...#/####./#.#../#..#./#...#',
+'S': '.####/#..../#..../.###./....#/....#/####.',
+'T': '#####/..#../..#../..#../..#../..#../..#..',
+'U': '#...#/#...#/#...#/#...#/#...#/#...#/.###.',
+'V': '#...#/#...#/#...#/#...#/#...#/.#.#./..#..',
+'W': '#...#/#...#/#...#/#.#.#/#.#.#/#.#.#/.#.#.',
+'X': '#...#/#...#/.#.#./..#../.#.#./#...#/#...#',
+'Y': '#...#/#...#/.#.#./..#../..#../..#../..#..',
+'Z': '#####/....#/...#./..#../.#.../#..../#####',
+'[': '.###./.#.../.#.../.#.../.#.../.#.../.###.',
+'\\':'...../#..../.#.../..#../...#./....#/.....',
+']': '.###./...#./...#./...#./...#./...#./.###.',
+'^': '..#../.#.#./#...#/...../...../...../.....',
+'_': '...../...../...../...../...../...../#####',
+'`': '.#.../..#../...#./...../...../...../.....',
+'a': '...../...../.###./....#/.####/#...#/.####',
+'b': '#..../#..../#.##./##..#/#...#/#...#/####.',
+'c': '...../...../.###./#..../#..../#...#/.###.',
+'d': '....#/....#/.##.#/#..##/#...#/#...#/.####',
+'e': '...../...../.###./#...#/#####/#..../.###.',
+'f': '..##./.#..#/.#.../###../.#.../.#.../.#...',
+'g': '...../...../.####/#...#/#...#/.####/....#/.###.',
+'h': '#..../#..../#.##./##..#/#...#/#...#/#...#',
+'i': '..#../...../.##../..#../..#../..#../.###.',
+'j': '...#./...../..##./...#./...#./...#./#..#./.##..',
+'k': '#..../#..../#..#./#.#../##.../#.#../#..#.',
+'l': '.##../..#../..#../..#../..#../..#../.###.',
+'m': '...../...../##.#./#.#.#/#.#.#/#.#.#/#.#.#',
+'n': '...../...../#.##./##..#/#...#/#...#/#...#',
+'o': '...../...../.###./#...#/#...#/#...#/.###.',
+'p': '...../...../####./#...#/#...#/####./#..../#....',
+'q': '...../...../.####/#...#/#...#/.####/....#/....#',
+'r': '...../...../#.##./##..#/#..../#..../#....',
+'s': '...../...../.####/#..../.###./....#/####.',
+'t': '.#.../.#.../###../.#.../.#.../.#..#/..##.',
+'u': '...../...../#...#/#...#/#...#/#..##/.##.#',
+'v': '...../...../#...#/#...#/#...#/.#.#./..#..',
+'w': '...../...../#...#/#...#/#.#.#/#.#.#/.#.#.',
+'x': '...../...../#...#/.#.#./..#../.#.#./#...#',
+'y': '...../...../#...#/#...#/#...#/.####/....#/.###.',
+'z': '...../...../#####/...#./..#../.#.../#####',
+'{': '...##/..#../..#../##.../..#../..#../...##',
+'|': '..#../..#../..#../..#../..#../..#../..#..',
+'}': '##.../..#../..#../...##/..#../..#../##...',
+'~': '...../...../.##.#/#.##./...../...../.....',
+'\x7f': '#.#.#/.#.#./#.#.#/.#.#./#.#.#/.#.#./#.#.#',
+// ISO-8859-15, 160-255 (les lettres accentuées sont composées plus bas)
+'¡': '..#../...../..#../..#../..#../..#../..#..',
+'¢': '...../..#../.####/#.#../#.#../.####/..#..',
+'£': '..##./.#..#/.#.../###../.#.../.#..#/#.##.',
+'€': '..###/.#.../####./.#.../####./.#.../..###',
+'¥': '#...#/.#.#./..#../#####/..#../#####/..#..',
+'§': '.####/#..../.###./#...#/.###./....#/####.',
+'©': '.###./#...#/#.###/#.#../#.###/#...#/.###.',
+'ª': '.###./....#/.####/#...#/.####/...../#####',
+'«': '...../..#.#/.#.#./#.#../.#.#./..#.#/.....',
+'¬': '...../...../#####/....#/....#/...../.....',
+'\xad': '...../...../...../#####/...../...../.....',
+'®': '.###./#...#/###.#/##..#/##.##/#.#.#/.###.',
+'¯': '#####/...../...../...../...../...../.....',
+'°': '.##../#..#./.##../...../...../...../.....',
+'±': '..#../..#../#####/..#../..#../...../#####',
+'²': '.##../...#./..#../.###./...../...../.....',
+'³': '.##../...#./..#../...#./.##../...../.....',
+'µ': '...../...../#...#/#...#/#...#/##.##/#.#.#/#....',
+'¶': '.####/###.#/###.#/.##.#/..#.#/..#.#/..#.#',
+'·': '...../...../...../..#../...../...../.....',
+'¹': '..#../.##../..#../.###./...../...../.....',
+'º': '.###./#...#/#...#/.###./...../#####/.....',
+'»': '...../#.#../.#.#./..#.#/.#.#./#.#../.....',
+'Œ': '.####/#.#../#.#../#.###/#.#../#.#../.####',
+'œ': '...../...../.#.#./#.#.#/#.###/#.#../.#.##',
+'¿': '..#../...../..#../.#.../#..../#...#/.###.',
+'Æ': '.####/#.#../#.#../#####/#.#../#.#../#.###',
+'Ð': '###../#..#./#...#/###.#/#...#/#..#./###..',
+'×': '...../#...#/.#.#./..#../.#.#./#...#/.....',
+'Ø': '.###./#..##/#.#.#/#.#.#/#.#.#/##..#/.###.',
+'Þ': '#..../####./#...#/#...#/####./#..../#....',
+'ß': '.##../#..#./#..#./#.##./#...#/#...#/#.##.',
+'æ': '...../...../##.#./..#.#/.####/#.#../.#.##',
+'ð': '.##.#/...#./.####/#...#/#...#/#...#/.###.',
+'÷': '...../..#../...../#####/...../..#../.....',
+'ø': '...../...../.###./#..##/#.#.#/##..#/.###.',
+'þ': '...../#..../####./#...#/#...#/####./#..../#....',
+'π': '...../...../#####/.#.#./.#.#./.#.#./.#..#',
+// i sans point, pour î ï ì í
+'ı': '...../...../.##../..#../..#../..#../.###.',
+};
+
+// Accents sur deux lignes (5 pixels de large)
+const ACC = {
+  grave: ['.#...', '..#..'],
+  aigu:  ['...#.', '..#..'],
+  circ:  ['..#..', '.#.#.'],
+  tilde: ['.##.#', '#.##.'],
+  trema: ['.#.#.', '.....'],
+  rond:  ['..#..', '.#.#.'],
+  caron: ['.#.#.', '..#..'],
+};
+ACC.rond = ['.##..', '.##..'];
+
+// lettres composées : code ISO-8859-15 -> [base, accent]
+const COMPOSE = {
+  0xA6: ['S', 'caron'], 0xA8: ['s', 'caron'], 0xB4: ['Z', 'caron'], 0xB8: ['z', 'caron'],
+  0xBE: ['Y', 'trema'],
+  0xC0: ['A', 'grave'], 0xC1: ['A', 'aigu'], 0xC2: ['A', 'circ'], 0xC3: ['A', 'tilde'],
+  0xC4: ['A', 'trema'], 0xC5: ['A', 'rond'], 0xC7: ['C', 'cedille'],
+  0xC8: ['E', 'grave'], 0xC9: ['E', 'aigu'], 0xCA: ['E', 'circ'], 0xCB: ['E', 'trema'],
+  0xCC: ['I', 'grave'], 0xCD: ['I', 'aigu'], 0xCE: ['I', 'circ'], 0xCF: ['I', 'trema'],
+  0xD1: ['N', 'tilde'],
+  0xD2: ['O', 'grave'], 0xD3: ['O', 'aigu'], 0xD4: ['O', 'circ'], 0xD5: ['O', 'tilde'], 0xD6: ['O', 'trema'],
+  0xD9: ['U', 'grave'], 0xDA: ['U', 'aigu'], 0xDB: ['U', 'circ'], 0xDC: ['U', 'trema'],
+  0xDD: ['Y', 'aigu'],
+  0xE0: ['a', 'grave'], 0xE1: ['a', 'aigu'], 0xE2: ['a', 'circ'], 0xE3: ['a', 'tilde'],
+  0xE4: ['a', 'trema'], 0xE5: ['a', 'rond'], 0xE7: ['c', 'cedille'],
+  0xE8: ['e', 'grave'], 0xE9: ['e', 'aigu'], 0xEA: ['e', 'circ'], 0xEB: ['e', 'trema'],
+  0xEC: ['ı', 'grave'], 0xED: ['ı', 'aigu'], 0xEE: ['ı', 'circ'], 0xEF: ['ı', 'trema'],
+  0xF1: ['n', 'tilde'],
+  0xF2: ['o', 'grave'], 0xF3: ['o', 'aigu'], 0xF4: ['o', 'circ'], 0xF5: ['o', 'tilde'], 0xF6: ['o', 'trema'],
+  0xF9: ['u', 'grave'], 0xFA: ['u', 'aigu'], 0xFB: ['u', 'circ'], 0xFC: ['u', 'trema'],
+  0xFD: ['y', 'aigu'],
+};
+
+// code ISO-8859-15 des caractères dessinés hors ASCII
+const ISO = {'€':0xA4,'Œ':0xBC,'œ':0xBD,'π':0xFF};
+
+function rows10(def) {
+  const r = def.split('/');
+  const out = ['.....', '.....'].concat(r);
+  while (out.length < 10) out.push('.....');
+  return out;
+}
+
+function toBytes(rows, gras) {
+  return rows.map(s => {
+    let b = 0;
+    for (let i = 0; i < 5; i++) if (s[i] === '#') b |= 0x40 >> i;   // colonnes 1-5
+    if (gras) b |= b >> 1;                                          // colonnes 1-6
+    return b;
+  });
+}
+
+function construire(gras) {
+  if (gras === undefined) gras = true;
+  const f = new Uint8Array(256 * 10);
+  const poser = (code, rows) => toBytes(rows, gras).forEach((b, i) => { f[code * 10 + i] = b; });
+  for (const ch in G) {
+    if (ch === 'ı') continue;
+    let code = ISO[ch] !== undefined ? ISO[ch] : ch.charCodeAt(0);
+    if (code > 255) continue;
+    poser(code, rows10(G[ch]));
+  }
+  poser(0xA0, rows10(G[' ']));
+  for (const k in COMPOSE) {
+    const [base, acc] = COMPOSE[k];
+    const rows = rows10(G[base]);
+    const minuscule = base === base.toLowerCase() && base !== base.toUpperCase() || base === 'ı';
+    if (acc === 'cedille') rows[9] = '..##.';
+    else {
+      const a = ACC[acc];
+      const l = minuscule ? 2 : 0;
+      rows[l] = a[0]; rows[l + 1] = a[1];
+    }
+    poser(+k, rows);
+  }
+  return f;
+}
+
+const api = {construire, G, COMPOSE, rows10};
+if (typeof module !== 'undefined' && module.exports) module.exports = api;
+else root.Police = api;
+})(typeof window !== 'undefined' ? window : this);
+
+</script>
+<script>
+// asm65.js — REBOOT 65
+// Assembleur 65C02 en deux passes, utilisable avec Node ou dans le navigateur.
+// © 2026 ENTROPIE, licence MIT.
+//
+// Syntaxe :
+//   ETIQ:  instruction            ; commentaire
+//   NOM = expression              (constante ; peut être redéfinie avec la même valeur)
+//   * = adresse   ou   .org adresse
+//   .byte 1, $20, 'A', <ETIQ, >ETIQ
+//   .word ETIQ, $1234
+//   .text "TEXTE"                 (octets ISO-8859-15)
+//   .shift "MOT"                  (dernier caractère avec le bit 7 à 1)
+//   .res n [, valeur]             (réserve n octets)
+//   .align n
+// Expressions : $hex %binaire décimal 'c' * (adresse courante)
+//   + - * / % << >> & ^ | ~ ; < (octet bas) > (octet haut) ; parenthèses.
+// Adressage : #imm  zp  abs  zp,X  abs,Y  (zp,X)  (zp),Y  (zp)  (abs)  (abs,X)  A
+//   « a:expr » force l'adressage absolu.
+
+(function (root) {
+'use strict';
+
+const OPS = {};
+function def(m, list) { OPS[m] = list; }
+// mode -> opcode
+def('ADC',{imm:0x69,zp:0x65,zpx:0x75,abs:0x6D,absx:0x7D,absy:0x79,indx:0x61,indy:0x71,zpind:0x72});
+def('AND',{imm:0x29,zp:0x25,zpx:0x35,abs:0x2D,absx:0x3D,absy:0x39,indx:0x21,indy:0x31,zpind:0x32});
+def('ASL',{acc:0x0A,zp:0x06,zpx:0x16,abs:0x0E,absx:0x1E});
+def('BIT',{imm:0x89,zp:0x24,zpx:0x34,abs:0x2C,absx:0x3C});
+def('BPL',{rel:0x10});def('BMI',{rel:0x30});def('BVC',{rel:0x50});def('BVS',{rel:0x70});
+def('BCC',{rel:0x90});def('BCS',{rel:0xB0});def('BNE',{rel:0xD0});def('BEQ',{rel:0xF0});
+def('BRA',{rel:0x80});
+def('BRK',{imp:0x00});
+def('CMP',{imm:0xC9,zp:0xC5,zpx:0xD5,abs:0xCD,absx:0xDD,absy:0xD9,indx:0xC1,indy:0xD1,zpind:0xD2});
+def('CPX',{imm:0xE0,zp:0xE4,abs:0xEC});
+def('CPY',{imm:0xC0,zp:0xC4,abs:0xCC});
+def('DEC',{acc:0x3A,zp:0xC6,zpx:0xD6,abs:0xCE,absx:0xDE});
+def('EOR',{imm:0x49,zp:0x45,zpx:0x55,abs:0x4D,absx:0x5D,absy:0x59,indx:0x41,indy:0x51,zpind:0x52});
+def('CLC',{imp:0x18});def('SEC',{imp:0x38});def('CLI',{imp:0x58});def('SEI',{imp:0x78});
+def('CLV',{imp:0xB8});def('CLD',{imp:0xD8});def('SED',{imp:0xF8});
+def('INC',{acc:0x1A,zp:0xE6,zpx:0xF6,abs:0xEE,absx:0xFE});
+def('JMP',{abs:0x4C,ind:0x6C,absxind:0x7C});
+def('JSR',{abs:0x20});
+def('LDA',{imm:0xA9,zp:0xA5,zpx:0xB5,abs:0xAD,absx:0xBD,absy:0xB9,indx:0xA1,indy:0xB1,zpind:0xB2});
+def('LDX',{imm:0xA2,zp:0xA6,zpy:0xB6,abs:0xAE,absy:0xBE});
+def('LDY',{imm:0xA0,zp:0xA4,zpx:0xB4,abs:0xAC,absx:0xBC});
+def('LSR',{acc:0x4A,zp:0x46,zpx:0x56,abs:0x4E,absx:0x5E});
+def('NOP',{imp:0xEA});
+def('ORA',{imm:0x09,zp:0x05,zpx:0x15,abs:0x0D,absx:0x1D,absy:0x19,indx:0x01,indy:0x11,zpind:0x12});
+def('TAX',{imp:0xAA});def('TXA',{imp:0x8A});def('DEX',{imp:0xCA});def('INX',{imp:0xE8});
+def('TAY',{imp:0xA8});def('TYA',{imp:0x98});def('DEY',{imp:0x88});def('INY',{imp:0xC8});
+def('ROL',{acc:0x2A,zp:0x26,zpx:0x36,abs:0x2E,absx:0x3E});
+def('ROR',{acc:0x6A,zp:0x66,zpx:0x76,abs:0x6E,absx:0x7E});
+def('RTI',{imp:0x40});def('RTS',{imp:0x60});
+def('SBC',{imm:0xE9,zp:0xE5,zpx:0xF5,abs:0xED,absx:0xFD,absy:0xF9,indx:0xE1,indy:0xF1,zpind:0xF2});
+def('STA',{zp:0x85,zpx:0x95,abs:0x8D,absx:0x9D,absy:0x99,indx:0x81,indy:0x91,zpind:0x92});
+def('TXS',{imp:0x9A});def('TSX',{imp:0xBA});def('PHA',{imp:0x48});def('PLA',{imp:0x68});
+def('PHP',{imp:0x08});def('PLP',{imp:0x28});
+def('PHX',{imp:0xDA});def('PLX',{imp:0xFA});def('PHY',{imp:0x5A});def('PLY',{imp:0x7A});
+def('STX',{zp:0x86,zpy:0x96,abs:0x8E});
+def('STY',{zp:0x84,zpx:0x94,abs:0x8C});
+def('STZ',{zp:0x64,zpx:0x74,abs:0x9C,absx:0x9E});
+def('TRB',{zp:0x14,abs:0x1C});def('TSB',{zp:0x04,abs:0x0C});
+def('WAI',{imp:0xCB});def('STP',{imp:0xDB});
+for (let i = 0; i < 8; i++) {
+  def('RMB' + i, {zp: 0x07 + i * 16}); def('SMB' + i, {zp: 0x87 + i * 16});
+  def('BBR' + i, {zprel: 0x0F + i * 16}); def('BBS' + i, {zprel: 0x8F + i * 16});
+}
+const SIZE = {imp:1,acc:1,imm:2,zp:2,zpx:2,zpy:2,indx:2,indy:2,zpind:2,rel:2,abs:3,absx:3,absy:3,ind:3,absxind:3,zprel:3};
+
+// ISO-8859-15 : caractère -> octet
+const ISO15 = {'€':0xA4,'Š':0xA6,'š':0xA8,'Ž':0xB4,'ž':0xB8,'Œ':0xBC,'œ':0xBD,'Ÿ':0xBE};
+function charCode(ch) {
+  if (ISO15[ch] !== undefined) return ISO15[ch];
+  const c = ch.codePointAt(0);
+  if (c < 256) return c;
+  if (ch === 'π') return 0xFF;
+  throw new Error('caractère impossible en ISO-8859-15 : ' + ch);
+}
+
+class AsmError extends Error {}
+
+function stripComment(line) {
+  let q = null;
+  for (let i = 0; i < line.length; i++) {
+    const ch = line[i];
+    if (q) { if (ch === q) q = null; continue; }
+    if (ch === '"') { q = '"'; continue; }
+    if (ch === "'") { if (line[i + 2] === "'") { i += 2; continue; } }
+    if (ch === ';') return line.slice(0, i);
+  }
+  return line;
+}
+
+function splitTop(s, sep) {
+  const out = []; let d = 0, cur = '', q = null;
+  for (let i = 0; i < s.length; i++) {
+    const ch = s[i];
+    if (q) { cur += ch; if (ch === q) q = null; continue; }
+    if (ch === '"') { q = '"'; cur += ch; continue; }
+    if (ch === "'" && s[i + 2] === "'") { cur += s.slice(i, i + 3); i += 2; continue; }
+    if (ch === '(') d++; else if (ch === ')') d--;
+    if (ch === sep && d === 0) { out.push(cur); cur = ''; } else cur += ch;
+  }
+  out.push(cur);
+  return out;
+}
+
+// ---------------------------------------------------------------- expressions
+function tokenize(s) {
+  const t = []; let i = 0;
+  while (i < s.length) {
+    const ch = s[i];
+    if (/\s/.test(ch)) { i++; continue; }
+    let m;
+    if (ch === '$' && (m = /^\$[0-9A-Fa-f]+/.exec(s.slice(i)))) { t.push({k:'num', v:parseInt(m[0].slice(1), 16)}); i += m[0].length; continue; }
+    if (ch === '%' && (m = /^%[01]+/.exec(s.slice(i)))) { t.push({k:'num', v:parseInt(m[0].slice(1), 2)}); i += m[0].length; continue; }
+    if ((m = /^[0-9]+/.exec(s.slice(i)))) { t.push({k:'num', v:parseInt(m[0], 10)}); i += m[0].length; continue; }
+    if (ch === "'" && s[i + 2] === "'") { t.push({k:'num', v:charCode(s[i + 1])}); i += 3; continue; }
+    if ((m = /^[A-Za-z_.][A-Za-z0-9_.]*/.exec(s.slice(i)))) { t.push({k:'sym', v:m[0]}); i += m[0].length; continue; }
+    if ((m = /^(<<|>>|[-+*\/%&|^~<>()])/.exec(s.slice(i)))) { t.push({k:'op', v:m[0]}); i += m[0].length; continue; }
+    throw new AsmError('caractère inattendu dans l\'expression : ' + s);
+  }
+  return t;
+}
+
+class Unknown extends Error {}
+
+function makeEval(asm) {
+  return function evaluate(text) {
+    const toks = tokenize(text); let p = 0;
+    let unknown = false;
+    const peek = () => toks[p] || {k:'end'};
+    const isop = (v) => peek().k === 'op' && peek().v === v;
+    function prim() {
+      const t = toks[p++];
+      if (!t) throw new AsmError('expression incomplète : ' + text);
+      if (t.k === 'num') return t.v;
+      if (t.k === 'sym') {
+        const v = asm.lookup(t.v);
+        if (v === undefined) { unknown = true; return 0; }
+        return v;
+      }
+      if (t.k === 'op') {
+        if (t.v === '*') return asm.pc;
+        if (t.v === '(') { const v = or(); if (!isop(')')) throw new AsmError(') manquante : ' + text); p++; return v; }
+        if (t.v === '-') return -unary();
+        if (t.v === '~') return ~unary();
+        if (t.v === '<') return unary() & 255;
+        if (t.v === '>') return (unary() >> 8) & 255;
+        if (t.v === '+') return unary();
+      }
+      throw new AsmError('expression : ' + text);
+    }
+    function unary() { return prim(); }
+    function mul() { let a = unary(); while (isop('*') || isop('/') || isop('%')) { const o = toks[p++].v; const b = unary();
+      if (o === '*') a = a * b; else if (o === '/') { if (b === 0) { if (!unknown) throw new AsmError('division par zéro'); a = 0; } else a = Math.trunc(a / b); } else a = a % b; } return a; }
+    function add() { let a = mul(); while (isop('+') || isop('-')) { const o = toks[p++].v; const b = mul(); a = o === '+' ? a + b : a - b; } return a; }
+    function shift() { let a = add(); while (isop('<<') || isop('>>')) { const o = toks[p++].v; const b = add(); a = o === '<<' ? a << b : a >> b; } return a; }
+    function and() { let a = shift(); while (isop('&')) { p++; a &= shift(); } return a; }
+    function xor() { let a = and(); while (isop('^')) { p++; a ^= and(); } return a; }
+    function or() { let a = xor(); while (isop('|')) { p++; a |= xor(); } return a; }
+    const v = or();
+    if (p !== toks.length) throw new AsmError('reste dans l\'expression : ' + text);
+    return {value: v, known: !unknown};
+  };
+}
+
+// ---------------------------------------------------------------- assembleur
+function assemble(files, options) {
+  options = options || {};
+  const asm = {pc: 0, syms: Object.create(null), pass: 1, inconnus: []};
+  const errors = [];
+  const listing = [];
+  let image, used, sizes, sizeIdx, defined;
+  asm.lookup = (name) => {
+    if (name in defined) return defined[name];
+    if (asm.pass === 2 && name in asm.syms) return asm.syms[name];
+    if (asm.pass === 2) { asm.inconnus.push(name); return 0; }
+    return undefined;
+  };
+  const evaluate = makeEval(asm);
+
+  function setSym(name, v, where) {
+    if (asm.pass === 2 && asm.syms[name] !== undefined && asm.syms[name] !== v && defined[name] === undefined && !asm.redef[name])
+      throw new AsmError('erreur de phase sur ' + name);
+    if (defined[name] !== undefined && defined[name] !== v) {
+      asm.redef[name] = true;
+    }
+    defined[name] = v; asm.syms[name] = v;
+  }
+
+  function emit(b) {
+    if (asm.pass === 2) {
+      if (used[asm.pc & 0xFFFF] && asm.pc >= 0x200) asm.chevauche = asm.chevauche || (asm.pc & 0xFFFF);
+      image[asm.pc & 0xFFFF] = b & 255; used[asm.pc & 0xFFFF] = 1;
+    }
+    asm.pc++;
+  }
+
+  function parseOperand(op, s) {
+    s = s.trim();
+    const modes = OPS[op];
+    if (s === '' ) return modes.imp !== undefined ? {mode:'imp'} : {mode:'acc'};
+    if (/^A$/i.test(s) && modes.acc !== undefined) return {mode:'acc'};
+    if (s[0] === '#') return {mode:'imm', expr:s.slice(1)};
+    if (modes.zprel !== undefined) { const p = splitTop(s, ','); return {mode:'zprel', expr:p[0], expr2:p[1]}; }
+    let force = null;
+    if (/^a:/i.test(s)) { force = 'abs'; s = s.slice(2).trim(); }
+    if (s[0] === '(') {
+      // trouver la parenthèse fermante correspondante
+      let d = 0, k = -1;
+      for (let i = 0; i < s.length; i++) { if (s[i] === '(') d++; else if (s[i] === ')') { d--; if (d === 0) { k = i; break; } } }
+      const rest = s.slice(k + 1).trim();
+      const inner = s.slice(1, k);
+      if (rest === '' ) {
+        const pi = splitTop(inner, ',');
+        if (pi.length === 2 && /^X$/i.test(pi[1].trim())) return {mode: modes.absxind !== undefined ? 'absxind' : 'indx', expr: pi[0]};
+        if (modes.ind !== undefined) return {mode:'ind', expr:inner};
+        if (modes.zpind !== undefined) return {mode:'zpind', expr:inner};
+      } else if (/^,\s*Y$/i.test(rest)) return {mode:'indy', expr:inner};
+    }
+    const parts = splitTop(s, ',');
+    if (parts.length === 2) {
+      const r = parts[1].trim().toUpperCase();
+      if (r === 'X') return {mode:'x', expr:parts[0], force};
+      if (r === 'Y') return {mode:'y', expr:parts[0], force};
+    }
+    if (modes.rel !== undefined) return {mode:'rel', expr:s};
+    return {mode:'d', expr:s, force};
+  }
+
+  function instruction(op, operand) {
+    const modes = OPS[op];
+    const o = parseOperand(op, operand);
+    const start = asm.pc;
+    let ev = o.expr !== undefined ? evaluate(o.expr) : {value:0, known:true};
+    let mode = o.mode;
+    if (mode === 'd' || mode === 'x' || mode === 'y') {
+      const zm = {d:'zp', x:'zpx', y:'zpy'}[mode], am = {d:'abs', x:'absx', y:'absy'}[mode];
+      let zp;
+      if (asm.pass === 1) {
+        zp = !o.force && ev.known && ev.value >= 0 && ev.value < 256 && modes[zm] !== undefined;
+        if (modes[am] === undefined && modes[zm] !== undefined) zp = true;
+        sizes.push(zp);
+      } else zp = sizes[sizeIdx++];
+      mode = zp ? zm : am;
+    }
+    if (modes[mode] === undefined) throw new AsmError('mode d\'adressage impossible pour ' + op + ' ' + operand);
+    emit(modes[mode]);
+    const v = ev.value;
+    switch (SIZE[mode]) {
+      case 1: break;
+      case 2:
+        if (mode === 'rel') {
+          const off = v - (start + 2);
+          emit(off & 255);
+          if (asm.pass === 2 && (off < -128 || off > 127)) throw new AsmError('branchement trop loin (' + off + ')');
+        } else {
+          emit(v);
+          if (asm.pass === 2 && (v > 255 || v < -128) ) throw new AsmError('valeur sur un octet attendue : ' + operand);
+        }
+        break;
+      case 3:
+        if (mode === 'zprel') {
+          emit(v);
+          const t = evaluate(o.expr2).value; const off = t - (start + 3);
+          emit(off & 255);
+          if (asm.pass === 2 && (off < -128 || off > 127)) throw new AsmError('branchement trop loin');
+        } else { emit(v & 255); emit((v >> 8) & 255); }
+    }
+  }
+
+  function parseString(s) {
+    s = s.trim();
+    if (s[0] !== '"' || s[s.length - 1] !== '"') throw new AsmError('chaîne attendue : ' + s);
+    return Array.from(s.slice(1, -1)).map(charCode);
+  }
+
+  function line(text, where) {
+    let s = stripComment(text);
+    if (!s.trim()) return;
+    // étiquettes
+    let m;
+    while ((m = /^\s*([A-Za-z_.][A-Za-z0-9_.]*):/.exec(s))) {
+      setSym(m[1], asm.pc, where);
+      s = s.slice(m[0].length);
+    }
+    s = s.trim();
+    if (!s) return;
+    if ((m = /^\*\s*=\s*(.+)$/.exec(s))) { asm.pc = must(evaluate(m[1])); return; }
+    if ((m = /^([A-Za-z_.][A-Za-z0-9_.]*)\s*=\s*(.+)$/.exec(s))) {
+      const ev = evaluate(m[2]);
+      if (ev.known) setSym(m[1], ev.value, where);
+      else if (asm.pass === 2) throw new AsmError('valeur inconnue pour ' + m[1]);
+      return;
+    }
+    m = /^(\.?[A-Za-z][A-Za-z0-9]*)\s*(.*)$/.exec(s);
+    if (!m) throw new AsmError('ligne illisible : ' + s);
+    const word = m[1].toUpperCase(), rest = m[2];
+    switch (word) {
+      case '.ORG': asm.pc = must(evaluate(rest)); return;
+      case '.BYTE': case '.DB':
+        for (const p of splitTop(rest, ',')) {
+          const t = p.trim();
+          if (t[0] === '"') parseString(t).forEach(emit);
+          else { const v = evaluate(t).value; if (asm.pass === 2 && (v > 255 || v < -128)) throw new AsmError('octet hors limites : ' + t); emit(v); }
+        }
+        return;
+      case '.WORD': case '.DW':
+        for (const p of splitTop(rest, ',')) { const v = evaluate(p).value; emit(v & 255); emit((v >> 8) & 255); }
+        return;
+      case '.TEXT': parseString(rest).forEach(emit); return;
+      case '.SHIFT': { const b = parseString(rest); b[b.length - 1] |= 0x80; b.forEach(emit); return; }
+      case '.RES': { const p = splitTop(rest, ','); const n = must(evaluate(p[0]));
+        if (p.length > 1) { const f = evaluate(p[1]).value; for (let i = 0; i < n; i++) emit(f); } else asm.pc += n; return; }
+      case '.ALIGN': { const n = must(evaluate(rest)); while (asm.pc % n) emit(0); return; }
+    }
+    if (OPS[word]) { instruction(word, rest); return; }
+    throw new AsmError('instruction inconnue : ' + m[1]);
+  }
+
+  function must(ev) {
+    if (!ev.known) throw new AsmError('la valeur doit être connue dès la première passe');
+    return ev.value;
+  }
+
+  for (let pass = 1; pass <= 2; pass++) {
+    asm.pass = pass; asm.pc = 0; defined = Object.create(null); asm.redef = Object.create(null);
+    if (pass === 1) sizes = [];
+    else { sizeIdx = 0; image = new Uint8Array(65536); used = new Uint8Array(65536); }
+    for (const f of files) {
+      const lines = f.text.replace(/\r/g, '').split('\n');
+      for (let i = 0; i < lines.length; i++) {
+        asm.inconnus = [];
+        asm.chevauche = 0;
+        try {
+          line(lines[i], f.name + ':' + (i + 1));
+          if (asm.inconnus.length) throw new AsmError('symbole inconnu : ' + asm.inconnus[0]);
+          if (asm.chevauche) throw new AsmError('code placé sur du code déjà assemblé, en $' + asm.chevauche.toString(16).toUpperCase());
+        }
+        catch (e) {
+          if (!(e instanceof AsmError)) throw e;
+          if (pass === 2 || /doit être connue|illisible|inconnue :/.test(e.message)) errors.push(f.name + ':' + (i + 1) + ' : ' + e.message);
+        }
+      }
+    }
+    if (errors.length) break;
+  }
+  return {image, used, symbols: asm.syms, errors};
+}
+
+const api = {assemble, OPS, charCode};
+if (typeof module !== 'undefined' && module.exports) module.exports = api;
+else root.Asm65 = api;
+
+// ---------------------------------------------------------------- ligne de commande
+if (typeof require !== 'undefined' && require.main === module) {
+  const fs = require('fs');
+  const args = process.argv.slice(2);
+  let out = null, sym = null, range = null; const files = [];
+  for (let i = 0; i < args.length; i++) {
+    if (args[i] === '-o') out = args[++i];
+    else if (args[i] === '--sym') sym = args[++i];
+    else if (args[i] === '--plage') range = args[++i].split('-').map(x => parseInt(x, 16));
+    else files.push({name: args[i], text: fs.readFileSync(args[i], 'utf8')});
+  }
+  const r = assemble(files);
+  if (r.errors.length) { r.errors.slice(0, 30).forEach(e => console.error(e)); process.exit(1); }
+  if (out) {
+    const data = range ? r.image.slice(range[0], range[1] + 1) : r.image;
+    fs.writeFileSync(out, data);
+  }
+  if (sym) {
+    const names = Object.keys(r.symbols).sort((a, b) => r.symbols[a] - r.symbols[b]);
+    fs.writeFileSync(sym, names.map(n => n.padEnd(12) + ' $' + (r.symbols[n] & 0xFFFF).toString(16).toUpperCase().padStart(4, '0')).join('\n') + '\n');
+  }
+  console.log('assemblage réussi');
+}
+})(typeof window !== 'undefined' ? window : this);
+
+</script>
+<script>
+// moniteur.js — REBOOT 65
+// Moniteur (mémoire, désassembleur, assembleur ligne à ligne) et
+// chargement d'un source assembleur complet dans la machine.
+// Fonctionne dans le navigateur et avec Node. © 2026 ENTROPIE, licence MIT.
+
+(function (root) {
+'use strict';
+const Asm65 = (typeof module !== 'undefined' && module.exports) ? require('../outils/asm65.js') : root.Asm65;
+
+// table inverse : opcode -> [mnémonique, mode]
+const DIS = new Array(256);
+for (const mn in Asm65.OPS) for (const mode in Asm65.OPS[mn]) DIS[Asm65.OPS[mn][mode]] = [mn, mode];
+const LONG = {imp:1,acc:1,imm:2,zp:2,zpx:2,zpy:2,indx:2,indy:2,zpind:2,rel:2,abs:3,absx:3,absy:3,ind:3,absxind:3,zprel:3};
+
+const h2 = v => v.toString(16).toUpperCase().padStart(2, '0');
+const h4 = v => v.toString(16).toUpperCase().padStart(4, '0');
+const h6 = v => v.toString(16).toUpperCase().padStart(6, '0');
+
+class Moniteur {
+  constructor(m) { this.m = m; this.suiteM = 0; this.suiteD = 0xC000; this.suiteX = 0; this.suiteA = 0; }
+
+  // lecture sans effet de bord (les registres $FE00-$FEFF ne sont pas lus)
+  peek(a) {
+    a &= 0xFFFF;
+    if (a >= 0xFE00 && a < 0xFF00) return -1;
+    return this.m.lire(a);
+  }
+  poke(a, v) {
+    a &= 0xFFFF;
+    if (a >= 0xC000) return false;          // ROM et registres
+    this.m.ecrireMem(a, v & 255);
+    return true;
+  }
+
+  // désassemble une instruction : [texte, longueur]
+  instruction(a) {
+    const op = this.peek(a);
+    if (op < 0) return ['--', 1];
+    const d = DIS[op];
+    if (!d) return ['.byte $' + h2(op), 1];
+    const [mn, mode] = d, n = LONG[mode];
+    const b1 = this.peek(a + 1), b2 = this.peek(a + 2), w = b1 | (b2 << 8);
+    let t;
+    switch (mode) {
+      case 'imp': t = mn; break;
+      case 'acc': t = mn + ' A'; break;
+      case 'imm': t = mn + ' #$' + h2(b1); break;
+      case 'zp': t = mn + ' $' + h2(b1); break;
+      case 'zpx': t = mn + ' $' + h2(b1) + ',X'; break;
+      case 'zpy': t = mn + ' $' + h2(b1) + ',Y'; break;
+      case 'indx': t = mn + ' ($' + h2(b1) + ',X)'; break;
+      case 'indy': t = mn + ' ($' + h2(b1) + '),Y'; break;
+      case 'zpind': t = mn + ' ($' + h2(b1) + ')'; break;
+      case 'abs': t = mn + ' $' + h4(w); break;
+      case 'absx': t = mn + ' $' + h4(w) + ',X'; break;
+      case 'absy': t = mn + ' $' + h4(w) + ',Y'; break;
+      case 'ind': t = mn + ' ($' + h4(w) + ')'; break;
+      case 'absxind': t = mn + ' ($' + h4(w) + ',X)'; break;
+      case 'rel': t = mn + ' $' + h4((a + 2 + (b1 < 128 ? b1 : b1 - 256)) & 0xFFFF); break;
+      case 'zprel': t = mn + ' $' + h2(b1) + ',$' + h4((a + 3 + (b2 < 128 ? b2 : b2 - 256)) & 0xFFFF); break;
+    }
+    return [t, n];
+  }
+
+  desassembler(a, fin) {
+    const l = [];
+    let k = 0;
+    while (k < 200 && (fin === undefined ? k < 16 : a <= fin)) {
+      const [t, n] = this.instruction(a);
+      const oct = [];
+      for (let i = 0; i < n; i++) { const v = this.peek(a + i); oct.push(v < 0 ? '--' : h2(v)); }
+      l.push('$' + h4(a) + '  ' + oct.join(' ').padEnd(9) + '  ' + t);
+      a = (a + n) & 0xFFFF; k++;
+    }
+    this.suiteD = a;
+    return l.join('\n');
+  }
+
+  memoire(a, fin, etendue) {
+    const l = [];
+    if (fin === undefined) fin = a + 127;
+    for (let k = 0; a <= fin && k < 256; k++, a += 8) {
+      const o = [], c = [];
+      for (let i = 0; i < 8; i++) {
+        const v = etendue ? this.m.xram[(a + i) & 0x1FFFFF] : this.peek(a + i);
+        o.push(v < 0 ? '--' : h2(v));
+        c.push(v < 32 || (v >= 127 && v < 160) || v < 0 ? '.' : String.fromCharCode(v));
+      }
+      l.push((etendue ? '$' + h6(a) : '$' + h4(a & 0xFFFF)) + '  ' + o.join(' ') + '  ' + c.join(''));
+    }
+    if (etendue) this.suiteX = a; else this.suiteM = a & 0xFFFF;
+    return l.join('\n');
+  }
+
+  // assemble une ligne à l'adresse a
+  assemblerLigne(a, texte) {
+    const r = Asm65.assemble([{name: 'ligne', text: '* = $' + h4(a) + '\n ' + texte}]);
+    if (r.errors.length) return {erreur: r.errors[0].replace(/^ligne:\d+ : /, '')};
+    const oct = [];
+    for (let i = a; i < a + 3; i++) if (r.used[i]) oct.push(r.image[i]);
+    if (!oct.length) return {erreur: 'rien à assembler'};
+    for (let i = 0; i < oct.length; i++) if (!this.poke(a + i, oct[i])) return {erreur: 'adresse en ROM'};
+    return {n: oct.length};
+  }
+
+  // assemble un source complet et le charge ; banque : banque utilisée pour $8000-$9FFF
+  charger(source, banque) {
+    const r = Asm65.assemble([{name: 'source', text: source}]);
+    if (r.errors.length) return {erreurs: r.errors.map(e => e.replace(/^source:/, 'ligne '))};
+    let n = 0, min = -1, max = -1;
+    const m = this.m;
+    for (let a = 0; a < 0x10000; a++) {
+      if (!r.used[a]) continue;
+      if (a >= 0xC000) return {erreurs: ['ligne ? : l\'adresse $' + h4(a) + ' est en ROM ou dans les registres']};
+      if (a < 0x8000) m.ram[a] = r.image[a];
+      else if (a < 0xA000) m.xram[((banque & 255) << 13) | (a & 0x1FFF)] = r.image[a];
+      else m.vram[((m.tranche & 31) << 13) | (a & 0x1FFF)] = r.image[a];
+      n++; if (min < 0) min = a; max = a;
+    }
+    return {n, min, max, symboles: r.symbols};
+  }
+
+  registres() {
+    const c = this.m.cpu, p = c.p;
+    const f = 'NV-BDIZC'.split('').map((x, i) => (p & (0x80 >> i)) ? x : '.').join('');
+    return 'PC=$' + h4(c.pc) + '  A=$' + h2(c.a) + '  X=$' + h2(c.x) + '  Y=$' + h2(c.y) +
+      '  S=$' + h2(c.s) + '  P=' + f + '  banque=' + this.m.banque + '  cycles=' + c.cycles;
+  }
+
+  // ---- interprète une commande ; renvoie le texte à afficher
+  commande(ligne) {
+    const t = ligne.trim();
+    if (!t) return '';
+    const c = t[0].toLowerCase();
+    const args = t.slice(1).trim();
+    const nb = s => { s = s.trim(); if (s[0] === '#') return parseInt(s.slice(1), 10); return parseInt(s.replace(/^\$/, ''), 16); };
+    const parts = args ? args.split(/[\s,]+/) : [];
+    const n = parts.map(nb);
+    if (n.some(isNaN) && !'a:'.includes(c)) return '? nombre illisible (hexadécimal, ou décimal précédé de #)';
+    switch (c) {
+      case 'm': return this.memoire(parts.length ? n[0] : this.suiteM, n[1]);
+      case 'x': return this.memoire(parts.length ? n[0] : this.suiteX, n[1], true);
+      case 'd': return this.desassembler(parts.length ? n[0] : this.suiteD, n[1]);
+      case 'r': return this.registres();
+      case 'a': {
+        const p = args.match(/^(\S+)\s+(.*)$/);
+        if (!p) return '? syntaxe : a adresse instruction   (ex. : a 0380 LDA #$41)';
+        const adr = nb(p[1]);
+        if (isNaN(adr)) return '? adresse illisible';
+        const r = this.assemblerLigne(adr, p[2]);
+        if (r.erreur) return '? ' + r.erreur;
+        const [txt] = this.instruction(adr);
+        this.suiteA = adr + r.n;
+        return '$' + h4(adr) + '  ' + txt + '\n(suite : a ' + h4(this.suiteA) + ' ...)';
+      }
+      case ':': {
+        if (parts.length < 2) return '? syntaxe : : adresse octet octet ...';
+        for (let i = 1; i < n.length; i++) if (!this.poke(n[0] + i - 1, n[i])) return '? adresse en ROM';
+        return this.memoire(n[0], n[0] + n.length - 2);
+      }
+      case 'f': {
+        if (parts.length < 3) return '? syntaxe : f début fin valeur';
+        for (let a = n[0]; a <= n[1]; a++) if (!this.poke(a, n[2])) return '? adresse en ROM';
+        return (n[1] - n[0] + 1) + ' octets remplis';
+      }
+      case 'g': return null;     // traité par la page (tape SYS dans le BASIC)
+      case 'h': case '?': return AIDE;
+    }
+    return '? commande inconnue (h pour l\'aide)';
+  }
+}
+
+const AIDE = [
+  'm [début] [fin]     afficher la mémoire (hexadécimal)',
+  'x [début] [fin]     afficher la mémoire étendue (adresses de 0 à 1FFFFF)',
+  'd [début] [fin]     désassembler',
+  'a adresse instr.    assembler une instruction (ex. : a 0380 LDA #$41)',
+  ': adresse octets    écrire des octets (ex. : : 0380 A9 41 60)',
+  'f début fin valeur  remplir',
+  'r                   registres du processeur',
+  'g adresse           lancer (tape SYS adresse dans le BASIC)',
+  'Nombres en hexadécimal ($ facultatif), ou en décimal précédés de #.',
+  'Les registres $FE00-$FEFF ne sont pas lus par le moniteur.'
+].join('\n');
+
+if (typeof module !== 'undefined' && module.exports) module.exports = {Moniteur, AIDE};
+else root.Moniteur = Moniteur;
+})(typeof window !== 'undefined' ? window : this);
+
+</script>
+<script>
+// images.js — REBOOT 65
+// Réduit une image 320 × 240 (RVBA) à 256 couleurs : les 16 couleurs de
+// base sont gardées, 240 couleurs sont choisies par coupe médiane, puis chaque pixel prend la couleur la plus proche, avec ou sans
+// tramage de Floyd-Steinberg. © 2026 ENTROPIE, licence MIT.
+
+(function (root) {
+'use strict';
+
+function couleursPalette(rgba, n) {
+  const N = rgba.length >> 2;
+  // échantillon de pixels (tous, l'image est petite)
+  const px = new Uint8Array(N * 3);
+  for (let i = 0; i < N; i++) { px[i*3] = rgba[i*4]; px[i*3+1] = rgba[i*4+1]; px[i*3+2] = rgba[i*4+2]; }
+  let boites = [Array.from({length: N}, (_, i) => i)];
+  const etendue = (b) => {
+    let mn = [255,255,255], mx = [0,0,0];
+    for (const i of b) for (let k = 0; k < 3; k++) { const v = px[i*3+k]; if (v < mn[k]) mn[k] = v; if (v > mx[k]) mx[k] = v; }
+    const d = [mx[0]-mn[0], mx[1]-mn[1], mx[2]-mn[2]];
+    const k = d[0] >= d[1] && d[0] >= d[2] ? 0 : (d[1] >= d[2] ? 1 : 2);
+    return {k, d: d[k]};
+  };
+  while (boites.length < n) {
+    // couper la boîte la plus « grande » (étendue × nombre de pixels)
+    let meilleure = -1, score = 0, axe = 0;
+    for (let j = 0; j < boites.length; j++) {
+      if (boites[j].length < 2) continue;
+      const e = etendue(boites[j]);
+      const sc = e.d * Math.sqrt(boites[j].length);
+      if (sc > score) { score = sc; meilleure = j; axe = e.k; }
+    }
+    if (meilleure < 0 || score === 0) break;
+    const b = boites[meilleure];
+    b.sort((x, y) => px[x*3+axe] - px[y*3+axe]);
+    const m = b.length >> 1;
+    boites.splice(meilleure, 1, b.slice(0, m), b.slice(m));
+  }
+  const pal = new Uint8Array(n * 3);
+  boites.forEach((b, j) => {
+    let r = 0, g = 0, bl = 0;
+    for (const i of b) { r += px[i*3]; g += px[i*3+1]; bl += px[i*3+2]; }
+    pal[j*3] = Math.round(r / b.length); pal[j*3+1] = Math.round(g / b.length); pal[j*3+2] = Math.round(bl / b.length);
+  });
+  return {pal, nb: boites.length};
+}
+
+// base : 16 couleurs (48 octets) gardées en tête de palette, pour que le
+// texte et le dessin (COLOR 1, PSET…) gardent leurs couleurs habituelles.
+function convertir(rgba, tramage, base) {
+  const W = 320, H = 240;
+  const r0 = couleursPalette(rgba, base ? 240 : 256);
+  const nb = r0.nb + (base ? 16 : 0);
+  const pal = new Uint8Array(768);
+  if (base) { pal.set(base.subarray(0, 48)); pal.set(r0.pal.subarray(0, r0.nb * 3), 48); }
+  else pal.set(r0.pal.subarray(0, r0.nb * 3));
+  const cache = new Map();
+  const proche = (r, g, b) => {
+    const cle = (r >> 2) << 12 | (g >> 2) << 6 | (b >> 2);
+    let c = cache.get(cle);
+    if (c !== undefined) return c;
+    let best = 0, bd = 1e9;
+    for (let j = 0; j < nb; j++) {
+      const dr = r - pal[j*3], dg = g - pal[j*3+1], db = b - pal[j*3+2];
+      const d = dr*dr*3 + dg*dg*4 + db*db*2;
+      if (d < bd) { bd = d; best = j; }
+    }
+    cache.set(cle, best);
+    return best;
+  };
+  const pixels = new Uint8Array(W * H);
+  if (!tramage) {
+    for (let i = 0; i < W * H; i++) pixels[i] = proche(rgba[i*4], rgba[i*4+1], rgba[i*4+2]);
+  } else {
+    const e = new Float32Array(W * H * 3);
+    for (let i = 0; i < W * H; i++) { e[i*3] = rgba[i*4]; e[i*3+1] = rgba[i*4+1]; e[i*3+2] = rgba[i*4+2]; }
+    const lim = v => v < 0 ? 0 : v > 255 ? 255 : v;
+    for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
+      const i = y * W + x;
+      const r = lim(e[i*3]), g = lim(e[i*3+1]), b = lim(e[i*3+2]);
+      const c = proche(Math.round(r), Math.round(g), Math.round(b));
+      pixels[i] = c;
+      const er = r - pal[c*3], eg = g - pal[c*3+1], eb = b - pal[c*3+2];
+      const pousser = (xx, yy, f) => {
+        if (xx < 0 || xx >= W || yy >= H) return;
+        const k = (yy * W + xx) * 3; e[k] += er * f; e[k+1] += eg * f; e[k+2] += eb * f;
+      };
+      pousser(x + 1, y, 7 / 16); pousser(x - 1, y + 1, 3 / 16); pousser(x, y + 1, 5 / 16); pousser(x + 1, y + 1, 1 / 16);
+    }
+  }
+  return {palette: pal, pixels};
+}
+
+const api = {convertir, TAILLE: 77568, ECART: 81920, NB: 25};
+if (typeof module !== 'undefined' && module.exports) module.exports = api;
+else root.Images = api;
+})(typeof window !== 'undefined' ? window : this);
+
+</script>
+<script>window.REBOOT65_ROM = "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qf6p/42w/mCiDr1gAx1hA/AfvWAD0APeYQPeYAO9YAMdYQPQDIoKCqi5Yv4pf5li/srKENVgAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAEwC7kwh7kyK70wJ8UwR7gAAAAAAAAAAAAAAAAAAAAAATHTkTLHlTAHmTCrmTFzmTADkTN/jTInmTKzmTL3mTHnmTF/kTDXkTGfmAAAAAAAAAAAAAAAAAAAAAJPjAONH4w==";
+window.REBOOT65_EXEMPLES = {"musique":"10 rem au clair de la lune, a deux voix\n20 envelope 0,1,6,8,7:wave 0,2,100:volume 0,180,90\n30 envelope 1,4,8,6,9:wave 1,0:volume 1,220,170\n40 for i=1 to 11:read n,d\n50 f=262*2^(n/12)\n60 sound 0,f,d*12:sound 1,f/2,d*12\n70 for t=1 to d*13:wait vbl:next\n80 next\n90 data 0,1,0,1,0,1,2,1,4,2,2,2,0,1,4,1,2,1,2,1,0,4\n","palette":"10 rem palette tournante (echap pour arreter)\n20 cls 0\n30 for y=0 to 239:line 0,y,319,y,100+(y and 31):next\n40 t=0\n50 for c=0 to 31:v=128+127*sin((c+t)/5)\n60 palette 100+c,v,v/2,255-v:next\n70 wait vbl:t=t+1:goto 50\n","rebonds":"10 rem double tampon : on dessine sur une page cachee\n20 cls 0:d=1:x=10:y=100:dx=3:dy=2\n30 page 1-d,d:box 0,0,319,239,0,1\n40 box x,y,x+30,y+30,7,1:circle x+15,y+15,12,2\n50 x=x+dx:y=y+dy\n60 if x<0 or x>289 then dx=-dx\n70 if y<0 or y>209 then dy=-dy\n80 wait vbl:page d:d=1-d:goto 30\n","rosace":"10 rem rosace : 36 cercles\n20 cls 0\n30 for i=0 to 35\n40 a=i*3.14159/18\n50 circle 160+60*cos(a),120+60*sin(a),60,32+i*6\n60 next\n70 color 1:locate 15,23:print \"rosace\";\n80 get k$:if k$=\"\" then 80\n","sons":"10 rem bruit, sirene et echantillon en boucle\n20 cls 0:color 1:print \"bruit\"\n30 envelope 3,0,9,0,9:wave 3,3:sound 3,3000,10\n40 for t=1 to 60:wait vbl:next\n50 print \"sirene\"\n60 wave 0,1:envelope 0,2,0,15,4:sound 0,400\n70 for k=1 to 3:for f=400 to 900 step 20:sound 0,f:wait vbl:next\n80 for f=900 to 400 step -20:sound 0,f:wait vbl:next:next\n90 sound 0,0:print \"echantillon (440 hz)\"\n100 bank 0:for i=0 to 63:poke 32768+i,128+100*sin(i/32*3.14159):next\n110 sample 0,64,28160,1\n120 for t=1 to 100:wait vbl:next:sample 0,0,0:print \"fin\"\n"};</script>
+<script>
+// ui.js — REBOOT 65 : affichage, clavier et fichiers dans le navigateur.
+// © 2026 ENTROPIE, licence MIT.
+(function () {
+'use strict';
+// copie de la page telle qu'elle est arrivée (pour « Publier »)
+const SOURCE_PAGE = '<!DOCTYPE html>\n' + document.documentElement.outerHTML;
+const {Machine, L, H, PAGE, COLS} = window.Reboot65;
+
+const ecran = document.getElementById('ecran');
+const ctx = ecran.getContext('2d');
+const image = ctx.createImageData(L, H);
+const pixels = new Uint32Array(image.data.buffer);
+const pal32 = new Uint32Array(256);
+
+function base64EnOctets(b64) {
+  const s = atob(b64), o = new Uint8Array(s.length);
+  for (let i = 0; i < s.length; i++) o[i] = s.charCodeAt(i);
+  return o;
+}
+function octetsEnBase64(o) {
+  let s = ''; for (let i = 0; i < o.length; i++) s += String.fromCharCode(o[i]);
+  return btoa(s);
+}
+
+const rom = base64EnOctets(window.REBOOT65_ROM);
+const m = new Machine(rom, window.Police.construire(false));
+window.machine = m;
+
+// ---- fichiers : gardés dans le navigateur (localStorage)
+const PREFIXE = 'reboot65:';
+// clés : « reboot65:NOM » pour les programmes, « reboot65:seq:NOM » pour les données
+const cle = (nom, type) => PREFIXE + (type === 'seq' ? 'seq:' : '') + nom;
+function nomsFichiers(type) {
+  const l = [];
+  try {
+    for (let i = 0; i < localStorage.length; i++) {
+      const k = localStorage.key(i);
+      if (!k.startsWith(PREFIXE)) continue;
+      const r = k.slice(PREFIXE.length), seq = r.startsWith('seq:');
+      if (type === undefined || (type === 'seq') === seq) l.push({nom: seq ? r.slice(4) : r, type: seq ? 'seq' : 'prg'});
+    }
+  } catch (e) {}
+  return l.sort((a, b) => a.nom.localeCompare(b.nom));
+}
+m.stockage = {
+  lire(nom, type) {
+    try {
+      let v = localStorage.getItem(cle(nom, type));
+      if (v === null) {                       // sans tenir compte des majuscules
+        const k = nomsFichiers(type || 'prg').find(f => f.nom.toUpperCase() === nom.toUpperCase());
+        if (k !== undefined) v = localStorage.getItem(cle(k.nom, type));
+      }
+      return v ? base64EnOctets(v) : null;
+    } catch (e) { return null; }
+  },
+  ecrire(nom, data, type) {
+    try { localStorage.setItem(cle(nom, type), octetsEnBase64(data)); setTimeout(listerFichiers, 0); return true; }
+    catch (e) { return false; }
+  }
+};
+
+// ---- clavier
+const ISO15 = {'€':0xA4,'Š':0xA6,'š':0xA8,'Ž':0xB4,'ž':0xB8,'Œ':0xBC,'œ':0xBD,'Ÿ':0xBE,'π':0xFF};
+function codeCaractere(ch) {
+  if (ISO15[ch] !== undefined) return ISO15[ch];
+  if (ch === '’') return 39;
+  if (ch === '«' || ch === '»') return ch.charCodeAt(0);
+  const c = ch.charCodeAt(0);
+  if (ch.length === 1 && ((c >= 32 && c < 127) || (c >= 160 && c < 256))) return c;
+  return -1;
+}
+const SPECIALES = {
+  Enter: 13, Backspace: 20, Insert: 148, ArrowUp: 145, ArrowDown: 17,
+  ArrowLeft: 157, ArrowRight: 29, Home: 19,
+};
+function clavier(e) {
+  if (e.key === 'Escape') { m.appuyerStop(); e.preventDefault(); return; }
+  if ((e.ctrlKey || e.metaKey) && !e.altKey) {
+    if (e.key === 'v' || e.key === 'V') return;    // coller : voir l'événement « paste »
+    return;
+  }
+  if (e.key === 'Home' && e.shiftKey) { m.appuyer(147); e.preventDefault(); return; }
+  if (e.key === 'Delete') { m.appuyer(29); m.appuyer(20); e.preventDefault(); return; }
+  if (SPECIALES[e.key] !== undefined) { m.appuyer(SPECIALES[e.key]); e.preventDefault(); return; }
+  // caractère simple : pris tout de suite (les touches mortes et les
+  // compositions passent par l'événement « input » de la zone de saisie)
+  if (e.key.length === 1 && !e.isComposing) {
+    const c = codeCaractere(e.key);
+    if (c >= 0) { m.appuyer(c); e.preventDefault(); }
+  }
+}
+// Les caractères imprimables arrivent par une zone de saisie invisible :
+// cela gère les touches mortes (^ ¨), les compositions et le collage.
+const saisie = document.getElementById('saisie');
+function texteSaisi() {
+  const t = saisie.value; saisie.value = '';
+  for (const ch of t) { const c = codeCaractere(ch); if (c >= 0) m.appuyer(c); }
+}
+saisie.addEventListener('keydown', clavier);
+saisie.addEventListener('input', e => { if (!e.isComposing) texteSaisi(); });
+saisie.addEventListener('compositionend', texteSaisi);
+function coller(texte) {
+  texte = texte.replace(/\r\n?/g, '\n');
+  for (const ch of texte) {
+    if (ch === '\n') { m.appuyer(13); continue; }
+    if (ch === '\t') { m.appuyer(32); continue; }
+    const c = codeCaractere(ch);
+    if (c >= 0) m.appuyer(c);
+  }
+}
+saisie.addEventListener('paste', e => {
+  coller((e.clipboardData || window.clipboardData).getData('text'));
+  e.preventDefault();
+});
+ecran.addEventListener('mousedown', e => { saisie.focus(); e.preventDefault(); });
+saisie.addEventListener('focus', () => ecran.classList.add('actif'));
+saisie.addEventListener('blur', () => ecran.classList.remove('actif'));
+
+// ---- boutons
+document.getElementById('reinit').addEventListener('click', () => { m.reset(); saisie.focus(); });
+// ---- fenêtre « Coller un programme »
+const fen = document.getElementById('fenetre');
+const zone = document.getElementById('programme');
+const avert = document.getElementById('avert');
+const fichier = document.getElementById('fichier');
+document.getElementById('coller').addEventListener('click', () => {
+  avert.textContent = '';
+  fen.showModal();
+  zone.focus();
+});
+document.getElementById('annuler').addEventListener('click', () => { fen.close(); saisie.focus(); });
+document.getElementById('ouvrir').addEventListener('click', () => fichier.click());
+fichier.addEventListener('change', () => {
+  const f = fichier.files[0]; if (!f) return;
+  const r = new FileReader();
+  r.onload = () => {
+    // un .bas peut être en UTF-8 ou en ISO-8859-15 : on essaie UTF-8 d'abord
+    const o = new Uint8Array(r.result);
+    let t = new TextDecoder('utf-8').decode(o);
+    if (t.includes('\uFFFD')) t = new TextDecoder('iso-8859-15').decode(o);
+    zone.value = t; fichier.value = '';
+  };
+  r.readAsArrayBuffer(f);
+});
+document.getElementById('taper').addEventListener('click', () => {
+  let t = zone.value.replace(/\r\n?/g, '\n');
+  if (!t.trim()) { avert.textContent = 'La zone est vide : collez ou tapez un programme.'; return; }
+  const longues = t.split('\n').map((l, i) => [i + 1, l.length]).filter(x => x[1] > 80);
+  if (longues.length && !avert.dataset.vu) {
+    avert.textContent = 'Attention : ' + (longues.length === 1 ? 'la ligne ' + longues[0][0] + ' dépasse'
+      : 'les lignes ' + longues.map(x => x[0]).join(', ') + ' dépassent') +
+      ' 80 caractères et ' + (longues.length === 1 ? 'sera coupée' : 'seront coupées') +
+      ' par le BASIC. Cliquez encore sur « Taper le programme » pour continuer.';
+    avert.dataset.vu = '1'; return;
+  }
+  delete avert.dataset.vu;
+  if (!t.endsWith('\n')) t += '\n';
+  if (document.getElementById('lancer').checked) t += 'run\n';
+  fen.close();
+  if (document.getElementById('effacer').checked) {
+    m.reset();
+    setTimeout(() => coller(t), 400);
+  } else coller(t);
+  saisie.focus();
+});
+zone.addEventListener('input', () => { delete avert.dataset.vu; avert.textContent = ''; });
+
+// ---- exemples : la machine redémarre, puis le programme est tapé et lancé
+const choix = document.getElementById('exemples');
+for (const nom of Object.keys(window.REBOOT65_EXEMPLES || {})) {
+  const o = document.createElement('option'); o.value = nom; o.textContent = nom; choix.appendChild(o);
+}
+choix.addEventListener('change', () => {
+  const t = window.REBOOT65_EXEMPLES[choix.value];
+  choix.selectedIndex = 0;
+  if (!t) return;
+  m.reset();
+  setTimeout(() => { coller(t + (t.endsWith('\n') ? '' : '\n') + 'run\n'); }, 400);
+  saisie.focus();
+});
+
+// ---- son : le navigateur n'autorise le son qu'après un geste (clic, touche)
+let audio = null, sonCoupe = false;
+const boutonSon = document.getElementById('son');
+function demarrerSon() {
+  if (audio) { if (audio.state === 'suspended') audio.resume(); return; }
+  const AC = window.AudioContext || window.webkitAudioContext;
+  if (!AC) return;
+  audio = new AC();
+  const proc = audio.createScriptProcessor(2048, 0, 2);
+  proc.onaudioprocess = e => {
+    const g = e.outputBuffer.getChannelData(0), d = e.outputBuffer.getChannelData(1);
+    if (sonCoupe) { g.fill(0); d.fill(0); return; }
+    m.son.generer(g, d, g.length, audio.sampleRate);
+  };
+  proc.connect(audio.destination);
+}
+window.addEventListener('mousedown', demarrerSon, true);
+window.addEventListener('keydown', demarrerSon, true);
+boutonSon.addEventListener('click', () => {
+  sonCoupe = !sonCoupe;
+  boutonSon.textContent = sonCoupe ? 'Son : coupé' : 'Son : activé';
+  saisie.focus();
+});
+
+
+// ---- panneaux (moniteur, assembleur, fichiers)
+const mon = new window.Moniteur(m);
+document.querySelectorAll('button.onglet').forEach(b => b.addEventListener('click', () => {
+  const p = document.getElementById(b.dataset.panneau), ouvrir = p.hidden;
+  document.querySelectorAll('.panneau').forEach(x => x.hidden = true);
+  document.querySelectorAll('button.onglet').forEach(x => x.classList.remove('ouvert'));
+  if (ouvrir) {
+    p.hidden = false; b.classList.add('ouvert');
+    if (p.id === 'pMoniteur') document.getElementById('monCmd').focus();
+    if (p.id === 'pFichiers') listerFichiers();
+  }
+}));
+function telecharger(nom, donnees, type) {
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(new Blob([donnees], {type: type || 'application/octet-stream'}));
+  a.download = nom; document.body.appendChild(a); a.click();
+  setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 1000);
+}
+function taperSiPret(texte) {
+  if (m.con.edition) { coller(texte); return true; }
+  return false;
+}
+
+// moniteur
+const monSortie = document.getElementById('monSortie'), monCmd = document.getElementById('monCmd');
+const histo = []; let histoPos = 0;
+function monEcrire(t) { monSortie.textContent += '\n' + t; monSortie.scrollTop = monSortie.scrollHeight; }
+monCmd.addEventListener('keydown', e => {
+  if (e.key === 'ArrowUp') { if (histoPos > 0) monCmd.value = histo[--histoPos]; e.preventDefault(); return; }
+  if (e.key === 'ArrowDown') { if (histoPos < histo.length) monCmd.value = histo[++histoPos] || ''; e.preventDefault(); return; }
+  if (e.key !== 'Enter') return;
+  const t = monCmd.value; monCmd.value = '';
+  if (!t.trim()) return;
+  histo.push(t); histoPos = histo.length;
+  monEcrire('> ' + t);
+  let r = mon.commande(t);
+  if (r === null) {
+    const a = parseInt(t.slice(1).trim().replace(/^\$/, ''), 16);
+    if (isNaN(a)) r = '? syntaxe : g adresse';
+    else r = taperSiPret('SYS ' + a + '\n') ? 'SYS ' + a + ' tapé dans le BASIC' : '? le BASIC n\'attend pas de commande (programme en cours ?)';
+  }
+  if (r) monEcrire(r);
+  if (/^a\s/i.test(t) && mon.suiteA && !r.startsWith('?')) monCmd.value = 'a ' + mon.suiteA.toString(16).toUpperCase().padStart(4, '0') + ' ';
+});
+
+// assembleur
+const asmSource = document.getElementById('asmSource'), asmSortie = document.getElementById('asmSortie');
+asmSource.value = [
+  '; Exemple : écrire un message avec CHROUT ($FFD2), comme sur le C64.',
+  '; Le code va dans la banque 255 de la mémoire étendue, que le BASIC',
+  '; n\'utilise pas. Pour le lancer : BANK 255:SYS 32768',
+  '',
+  'CHROUT  = $FFD2',
+  '        * = $8000',
+  '        LDX #0',
+  'BOUCLE: LDA MESSAGE,X',
+  '        BEQ FIN',
+  '        JSR CHROUT',
+  '        INX',
+  '        BNE BOUCLE',
+  'FIN:    RTS',
+  'MESSAGE: .text "BONJOUR DE L\'ASSEMBLEUR !"',
+  '        .byte 13, 0',
+  ''].join('\n');
+document.getElementById('asmCharger').addEventListener('click', () => {
+  const b = Math.max(0, Math.min(255, parseInt(document.getElementById('asmBanque').value, 10) || 0));
+  const r = mon.charger(asmSource.value, b);
+  if (r.erreurs) { asmSortie.textContent = r.erreurs.join('\n'); return; }
+  if (!r.n) { asmSortie.textContent = 'Rien à charger.'; return; }
+  const h = v => '$' + v.toString(16).toUpperCase().padStart(4, '0');
+  let t = r.n + ' octets chargés de ' + h(r.min) + ' à ' + h(r.max) + '.';
+  if (r.min >= 0x8000 && r.min < 0xA000) t += '\nPour lancer : BANK ' + b + ':SYS ' + r.min;
+  else t += '\nPour lancer : SYS ' + r.min;
+  const syms = Object.keys(r.symboles).filter(k => r.symboles[k] >= 0 && r.symboles[k] < 0x10000).sort((x, y) => r.symboles[x] - r.symboles[y]);
+  if (syms.length) t += '\n\nSymboles :\n' + syms.map(k => k.padEnd(12) + h(r.symboles[k])).join('\n');
+  asmSortie.textContent = t;
+});
+const fichierAsm = document.getElementById('fichierAsm');
+document.getElementById('asmOuvrir').addEventListener('click', () => fichierAsm.click());
+fichierAsm.addEventListener('change', () => { const f = fichierAsm.files[0]; if (f) lireTexte(f, t => { asmSource.value = t; }); fichierAsm.value = ''; });
+document.getElementById('asmEnregistrer').addEventListener('click', () => telecharger('programme.s', asmSource.value, 'text/plain;charset=utf-8'));
+
+// fichiers
+function listerFichiers() {
+  const t = document.getElementById('listeFichiers'); t.innerHTML = '';
+  const noms = nomsFichiers();
+  if (!noms.length) { t.innerHTML = '<tr><td class="aide">Aucun fichier pour l\'instant.</td></tr>'; return; }
+  for (const {nom: n, type} of noms) {
+    const d = m.stockage.lire(n, type);
+    const tr = document.createElement('tr');
+    tr.innerHTML = '<td><code></code></td><td class="aide"></td><td></td>';
+    tr.children[0].firstChild.textContent = n;
+    if (type === 'prg') {
+      const adr = d && d.length >= 2 ? '$' + (d[0] | d[1] << 8).toString(16).toUpperCase().padStart(4, '0') : '';
+      tr.children[1].textContent = 'programme, ' + (d ? d.length - 2 : 0) + ' octets, ' + adr;
+    } else tr.children[1].textContent = 'données, ' + (d ? d.length : 0) + ' octets';
+    const boutons = [];
+    if (type === 'prg') {
+      const bLoad = document.createElement('button'); bLoad.textContent = 'LOAD';
+      bLoad.onclick = () => { if (!taperSiPret('LOAD "' + n + '"\n')) alert('Le BASIC n\'attend pas de commande.'); saisie.focus(); };
+      boutons.push(bLoad, ' ');
+    }
+    const ext = type === 'prg' ? '.prg' : '.seq';
+    const bDl = document.createElement('button'); bDl.textContent = 'Télécharger ' + ext;
+    bDl.onclick = () => telecharger(n + ext, m.stockage.lire(n, type));
+    const bSup = document.createElement('button'); bSup.textContent = 'Supprimer';
+    bSup.onclick = () => { if (confirm('Supprimer « ' + n + ' » ?')) { try { localStorage.removeItem(cle(n, type)); } catch (e) {} listerFichiers(); } };
+    boutons.push(bDl, ' ', bSup);
+    tr.children[2].append(...boutons);
+    t.appendChild(tr);
+  }
+}
+const fichierImport = document.getElementById('fichierImport');
+document.getElementById('importer').addEventListener('click', () => fichierImport.click());
+fichierImport.addEventListener('change', () => { for (const f of fichierImport.files) recevoirFichier(f); fichierImport.value = ''; });
+window.addEventListener('dragover', e => e.preventDefault());
+window.addEventListener('drop', e => { e.preventDefault(); for (const f of e.dataTransfer.files) recevoirFichier(f); });
+
+function lireTexte(f, suite) {
+  const r = new FileReader();
+  r.onload = () => {
+    const o = new Uint8Array(r.result);
+    let t = new TextDecoder('utf-8').decode(o);
+    if (t.includes('�')) t = new TextDecoder('iso-8859-15').decode(o);
+    suite(t);
+  };
+  r.readAsArrayBuffer(f);
+}
+function recevoirFichier(f) {
+  const ext = (f.name.match(/\.([^.]+)$/) || ['', ''])[1].toLowerCase();
+  const base = f.name.replace(/\.[^.]+$/, '');
+  if (ext === 'prg') {
+    const r = new FileReader();
+    r.onload = () => {
+      const d = new Uint8Array(r.result);
+      m.stockage.ecrire(base, d);
+      listerFichiers();
+      if (!taperSiPret('LOAD "' + base + '"\n')) alert('« ' + base + ' » est rangé dans les fichiers : tapez LOAD "' + base + '".');
+      saisie.focus();
+    };
+    r.readAsArrayBuffer(f);
+  } else if (ext === 'seq') {
+    const r = new FileReader();
+    r.onload = () => { m.stockage.ecrire(base, new Uint8Array(r.result), 'seq'); listerFichiers();
+      alert('Fichier de données « ' + base + ' » rangé : OPEN 1,8,2,"' + base + '" pour le lire.'); };
+    r.readAsArrayBuffer(f);
+  } else if (ext === 'bas' || ext === 'txt') {
+    lireTexte(f, t => { zone.value = t; avert.textContent = ''; fen.showModal(); });
+  } else if (ext === 's' || ext === 'asm') {
+    lireTexte(f, t => { asmSource.value = t; if (document.getElementById('pAssembleur').hidden) document.querySelector('[data-panneau=pAssembleur]').click(); });
+  } else if (/^(png|jpe?g|gif|webp|bmp|avif)$/.test(ext)) ouvrirImage(f);
+  else ouvrirEtendue(f, /^(wav|mp3|ogg|oga|flac|aif|aiff|m4a)$/.test(ext));
+}
+
+// images : 320 × 240, 256 couleurs, dans l'emplacement n (adresse n × 81920)
+const fenIm = document.getElementById('fenImage');
+let imageSource = null;
+function ouvrirImage(f) {
+  const url = URL.createObjectURL(f);
+  const img = new Image();
+  img.onload = () => {
+    imageSource = img;
+    document.getElementById('imNom').textContent = f.name + ' (' + img.naturalWidth + ' × ' + img.naturalHeight + ' pixels)';
+    document.getElementById('imResultat').textContent = '';
+    apercu(false);
+    fenIm.showModal();
+  };
+  img.onerror = () => alert('Cette image n\'a pas pu être lue par le navigateur.');
+  img.src = url;
+}
+function imageRVBA() {
+  const c = document.createElement('canvas'); c.width = 320; c.height = 240;
+  const g = c.getContext('2d');
+  g.fillStyle = '#000'; g.fillRect(0, 0, 320, 240);
+  g.imageSmoothingQuality = 'high';
+  const w = imageSource.naturalWidth, h = imageSource.naturalHeight;
+  const remplir = document.querySelector('input[name=imCadre]:checked').value === 'remplir';
+  const k = remplir ? Math.max(320 / w, 240 / h) : Math.min(320 / w, 240 / h);
+  const dw = w * k, dh = h * k;
+  g.drawImage(imageSource, (320 - dw) / 2, (240 - dh) / 2, dw, dh);
+  return g.getImageData(0, 0, 320, 240).data;
+}
+function apercu(converti) {
+  const c = document.getElementById('imApercu').getContext('2d');
+  if (!converti) { const d = imageRVBA(); const id = c.createImageData(320, 240); id.data.set(d); c.putImageData(id, 0, 0); return; }
+  const id = c.createImageData(320, 240);
+  for (let i = 0; i < 76800; i++) { const p = converti.pixels[i] * 3;
+    id.data[i*4] = converti.palette[p]; id.data[i*4+1] = converti.palette[p+1]; id.data[i*4+2] = converti.palette[p+2]; id.data[i*4+3] = 255; }
+  c.putImageData(id, 0, 0);
+}
+document.querySelectorAll('input[name=imCadre]').forEach(r => r.addEventListener('change', () => imageSource && apercu(false)));
+document.getElementById('imFermer').addEventListener('click', () => { fenIm.close(); saisie.focus(); });
+document.getElementById('imCharger').addEventListener('click', () => {
+  const n = Math.max(0, Math.min(24, parseInt(document.getElementById('imNum').value, 10) || 0));
+  const res = document.getElementById('imResultat');
+  res.textContent = 'Conversion…';
+  setTimeout(() => {
+    const r = window.Images.convertir(imageRVBA(), document.getElementById('imTrame').checked, window.Reboot65.palettePrincipale());
+    const a = n * 81920;
+    m.xram.set(r.palette, a); m.xram.set(r.pixels, a + 768);
+    apercu(r);
+    res.textContent = 'Image rangée dans l\'emplacement ' + n + ' (mémoire étendue ' + a + ' à ' + (a + 77567) + ').\n' +
+      'Pour l\'afficher : SHOW ' + n + '.  Pour la publier, incluez la mémoire étendue à partir de ' + a + ' sur 77568 octets.';
+    document.getElementById('imNum').value = Math.min(24, n + 1);
+  }, 20);
+});
+
+// mémoire étendue : son ou fichier binaire
+const fenEt = document.getElementById('fenEtendue');
+let fichierEt = null, estSon = false;
+function ouvrirEtendue(f, son) {
+  fichierEt = f; estSon = son;
+  document.getElementById('etNom').textContent = f.name + ' (' + f.size + ' octets)';
+  document.getElementById('etSon').hidden = !son;
+  document.getElementById('etResultat').textContent = '';
+  fenEt.showModal();
+}
+document.getElementById('etFermer').addEventListener('click', () => { fenEt.close(); saisie.focus(); });
+document.getElementById('etCharger').addEventListener('click', () => {
+  const res = document.getElementById('etResultat');
+  const adr = Math.max(0, Math.min(0x1FFFFF, parseInt(document.getElementById('etAdresse').value, 10) || 0));
+  const r = new FileReader();
+  r.onload = async () => {
+    let octets;
+    const freq = parseInt(document.getElementById('etFreq').value, 10);
+    if (estSon) {
+      try {
+        const AC = window.AudioContext || window.webkitAudioContext;
+        const ac = audio || new AC();
+        const buf = await ac.decodeAudioData(r.result.slice(0));
+        const n = Math.ceil(buf.duration * freq);
+        const off = new OfflineAudioContext(1, n, freq);
+        const src = off.createBufferSource(); src.buffer = buf; src.connect(off.destination); src.start();
+        const rendu = await off.startRendering();
+        const d = rendu.getChannelData(0);
+        octets = new Uint8Array(n);
+        for (let i = 0; i < n; i++) octets[i] = Math.max(0, Math.min(255, Math.round(d[i] * 127 + 128)));
+      } catch (e) { res.textContent = 'Ce son n\'a pas pu être lu par le navigateur.'; return; }
+    } else octets = new Uint8Array(r.result);
+    const place = 0x200000 - adr;
+    if (octets.length > place) { octets = octets.slice(0, place); }
+    m.xram.set(octets, adr);
+    res.textContent = octets.length + ' octets chargés aux adresses ' + adr + ' à ' + (adr + octets.length - 1) + '.' +
+      (estSon ? '\nPour l\'écouter : SAMPLE ' + adr + ',' + octets.length + ',' + freq + '  (durée ' + (octets.length / freq).toFixed(2) + ' s)' :
+                '\nBanque ' + (adr >> 13) + ', adresse $' + (0x8000 + (adr & 0x1FFF)).toString(16).toUpperCase() + ' dans la fenêtre.');
+    document.getElementById('etAdresse').value = adr + octets.length;
+  };
+  r.readAsArrayBuffer(fichierEt);
+});
+
+// publier : une page autonome avec le programme en mémoire
+const fenPub = document.getElementById('fenPublier');
+document.getElementById('publier').addEventListener('click', () => {
+  const deb = m.ram[0x28] | m.ram[0x29] << 8, fin = m.ram[0x2A] | m.ram[0x2B] << 8;
+  let der = m.xram.length - 1; while (der >= 0 && m.xram[der] === 0) der--;
+  document.getElementById('pubEtendue').checked = der >= 0;
+  document.getElementById('pubEtDebut').value = 0;
+  document.getElementById('pubEtLong').value = der + 1;
+  document.getElementById('pubInfo').textContent = 'Programme en mémoire : ' + Math.max(0, fin - deb - 2) + ' octets.' +
+    (der >= 0 ? ' Mémoire étendue utilisée : ' + (der + 1) + ' octets (images, sons, code).' : '');
+  fenPub.showModal();
+});
+document.getElementById('pubAnnuler').addEventListener('click', () => fenPub.close());
+document.getElementById('pubCreer').addEventListener('click', () => {
+  const deb = m.ram[0x28] | m.ram[0x29] << 8, fin = m.ram[0x2A] | m.ram[0x2B] << 8;
+  const titre = document.getElementById('pubTitre').value.trim() || 'REBOOT 65';
+  const oeuvre = {
+    titre, lancer: document.getElementById('pubLancer').checked, seul: document.getElementById('pubSeul').checked,
+    debut: deb, programme: octetsEnBase64(m.ram.slice(deb, fin))
+  };
+  if (document.getElementById('pubEtendue').checked) {
+    const a = Math.max(0, Math.min(0x1FFFFF, parseInt(document.getElementById('pubEtDebut').value, 10) || 0));
+    const n = Math.max(0, Math.min(0x200000 - a, parseInt(document.getElementById('pubEtLong').value, 10) || 0));
+    oeuvre.etendue = {adresse: a, donnees: octetsEnBase64(m.xram.slice(a, a + n))};
+  }
+  // (les balises sont coupées en morceaux pour ne pas apparaître telles quelles dans ce script)
+  const OUV = '<scr' + 'ipt id="oeu' + 'vre">', FERM = '</scr' + 'ipt>';
+  let page = SOURCE_PAGE;
+  const i0 = page.indexOf(OUV);
+  if (i0 >= 0) page = page.slice(0, i0) + page.slice(page.indexOf(FERM, i0) + FERM.length);
+  const esc = t => t.replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+  page = page.replace(/<title>[\s\S]*?<\/title>/, '<title>' + esc(titre) + '</title>');
+  page = page.replace(/<body([^>]*)>/, (t) => t + '\n' + OUV + 'window.REBOOT65_OEUVRE = ' + JSON.stringify(oeuvre).replace(/</g, '\\u003c') + ';' + FERM);
+  const nom = titre.normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[^A-Za-z0-9 _.-]/g, '').trim().replace(/\s+/g, '-') || 'oeuvre';
+  telecharger(nom + '.html', page, 'text/html;charset=utf-8');
+  fenPub.close();
+});
+
+// ---- affichage
+function dessiner() {
+  const p = m.palette;
+  for (let i = 0; i < 256; i++) pal32[i] = 0xFF000000 | (p[i*3+2] << 16) | (p[i*3+1] << 8) | p[i*3];
+  const v = m.vram, base = m.pageVue * PAGE;
+  for (let i = 0; i < PAGE; i++) pixels[i] = pal32[v[base + i]];
+  const con = m.con;
+  if ((con.edition || con.curseurVisible) && (Math.floor(performance.now() / 400) & 1) === 0 && m.pageVue === m.pageDessin) {
+    const k = con.row * COLS + con.col, code = con.ch[k];
+    const f = pal32[con.bg[k]], b = pal32[con.fg[k]];
+    for (let y = 0; y < 10; y++) {
+      const bits = m.police[code * 10 + y];
+      const o = (con.row * 10 + y) * L + con.col * 8;
+      for (let x = 0; x < 8; x++) pixels[o + x] = (bits & (0x80 >> x)) ? f : b;
+    }
+  }
+  ctx.putImageData(image, 0, 0);
+}
+
+let avant = performance.now();
+function boucle(t) {
+  let dt = t - avant; avant = t;
+  if (dt > 100) dt = 100;
+  if (dt > 0) m.executer(Math.round(8000 * dt));
+  dessiner();
+  requestAnimationFrame(boucle);
+}
+// ---- page d'œuvre publiée : démarrage au premier clic
+const OE = window.REBOOT65_OEUVRE;
+function injecterOeuvre() {
+  if (!m.con.edition) { setTimeout(injecterOeuvre, 50); return; }
+  const prog = base64EnOctets(OE.programme), deb = m.ram[0x28] | m.ram[0x29] << 8;
+  m.ram.set(prog, deb);
+  const fin = deb + prog.length;
+  m.ram[0x2A] = fin & 255; m.ram[0x2B] = fin >> 8;
+  if (OE.etendue) m.xram.set(base64EnOctets(OE.etendue.donnees), OE.etendue.adresse);
+  if (OE.lancer) coller('RUN\n');
+}
+if (OE) {
+  document.title = OE.titre;
+  if (OE.seul) document.body.classList.add('oeuvre');
+  const voile = document.getElementById('voile');
+  voile.hidden = false;
+  voile.addEventListener('click', () => {
+    voile.hidden = true; demarrerSon(); m.reset(); injecterOeuvre(); saisie.focus();
+  });
+}
+listerFichiers();
+m.reset();
+saisie.focus();
+requestAnimationFrame(boucle);
+})();
+
+</script>
+</body>
+</html>

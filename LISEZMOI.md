@@ -1,0 +1,332 @@
+# REBOOT 65
+
+Version 2026.12.08e. Le numéro de version est dans le fichier `VERSION` : la date, puis une lettre qui avance à chaque nouvelle version du même jour (a, b, c…). Il s'affiche sous le titre de la page.
+
+Ordinateur virtuel 8 bits entièrement libre, dans le navigateur.
+Processeur 65C02 à 8 MHz, BASIC Microsoft 6502 1.1 (licence MIT), tout le reste écrit pour REBOOT 65.
+
+Le **manuel** (`manuel.html`) est un guide pas à pas, prêt à mettre en ligne avec la page. Ce fichier-ci est la référence technique.
+
+**Pour l'essayer :** ouvrez `index.html` dans un navigateur, cliquez sur l'écran et tapez, ou choisissez un programme dans le menu « Exemples ». La page est autonome : un seul fichier, sans connexion, sans ROM protégée.
+
+## Ce que fait la machine
+
+- **Le processeur 65C02** complet (jeu WDC, y compris `BBR`/`BBS`, `RMB`/`SMB`, `WAI`, `STP`), cadencé à 8 MHz.
+- **Le BASIC Microsoft 6502 1.1** dans sa variante Commodore : celle du PET, qui a donné le BASIC V2 du C64. Il est converti depuis le source publié par Microsoft, vérifié octet par octet, puis légèrement modifié (voir plus bas). Il affiche 31 743 octets libres.
+- **L'écran texte** : 40 × 24 caractères de 8 × 10 pixels, dessinés dans l'image de 320 × 240 en 256 couleurs, comme en mode 13h. La police est complète en ISO-8859-15, avec les majuscules accentuées : l'accent est au-dessus et la lettre garde sa hauteur normale.
+- **L'éditeur plein écran**, comme sur le C64 : on remonte sur une ligne listée, on la corrige et on tape RETURN. Une ligne logique fait jusqu'à 80 caractères (deux rangées).
+- **Le clavier AZERTY**, avec les touches mortes (ê, ë…) et le collage d'un programme entier.
+- **Les mots-clés en minuscules** : `print`, `for`… sont reconnus. Le texte entre guillemets, après `REM` et après `DATA` reste tel quel.
+- **SAVE "NOM", LOAD "NOM" et VERIFY "NOM"** : les programmes sont gardés dans le navigateur (localStorage).
+- **TI et TI$** (horloge à 60 Hz), **RND(0)** branché sur le circuit système, **SYS**, **PEEK**/**POKE**, **WAIT**, **GET**, **STOP** par la touche Échap.
+- **Le graphisme (étape 2)** : 11 instructions et une fonction ajoutées au BASIC, trois pages d'écran, la palette de 256 couleurs parmi 16,7 millions, le circuit de remplissage et de copie, la synchronisation sur l'image.
+- **Le son (étape 3)** : 8 voix (triangle, dent de scie, impulsion, bruit) avec enveloppe et panoramique stéréo, un canal d'échantillons qui lit la mémoire étendue, 5 instructions ajoutées au BASIC. `PRINT CHR$(7)` fait sonner un bip.
+
+- **Images, fichiers et texte (étape 5)** : conversion d'une photo en 256 couleurs et affichage par `SHOW`, fichiers de données (`OPEN`, `PRINT#`, `INPUT#`, `GET#`, `CLOSE`), texte sans fond posé sur une image, manuel.
+- **Les outils (étape 4)** : moniteur (mémoire, désassembleur, assembleur ligne à ligne), assembleur 65C02 complet, fichiers par glisser-déposer (programmes `.prg` y compris du C64, sons WAV, fichiers binaires), et création d'une page d'œuvre autonome à publier.
+
+## Instructions graphiques
+
+L'écran est une image de 320 × 240 pixels, un octet par pixel (numéro de couleur 0-255), comme en mode 13h. Le point (0,0) est en haut à gauche. Les coordonnées vont de -8192 à 8191 : ce qui sort de l'écran n'est simplement pas dessiné. Le texte s'écrit dans la même image.
+
+| Instruction | Effet |
+|---|---|
+| `CLS` ou `CLS fond` | efface la page de dessin (avec la couleur `fond`, qui devient le fond du texte) et ramène le curseur en haut |
+| `PSET x,y,c` | allume le pixel (x,y) en couleur c |
+| `LINE x1,y1,x2,y2,c` | trace un segment |
+| `BOX x1,y1,x2,y2,c` | trace un rectangle ; `BOX x1,y1,x2,y2,c,1` le remplit (par le circuit de remplissage, très rapide) |
+| `CIRCLE x,y,r,c` | trace un cercle de centre (x,y) et de rayon r |
+| `PALETTE n,r,v,b` | donne à la couleur n les composantes rouge, vert, bleu (0-255 chacune) ; l'effet est immédiat sur tout l'écran |
+| `PAGE vue` ou `PAGE vue,dessin` | choisit la page affichée et la page où l'on dessine (0, 1 ou 2) |
+| `COPY source,destination` | copie une page entière sur une autre (environ 10 millisecondes) |
+| `BANK n` | choisit la banque de mémoire étendue (0-255) visible en `$8000-$9FFF` |
+| `COLOR encre` ou `COLOR encre,fond` | couleurs du texte ; `COLOR encre,fond,1` écrit sans fond (seuls les traits des lettres sont posés, l'image reste visible), `COLOR encre,fond,0` revient au texte normal |
+| `SHOW n` | affiche l'image n (0-24) rangée en mémoire étendue, avec sa palette ; `SHOW n,page` sur une autre page ; `SHOW n,page,0` garde la palette actuelle |
+| `LOCATE colonne,rangée` | place le curseur de texte (0-39, 0-23) |
+| `WAIT VBL` | attend le début de l'image suivante (50 images par seconde) |
+| `POINT(x,y)` | fonction : couleur du pixel, -1 hors de l'écran |
+
+**Animer sans scintillement :** dessinez sur une page cachée, puis montrez-la au début d'une image :
+
+```
+10 cls 0:d=1
+20 page 1-d,d:box 0,0,319,239,0,1:rem effacer la page cachee
+30 circle 160,120,rnd(1)*100,rnd(1)*255
+40 wait vbl:page d:d=1-d:goto 20
+```
+
+Quand le BASIC attend une ligne (READY., INPUT), la page où s'écrit le texte est affichée : après un STOP, on voit donc toujours le message.
+
+Les nouveaux mots sont des mots-clés : une variable ne peut plus s'appeler `BOX`, `PAGE` ou `LINE`, ni contenir ces mots en tête (comme `FOR` ou `TO` sur le C64). Leurs jetons ($CC à $DE avec le son et SHOW) viennent après ceux du BASIC d'origine, qui ne changent pas.
+
+## Images
+
+Une image déposée sur la page (PNG, JPG, GIF, WebP…) ouvre une fenêtre de conversion : 320 × 240 pixels (recadrée pour remplir l'écran, ou entière avec des bandes noires), 256 couleurs, avec ou sans tramage de Floyd-Steinberg. Les 16 premières couleurs restent celles de la machine (texte, dessin) ; 240 couleurs sont choisies pour l'image par coupe médiane.
+
+L'image est rangée dans un des 25 emplacements de la mémoire étendue : emplacement n à l'adresse n × 81 920, avec 768 octets de palette (rouge, vert, bleu pour les couleurs 0 à 255) suivis des 76 800 pixels. `SHOW n` copie la palette puis les pixels par le circuit de copie (commandes 7 et 3). Pour publier une œuvre avec ses images, incluez la mémoire étendue qui les contient (la fenêtre de publication propose d'office toute la partie utilisée).
+
+## Instructions sonores
+
+Le son démarre au premier clic ou à la première touche (les navigateurs l'exigent). Le bouton « Son » le coupe ou le rétablit.
+
+| Instruction | Effet |
+|---|---|
+| `SOUND voix,fréquence` | joue une note sur la voix 0 à 7 ; fréquence en hertz (jusqu'à 16 383) ; `SOUND voix,0` relâche la note |
+| `SOUND voix,fréquence,durée` | idem, la note est relâchée après `durée` images (1/50 s) ; le programme continue pendant ce temps |
+| `ENVELOPE voix,a,d,s,r` | enveloppe : attaque, déclin, maintien, relâchement (0-15 chacun, comme sur le SID du C64) |
+| `WAVE voix,forme` ou `WAVE voix,forme,largeur` | forme : 0 triangle, 1 dent de scie, 2 impulsion, 3 bruit ; largeur de l'impulsion 0-255 (128 = carré) |
+| `VOLUME voix,volume` ou `VOLUME voix,volume,panoramique` | volume 0-255 ; panoramique 0 à gauche, 128 au centre, 255 à droite |
+| `SAMPLE début,longueur,fréquence` | joue `longueur` octets de la mémoire étendue (adresse 0 à 2 097 151) à `fréquence` hertz ; un `,1` de plus le joue en boucle ; `SAMPLE 0,0,0` l'arrête |
+
+Durées de l'enveloppe (valeurs 0 à 15) : attaque de 2 ms à 8 s ; déclin et relâchement de 6 ms à 24 s, comme sur le SID.
+
+Réglages au démarrage : impulsion carrée, attaque 1, déclin 4, maintien 10, relâchement 6, volume 200, au centre.
+
+Un échantillon est fait d'octets non signés (128 = silence). On peut l'écrire avec `BANK` et `POKE` : la mémoire étendue commence à l'adresse 0 de la banque 0, visible en `$8000`. L'adresse donnée à `SAMPLE` est donc `banque × 8192 + (adresse POKE - 32768)`. L'exemple `sons` fabrique une période de sinus de 64 octets et la joue en boucle à 28 160 Hz, ce qui donne un la à 440 Hz.
+
+Les exemples sont dans `exemples/` et dans le menu de la page : `rosace` (36 cercles), `palette` (palette tournante, sans redessiner l'image), `rebonds` (animation sur deux pages), `musique` (Au clair de la lune à deux voix), `sons` (bruit, sirène, échantillon).
+
+## Moniteur
+
+Le bouton **Moniteur** ouvre une ligne de commande sous l'écran. Elle fait partie de la page web, comme le moniteur d'un émulateur, et agit sur la machine en marche, même pendant qu'un programme tourne :
+
+| Commande | Effet |
+|---|---|
+| `m [début] [fin]` | afficher la mémoire (8 octets par ligne, avec les caractères) |
+| `x [début] [fin]` | afficher la mémoire étendue (adresses de 0 à 1FFFFF) |
+| `d [début] [fin]` | désassembler (jeu complet du 65C02) |
+| `a adresse instruction` | assembler une instruction, par exemple `a 0380 LDA #$41` ; la ligne suivante est préparée |
+| `: adresse octets` | écrire des octets, par exemple `: 0380 A9 41 60` |
+| `f début fin valeur` | remplir |
+| `r` | registres du processeur |
+| `g adresse` | lancer : tape `SYS adresse` dans le BASIC |
+| `h` | aide |
+
+Les nombres sont en hexadécimal (le `$` est facultatif) ; en décimal, précédez-les de `#`. Les flèches haut et bas rappellent les commandes précédentes. Le moniteur ne lit pas les registres `$FE00-$FEFF` (ce qui déclencherait leurs effets) et n'écrit pas dans la ROM.
+
+Le moniteur et l'assembleur ci-dessous ne prennent pas de mémoire dans REBOOT 65.
+
+## Assembleur
+
+Le bouton **Assembleur** ouvre un éditeur de source 65C02, avec un exemple. « Assembler et charger » assemble le source et place le code en mémoire ; les erreurs sont signalées avec leur numéro de ligne, puis la table des symboles est affichée.
+
+La syntaxe est celle de `outils/asm65.js` : étiquettes suivies de `:`, constantes `NOM = valeur`, `* = adresse`, `.byte`, `.word`, `.text "…"` (accents compris), `.res`, `.align` ; nombres `$hex`, `%binaire`, décimal, `'c'` ; `<` et `>` pour l'octet bas et l'octet haut.
+
+**Où placer le code machine ?** Le BASIC utilise toute la mémoire de `$0400` à `$7FFF` (les chaînes partent du haut). Le plus simple est de mettre le code dans une banque de mémoire étendue que le BASIC n'utilise pas, par exemple la 255, en `$8000-$9FFF` : le champ « Banque » de l'assembleur indique dans quelle banque charger ce qui est assemblé à ces adresses, puis on lance par `BANK 255:SYS 32768`. Pour de petites routines, la zone `$0380-$03FF` de la page 3 est libre.
+
+## Fichiers
+
+Le bouton **Fichiers** liste les fichiers gardés dans le navigateur, avec pour chacun : LOAD (tape `LOAD "NOM"`), Télécharger `.prg`, Supprimer. `LOAD` ne tient pas compte des majuscules dans le nom.
+
+On peut **déposer un fichier sur la page** (ou utiliser « Importer un fichier… ») :
+
+- `.prg` : rangé dans les fichiers puis chargé par `LOAD`. Les programmes BASIC du C64 se chargent aussi (les jetons sont les mêmes) ; ceux qui utilisent `POKE` et `SYS` vers les circuits du C64 ne fonctionneront pas.
+- `.seq` : rangé comme fichier de données.
+- `.bas` ou `.txt` : ouvre la fenêtre « Coller un programme ».
+- Une image (`.png`, `.jpg`…) : ouvre la fenêtre de conversion (voir Images).
+- `.s` ou `.asm` : ouvre le source dans l'assembleur.
+- Un son (`.wav`, `.mp3`, `.ogg`…) : converti en mono, 8 bits, à la fréquence choisie (8 000 à 32 000 Hz), puis placé en mémoire étendue à l'adresse choisie. La fenêtre donne la commande `SAMPLE` à taper. 2 Mo contiennent environ 3 minutes à 11 025 Hz.
+- Tout autre fichier : copié tel quel en mémoire étendue (images, données).
+
+## Fichiers de données
+
+Comme sur le C64, avec le périphérique 8 pour les fichiers du navigateur :
+
+```
+10 OPEN 2,8,2,"NOTES,W"         écriture (",A" : ajout à la fin ; rien : lecture)
+20 PRINT#2,"UNE LIGNE"
+30 CLOSE 2
+40 OPEN 1,8,2,"NOTES"
+50 INPUT#1,A$:PRINT A$:IF ST=0 THEN 50
+60 CLOSE 1
+```
+
+- `OPEN numéro[,périphérique[,secondaire]][,"NOM[,W|,A][,P]"]` : numéro logique 1-255, périphérique 8 (fichiers, par défaut), 3 (écran) ou 0 (clavier). `,W` écrit, `,A` ajoute, sinon lecture ; `,P` désigne un fichier programme au lieu d'un fichier de données. Dix fichiers au plus sont ouverts en même temps.
+- `PRINT#`, `INPUT#`, `GET#` et `CMD` utilisent le numéro logique ; `CLOSE numéro` ferme (et enregistre un fichier écrit). `RUN`, `CLR` et `NEW` ferment tous les fichiers.
+- `ST` vaut 64 quand la fin du fichier est atteinte. Comme sur le C64, `INPUT#` et `GET#` ne sont pas permis en mode direct.
+- Erreurs : `?FILE NOT FOUND`, `?FILE OPEN`, `?FILE NOT OPEN`, `?TOO MANY FILES`, `?DEVICE NOT PRESENT`, `?NOT INPUT FILE`, `?NOT OUTPUT FILE`.
+
+Les fichiers de données sont rangés à part des programmes ; le panneau Fichiers les montre (« données ») et les télécharge en `.seq`. Un `.seq` déposé sur la page devient un fichier de données.
+
+## Publier une œuvre
+
+Le bouton **Publier…** crée une page HTML autonome, à déposer sur un site, qui contient la machine et le programme BASIC en mémoire. Options : titre de la page, lancement au premier clic (le clic autorise aussi le son), écran seul (sans boutons ni aide, l'image occupe toute la fenêtre), et une partie de la mémoire étendue à inclure (pour les sons et les données).
+
+La page publiée affiche « Cliquez pour commencer », puis démarre la machine, place le programme et tape `RUN`. Elle garde le moniteur et les outils accessibles si l'option « écran seul » n'est pas cochée.
+
+## Clavier
+
+| Touche du PC | Effet |
+|---|---|
+| Entrée | RETURN |
+| Retour arrière | DEL (efface à gauche) |
+| Suppr | efface le caractère sous le curseur |
+| Inser | INST (ouvre une case) |
+| Flèches | déplacent le curseur |
+| ↖ (Début) | HOME ; avec Maj : efface l'écran |
+| Échap | STOP (interrompt le programme) |
+| Ctrl+V | colle un programme (les lignes sont tapées une à une) |
+
+Le bouton **« Coller un programme »** ouvre une fenêtre : on y colle ou on y tape un programme, ou on ouvre un fichier `.bas` ou `.txt` (UTF-8 ou ISO-8859-15). Deux cases à cocher : redémarrer la machine avant (efface le programme en mémoire), lancer le programme ensuite (RUN). La fenêtre prévient si une ligne dépasse 80 caractères.
+
+`PRINT CHR$(n)` accepte les codes de contrôle du C64 : 147 efface l'écran, 19 HOME, 17/145/29/157 déplacent le curseur, 18/146 inverse oui/non, 20 DEL, 148 INST, et les 16 codes de couleur (5 blanc, 28 rouge, 30 vert, 31 bleu, 144 noir, 158 jaune, etc.).
+
+## Carte mémoire
+
+| Adresses | Contenu |
+|---|---|
+| `$0000-$00FF` | page zéro (BASIC jusqu'à `$8C`, KERNAL : `$8D-$8F` horloge TI, `$96` ST, `$C6` colonne, `$FB-$FE` KERNAL) |
+| `$0100-$01FF` | pile |
+| `$0200-$02FF` | tampon de saisie du BASIC |
+| `$0300-$03FF` | variables du KERNAL et du graphisme |
+| `$0400-$7FFF` | programme et variables BASIC (31 743 octets) |
+| `$8000-$9FFF` | fenêtre de 8 Ko sur la mémoire étendue (2 Mo = 256 banques) |
+| `$A000-$BFFF` | fenêtre de 8 Ko sur la mémoire vidéo (256 Ko = 32 tranches) |
+| `$C000-$E23B` | BASIC (ROM) |
+| `$E300-$E800` | KERNAL (ROM) |
+| `$EA00-$F21B` | graphisme (ROM) |
+| `$F300-$F4F1` | son (ROM) ; le reste jusqu'à `$FDFF` est libre pour la suite |
+| `$FE00-$FEFF` | registres des circuits |
+| `$FFC0-$FFFF` | table de sauts du KERNAL et vecteurs |
+
+Mémoire vidéo : page 0 = octets 0-76 799, page 1 = 76 800-153 599, page 2 = 153 600-230 399. Un pixel = un octet = un numéro de couleur, adresse = page × 76 800 + y × 320 + x.
+
+## Registres ($FE00-$FEFF)
+
+| Adresse | Rôle |
+|---|---|
+| `$FE00` | banque de mémoire étendue visible en `$8000` (0-255) |
+| `$FE01` | tranche de mémoire vidéo visible en `$A000` (0-31) |
+| `$FE02` | interruptions en attente (bit 0 horloge 60 Hz, bit 1 image 50 Hz) ; écrire 1 acquitte |
+| `$FE03` | interruptions autorisées (même codage) |
+| `$FE04-$FE06` | compteur de cycles (octets bas, moyen, haut) |
+| `$FE07-$FE0A` | octets au hasard |
+| `$FE0F` | identifiant de la machine : `$65` |
+| `$FE10` | console : écrire un caractère |
+| `$FE11` / `$FE12` | colonne (0-39) / rangée (0-23) du curseur |
+| `$FE13` / `$FE14` | couleur de l'encre / du fond (0-255) |
+| `$FE15` | bit 0 curseur visible, bit 1 inverse, bit 2 texte sans fond |
+| `$FE16` | écrire 1 : saisir une ligne ; lire : bit 7 ligne prête, bit 6 saisie en cours |
+| `$FE17` | caractère suivant de la ligne saisie (13 à la fin) |
+| `$FE18` | caractère sous le curseur |
+| `$FE20` | clavier : touche suivante (0 si aucune) |
+| `$FE21` | clavier : nombre de touches en attente |
+| `$FE22` | clavier : 1 si STOP a été pressée (la lecture remet à 0) |
+| `$FE23` | clavier : écrire pour vider le tampon |
+| `$FE30` / `$FE31` | page affichée / page où dessine la console (0-2) |
+| `$FE32-$FE34` | adresse en mémoire vidéo (3 octets, 0-262 143) |
+| `$FE35` | donnée en mémoire vidéo ; l'adresse avance de 1 à chaque accès |
+| `$FE36` | numéro de couleur de la palette (remet la composante à rouge) |
+| `$FE37` | composante de la palette : rouge, vert, bleu, puis couleur suivante (0-255 chacune) |
+| `$FE40-$FE46` | fichiers : nom, commande, début, fin, état (utilisés par LOAD/SAVE) |
+| `$FE48` | fichiers de données : numéro logique du canal |
+| `$FE49` | commande : 1 ouvrir en lecture, 2 en écriture, 3 en ajout (fichier de données), 4 lecture, 5 écriture (fichier programme), 8 fermer ; le nom est donné en `$FE40` |
+| `$FE4A` | octet suivant du canal (lecture ou écriture) |
+| `$FE4B` | état : 0 bon, 1 introuvable, 3 erreur, 64 fin du fichier |
+| `$FE50-$FE52` | circuit de copie : adresse de destination (3 octets) |
+| `$FE53-$FE55` | circuit de copie : adresse source (3 octets) |
+| `$FE56-$FE58` | circuit de copie : longueur (3 octets) |
+| `$FE59` | circuit de copie : valeur de remplissage |
+| `$FE5A` | circuit de copie : écrire la commande. 1 remplir la mémoire vidéo, 2 copier vidéo → vidéo, 3 copier étendue → vidéo, 4 copier vidéo → étendue, 5 remplir la mémoire étendue, 6 copier étendue → étendue, 7 copier étendue → palette (la destination est un octet de la palette, 0-767). Le circuit traite un octet par cycle ; le processeur attend la fin. |
+| `$FE60-$FE9F` | son : 8 voix de 8 registres (voix n en `$FE60 + 8n`) : +0/+1 fréquence en quarts de hertz, +2 contrôle (bits 0-1 forme, bit 7 porte : 1 note tenue, 0 relâchement), +3 largeur d'impulsion, +4 attaque/déclin, +5 maintien/relâchement, +6 volume, +7 panoramique |
+| `$FEA0-$FEAA` | échantillons : +0-+2 début, +3-+5 longueur, +6/+7 fréquence en Hz, +8 volume, +9 panoramique, +10 contrôle (bit 0 lecture, bit 1 boucle ; en lecture, bit 0 = en cours) |
+| `$FEB0` | volume général (255 au démarrage) |
+
+Exemple : `POKE 65078,6:POKE 65079,255:POKE 65079,128:POKE 65079,0` change la couleur 6 (le fond) en orange.
+
+### Palette de départ
+
+0-15 : les 16 couleurs du C64, dans le même ordre (0 noir, 1 blanc, 2 rouge, 3 cyan, 4 violet, 5 vert, 6 bleu, 7 jaune, 8 orange, 9 brun, 10 rose, 11 gris foncé, 12 gris, 13 vert clair, 14 bleu clair, 15 gris clair). 16-31 : 16 gris. 32-247 : cube de couleurs 6 × 6 × 6 (couleur = 32 + 36 × R + 6 × V + B, chaque composante de 0 à 5). 248-255 : 8 gris.
+
+## KERNAL
+
+Table de sauts aux mêmes adresses que sur les Commodore : OPEN `$FFC0`, CLOSE `$FFC3`, CHKIN `$FFC6`, CHKOUT `$FFC9`, CLRCHN `$FFCC`, CHRIN `$FFCF`, CHROUT `$FFD2`, LOAD `$FFD5`, SAVE `$FFD8`, VERIFY `$FFDB`, SYS `$FFDE`, STOP `$FFE1`, GETIN `$FFE4`, CLALL `$FFE7`. En assembleur, `JSR $FFD2` affiche le caractère contenu dans A, comme sur le C64.
+
+Routines graphiques, dans une seconde table : `$FFA0` GPLOT (pixel), `$FFA3` GLINE (segment), `$FFA6` GBOX (rectangle), `$FFA9` GCERCLE (cercle), `$FFAC` GLIRE (couleur d'un pixel dans A). Elles lisent leurs paramètres en page 3 : GX `$0310`, GY `$0312`, GCOUL `$0314`, GPLEIN `$0315`, GX1 `$0316`, GY1 `$0318`, GX2 `$031A`, GY2 `$031C`, GCX `$0328`, GCY `$032A`, GR `$032C` (entiers signés de 16 bits, octet bas d'abord). Le compteur d'images est en `$0301`. Les durées des notes (8 × 2 octets) sont en `$0360` : l'interruption de l'image les décompte et relâche la note quand elles arrivent à zéro.
+
+Le KERNAL est écrit en assembleur 65C02 (`src/kernal.s`). Le travail lourd (dessin des caractères, défilement, éditeur de ligne) est confié au circuit console de la machine, comme dans un terminal. OPEN, CLOSE, CHKIN, CHKOUT, CLRCHN et CLALL gèrent les fichiers de données (table de 10 fichiers en page 3) ; CHRIN, CHROUT et GETIN lisent ou écrivent le fichier choisi par CHKIN ou CHKOUT, comme sur le C64. Le BRK affiche son adresse et revient au BASIC.
+
+## Le BASIC
+
+### D'où il vient
+
+`origine/m6502.asm` est le source publié par Microsoft (github.com/microsoft/BASIC-M6502, licence MIT), écrit pour l'assembleur MACRO-10 des PDP-10. `outils/macro10.py` l'assemble dans sa configuration Commodore (`REALIO=3`) avec les messages d'erreur longs (`LNGERR=1`). Il en écrit en même temps une traduction en syntaxe 6502 moderne, `origine/basic_origine.s` : conditions résolues, macros développées, commentaires d'origine conservés. `node outils/verifier_conversion.js` vérifie que cette traduction redonne exactement les mêmes octets (0 différence sur 65 536).
+
+### Ce que REBOOT 65 y change
+
+`outils/patcher_basic.py` applique les modifications suivantes, toutes signalées par « REBOOT 65 » dans `src/basic.s` :
+
+1. RND(0) lit le compteur et le hasard du circuit système (`$FE04`) au lieu des minuteries du PET.
+2. Les mots-clés et les noms de variables peuvent être tapés en minuscules (sous-programme `UPCASE` appelé par `CRUNCH`).
+3. PEEK peut lire la ROM du BASIC : la variante Commodore renvoyait 0 pour la cacher.
+4. Le message de démarrage, aligné à gauche, et le nombre d'octets libres écrit sans espace devant (routine `LINPRG`).
+5. Une seconde table de mots-clés : la table d'origine est pleine (256 octets), donc `CRUNCH` et `LIST` continuent dans `XRESLST` (`src/graphisme.s`).
+6. Les instructions ajoutées (graphisme et son) sont aiguillées depuis `NEWSTT` (étiquette `SNERRX`) vers `XSTMT`.
+7. La fonction POINT est aiguillée depuis `ISFUN` vers `XFONC`.
+8. `WAIT VBL` est reconnu au début de `FNWAIT`.
+
+### Comportements hérités de 1978 (normaux)
+
+- LIST commence par une ligne vide, comme sur le PET.
+- Une ligne tapée fait au plus 80 caractères. Si elle en fait exactement 80, le curseur passe à la ligne suivante et RETURN n'envoie rien (comme sur le C64) : remontez d'une ligne avant RETURN.
+- Hors guillemets, les caractères accentués sont ignorés dans une ligne de programme ; entre guillemets et après REM, ils sont gardés.
+- Le code 255 est π (comme sur les Commodore) : `ÿ` s'affiche donc π.
+- `DEF FN` n'est pas permis en mode direct.
+- L'œuf de Pâques de Microsoft est toujours là : `WAIT 6502,1` écrit « MICROSOFT! » en mémoire à partir de `$8000` (dans la banque étendue visible).
+
+## Reconstruire
+
+Il faut Node.js (version 18 ou plus) :
+
+```
+node outils/construire.js      assemble la ROM (rom/) et écrit index.html
+node outils/tests.js           lance les 82 vérifications automatiques
+node outils/illustrations.js   refait les images du manuel (doc/images)
+```
+
+Pour refaire la conversion du BASIC depuis le source Microsoft (Python 3 nécessaire) :
+
+```
+node outils/verifier_conversion.js
+python3 outils/patcher_basic.py build/basic_origine.s src/basic.s
+```
+
+`outils/asm65.js` est l'assembleur 65C02 du projet. C'est lui que la page utilise ; il fonctionne aussi en ligne de commande :
+
+```
+node outils/asm65.js -o sortie.bin --plage C000-FFFF --sym sortie.sym fichier1.s fichier2.s
+```
+
+## Contenu de l'archive
+
+```
+index.html                  la machine, prête à ouvrir
+manuel.html, doc/images/    le manuel (produit depuis doc/manuel.md)
+VERSION                     numéro de version
+LISEZMOI.md                 ce fichier
+LICENCE.txt                 licence MIT de REBOOT 65
+src/basic.s                 BASIC de REBOOT 65 (source modifiable)
+src/kernal.s                KERNAL
+src/graphisme.s             instructions graphiques et routines de dessin
+src/son.s                   instructions sonores
+src/moniteur.js             moniteur, désassembleur, chargement de l'assembleur
+src/images.js               conversion des images en 256 couleurs
+doc/manuel.md               texte du manuel
+src/cpu65c02.js             processeur
+src/machine.js              mémoire, circuits, console, clavier, fichiers
+src/police.js               police 8×10 ISO-8859-15
+src/ui.js, src/index.html   page web (modèle de index.html)
+exemples/                   rosace, palette, rebonds, musique, sons (.bas)
+origine/m6502.asm           source d'origine de Microsoft (inchangé)
+origine/LICENSE-Microsoft.txt
+origine/basic_origine.s     traduction exacte, avant modifications
+outils/                     macro10.py, patcher_basic.py, asm65.js, construire.js,
+                            tests.js, tester.js, verifier_conversion.js, png.js,
+                            manuel.js, illustrations.js
+rom/rom.bin, rom/rom.sym    ROM de 16 Ko ($C000-$FFFF) et table des symboles
+```
+
+## Licences
+
+REBOOT 65 (KERNAL, graphisme, son, machine, police, outils) : © 2026 ENTROPIE, licence MIT, voir `LICENCE.txt`.
+BASIC : Microsoft BASIC for 6502 v1.1, © Microsoft Corporation, licence MIT, voir `origine/LICENSE-Microsoft.txt`.

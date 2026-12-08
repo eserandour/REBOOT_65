@@ -1,6 +1,6 @@
 # REBOOT 65
 
-Version 2026.12.08f. Le numéro de version est dans le fichier `VERSION` : la date, puis une lettre qui avance à chaque nouvelle version du même jour (a, b, c…). Il s'affiche sous le titre de la page.
+Version 2026.12.08g. Le numéro de version est dans le fichier `VERSION` : la date, puis une lettre qui avance à chaque nouvelle version du même jour (a, b, c…). Il s'affiche sous le titre de la page.
 
 Ordinateur virtuel 8 bits entièrement libre, dans le navigateur.
 Processeur 65C02 à 8 MHz, BASIC Microsoft 6502 1.1 (licence MIT), tout le reste écrit pour REBOOT 65.
@@ -24,6 +24,7 @@ Le **manuel** (`manuel.html`) est un guide pas à pas, prêt à mettre en ligne 
 
 - **Images, fichiers et texte (étape 5)** : conversion d'une photo en 256 couleurs et affichage par `SHOW`, fichiers de données (`OPEN`, `PRINT#`, `INPUT#`, `GET#`, `CLOSE`), texte sans fond posé sur une image, manuel.
 - **Les outils (étape 4)** : moniteur (mémoire, désassembleur, assembleur ligne à ligne), assembleur 65C02 complet, fichiers par glisser-déposer (programmes `.prg` y compris du C64, sons WAV, fichiers binaires), et création d'une page d'œuvre autonome à publier.
+- **Sauver l'état, reprendre un état, enregistrer une vidéo** : la machine entière se fige dans un fichier `.r65` et repart exactement au même point ; l'écran et le son s'enregistrent en vidéo.
 
 ## Instructions graphiques
 
@@ -150,6 +151,16 @@ Comme sur le C64, avec le périphérique 8 pour les fichiers du navigateur :
 
 Les fichiers de données sont rangés à part des programmes ; le panneau Fichiers les montre (« données ») et les télécharge en `.seq`. Un `.seq` déposé sur la page devient un fichier de données.
 
+## Sauver l'état, reprendre un état
+
+**Sauver l'état** enregistre toute la machine dans un fichier `reboot65-etat-AAAAMMJJ-HHMMSS.r65` : processeur, mémoire vive, mémoire étendue, mémoire vidéo, palette, registres des circuits, console (texte, couleurs, curseur, ligne en cours de saisie), son (registres, enveloppes, échantillon en cours), touches en attente et fichiers de données ouverts. **Reprendre un état** (ou un `.r65` déposé sur la page) remet la machine exactement où elle en était, programme en cours compris : la suite est identique, cycle pour cycle. Les programmes et fichiers rangés dans le navigateur (SAVE, fichiers de données fermés) ne font pas partie de l'état.
+
+Format : les 4 octets `R65E`, la longueur de l'en-tête sur 4 octets (octet bas d'abord), l'en-tête en JSON (UTF-8), puis la mémoire vive (32 768 octets), la mémoire étendue (2 097 152 octets) et la mémoire vidéo (262 144 octets). La page compresse le tout en gzip (le plus souvent quelques dizaines de Ko). L'en-tête contient une signature de la ROM : si l'état vient d'une autre version de REBOOT 65, la page prévient avant de le reprendre, car le programme en cours peut ne pas repartir correctement. En JavaScript : `m.sauverEtat()` et `m.chargerEtat(octets)`.
+
+## Enregistrer une vidéo
+
+**Enregistrer une vidéo** filme l'écran (1600 × 1200, en 4/3) et le son de la machine ; le même bouton arrête l'enregistrement et télécharge le fichier `reboot65-video-AAAAMMJJ-HHMMSS`. Le format est MP4 (H.264) quand le navigateur sait le produire (Chrome, Edge, Safari récents), sinon WebM. Le son est enregistré tel qu'on l'entend : coupé par le bouton **Son**, il est coupé dans la vidéo. L'onglet doit rester visible pendant l'enregistrement.
+
 ## Publier une œuvre
 
 Le bouton **Publier…** crée une page HTML autonome, à déposer sur un site, qui contient la machine et le programme BASIC en mémoire. Options : titre de la page, lancement au premier clic (le clic autorise aussi le son), écran seul (sans boutons ni aide, l'image occupe toute la fenêtre), et une partie de la mémoire étendue à inclure (pour les sons et les données).
@@ -186,7 +197,7 @@ Le bouton **« Coller un programme »** ouvre une fenêtre : on y colle ou on y 
 | `$A000-$BFFF` | fenêtre de 8 Ko sur la mémoire vidéo (256 Ko = 32 tranches) |
 | `$C000-$E23B` | BASIC (ROM) |
 | `$E300-$E800` | KERNAL (ROM) |
-| `$EA00-$F2B5` | graphisme (ROM) |
+| `$EA00-$F2DB` | graphisme (ROM) |
 | `$F300-$F4F1` | son (ROM) ; le reste jusqu'à `$FDFF` est libre pour la suite |
 | `$FE00-$FEFF` | registres des circuits |
 | `$FFC0-$FFFF` | table de sauts du KERNAL et vecteurs |
@@ -282,7 +293,7 @@ Il faut Node.js (version 18 ou plus) :
 
 ```
 node outils/construire.js      assemble la ROM (rom/) et écrit index.html
-node outils/tests.js           lance les 89 vérifications automatiques
+node outils/tests.js           lance les 97 vérifications automatiques
 node outils/illustrations.js   refait les images du manuel (doc/images)
 ```
 

@@ -4,11 +4,17 @@
 'use strict';
 // copie de la page telle qu'elle est arrivée (pour « Publier »)
 const SOURCE_PAGE = '<!DOCTYPE html>\n' + document.documentElement.outerHTML;
-const {Machine, L, H, PAGE, COLS} = window.Reboot65;
+const {Machine, L, H, PAGE, ECART_PAGE, COLS} = window.Reboot65;
 
 const ecran = document.getElementById('ecran');
+// L'image de 320 × 200 est agrandie 5 fois en largeur et 6 fois en hauteur
+// (1600 × 1200) : l'écran garde les proportions 4/3 d'un moniteur de l'époque
+// (pixels 1,2 fois plus hauts que larges, comme en mode 13h) et toutes les
+// lignes de pixels ont la même épaisseur.
 const ctx = ecran.getContext('2d');
-const image = ctx.createImageData(L, H);
+const tampon = document.createElement('canvas'); tampon.width = L; tampon.height = H;
+const ctxT = tampon.getContext('2d');
+const image = ctxT.createImageData(L, H);
 const pixels = new Uint32Array(image.data.buffer);
 const pal32 = new Uint32Array(256);
 
@@ -358,7 +364,7 @@ function recevoirFichier(f) {
   else ouvrirEtendue(f, /^(wav|mp3|ogg|oga|flac|aif|aiff|m4a)$/.test(ext));
 }
 
-// images : 320 × 240, 256 couleurs, dans l'emplacement n (adresse n × 81920)
+// images : 320 × 200, 256 couleurs, dans l'emplacement n (adresse n × 65536)
 const fenIm = document.getElementById('fenImage');
 let imageSource = null;
 function ouvrirImage(f) {
@@ -375,39 +381,41 @@ function ouvrirImage(f) {
   img.src = url;
 }
 function imageRVBA() {
-  const c = document.createElement('canvas'); c.width = 320; c.height = 240;
+  const c = document.createElement('canvas'); c.width = 320; c.height = 200;
   const g = c.getContext('2d');
-  g.fillStyle = '#000'; g.fillRect(0, 0, 320, 240);
+  g.fillStyle = '#000'; g.fillRect(0, 0, 320, 200);
   g.imageSmoothingQuality = 'high';
   const w = imageSource.naturalWidth, h = imageSource.naturalHeight;
   const remplir = document.querySelector('input[name=imCadre]:checked').value === 'remplir';
+  // l'écran est en 4/3 : on cadre dans 320 × 240 pixels carrés, puis on
+  // ramène la hauteur à 200 lignes (chaque ligne est 1,2 fois plus haute)
   const k = remplir ? Math.max(320 / w, 240 / h) : Math.min(320 / w, 240 / h);
-  const dw = w * k, dh = h * k;
-  g.drawImage(imageSource, (320 - dw) / 2, (240 - dh) / 2, dw, dh);
-  return g.getImageData(0, 0, 320, 240).data;
+  const dw = w * k, dh = h * k * 200 / 240;
+  g.drawImage(imageSource, (320 - dw) / 2, (200 - dh) / 2, dw, dh);
+  return g.getImageData(0, 0, 320, 200).data;
 }
 function apercu(converti) {
   const c = document.getElementById('imApercu').getContext('2d');
-  if (!converti) { const d = imageRVBA(); const id = c.createImageData(320, 240); id.data.set(d); c.putImageData(id, 0, 0); return; }
-  const id = c.createImageData(320, 240);
-  for (let i = 0; i < 76800; i++) { const p = converti.pixels[i] * 3;
+  if (!converti) { const d = imageRVBA(); const id = c.createImageData(320, 200); id.data.set(d); c.putImageData(id, 0, 0); return; }
+  const id = c.createImageData(320, 200);
+  for (let i = 0; i < 64000; i++) { const p = converti.pixels[i] * 3;
     id.data[i*4] = converti.palette[p]; id.data[i*4+1] = converti.palette[p+1]; id.data[i*4+2] = converti.palette[p+2]; id.data[i*4+3] = 255; }
   c.putImageData(id, 0, 0);
 }
 document.querySelectorAll('input[name=imCadre]').forEach(r => r.addEventListener('change', () => imageSource && apercu(false)));
 document.getElementById('imFermer').addEventListener('click', () => { fenIm.close(); saisie.focus(); });
 document.getElementById('imCharger').addEventListener('click', () => {
-  const n = Math.max(0, Math.min(24, parseInt(document.getElementById('imNum').value, 10) || 0));
+  const n = Math.max(0, Math.min(31, parseInt(document.getElementById('imNum').value, 10) || 0));
   const res = document.getElementById('imResultat');
   res.textContent = 'Conversion…';
   setTimeout(() => {
     const r = window.Images.convertir(imageRVBA(), document.getElementById('imTrame').checked, window.Reboot65.palettePrincipale());
-    const a = n * 81920;
+    const a = n * 65536;
     m.xram.set(r.palette, a); m.xram.set(r.pixels, a + 768);
     apercu(r);
-    res.textContent = 'Image rangée dans l\'emplacement ' + n + ' (mémoire étendue ' + a + ' à ' + (a + 77567) + ').\n' +
-      'Pour l\'afficher : SHOW ' + n + '.  Pour la publier, incluez la mémoire étendue à partir de ' + a + ' sur 77568 octets.';
-    document.getElementById('imNum').value = Math.min(24, n + 1);
+    res.textContent = 'Image rangée dans l\'emplacement ' + n + ' (mémoire étendue ' + a + ' à ' + (a + 64767) + ').\n' +
+      'Pour l\'afficher : SHOW ' + n + '.  Pour la publier, incluez la mémoire étendue à partir de ' + a + ' sur 64768 octets.';
+    document.getElementById('imNum').value = Math.min(31, n + 1);
   }, 20);
 });
 
@@ -496,7 +504,7 @@ document.getElementById('pubCreer').addEventListener('click', () => {
 function dessiner() {
   const p = m.palette;
   for (let i = 0; i < 256; i++) pal32[i] = 0xFF000000 | (p[i*3+2] << 16) | (p[i*3+1] << 8) | p[i*3];
-  const v = m.vram, base = m.pageVue * PAGE;
+  const v = m.vram, base = m.pageVue * ECART_PAGE;
   for (let i = 0; i < PAGE; i++) pixels[i] = pal32[v[base + i]];
   const con = m.con;
   if ((con.edition || con.curseurVisible) && (Math.floor(performance.now() / 400) & 1) === 0 && m.pageVue === m.pageDessin) {
@@ -508,7 +516,9 @@ function dessiner() {
       for (let x = 0; x < 8; x++) pixels[o + x] = (bits & (0x80 >> x)) ? f : b;
     }
   }
-  ctx.putImageData(image, 0, 0);
+  ctxT.putImageData(image, 0, 0);
+  ctx.imageSmoothingEnabled = false;
+  ctx.drawImage(tampon, 0, 0, ecran.width, ecran.height);
 }
 
 let avant = performance.now();

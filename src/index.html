@@ -11,7 +11,7 @@
   .sous-titre { margin: 0 0 12px; color: #a8a8c0; font-size: 15px; }
   .sous-titre a { color: #a8a8c0; }
   #cadre { line-height: 0; }
-  #ecran { display: block; width: 100%; aspect-ratio: 4 / 3; image-rendering: pixelated; image-rendering: crisp-edges; outline: none; }
+  #ecran { display: block; width: 100%; aspect-ratio: 4 / 3; outline: none; }
   #cadre { position: relative; }
   #saisie { position: absolute; left: 0; top: 0; width: 1px; height: 1px; opacity: 0; border: 0; padding: 0; resize: none; }
   .barre { display: flex; gap: 8px; margin: 10px 0; flex-wrap: wrap; }
@@ -50,7 +50,7 @@
 <main>
   <h1>REBOOT 65</h1>
   <p class="sous-titre">Ordinateur virtuel 8 bits entièrement libre, dans le navigateur. <span class="version">Version {{VERSION}}</span> · <a href="manuel.html">Manuel</a></p>
-  <div id="cadre"><canvas id="ecran" width="320" height="240"></canvas><textarea id="saisie" autocomplete="off" autocapitalize="off" spellcheck="false"></textarea></div>
+  <div id="cadre"><canvas id="ecran" width="1600" height="1200"></canvas><textarea id="saisie" autocomplete="off" autocapitalize="off" spellcheck="false"></textarea></div>
   <div class="barre">
     <button id="reinit">Réinitialiser</button>
     <button id="coller">Coller un programme</button>
@@ -108,12 +108,12 @@
 <dialog id="fenImage">
   <h2>Charger une image</h2>
   <p id="imNom" class="aide"></p>
-  <p><label>Emplacement (0 à 24) : <input id="imNum" type="number" min="0" max="24" value="0" style="width:5em"></label>
+  <p><label>Emplacement (0 à 31) : <input id="imNum" type="number" min="0" max="31" value="0" style="width:5em"></label>
     <span class="aide">— l'image est rangée en mémoire étendue et s'affiche par <code>SHOW</code> suivi de ce numéro.</span></p>
   <p><label><input type="radio" name="imCadre" value="remplir" checked> Remplir l'écran (recadrer)</label>
      <label><input type="radio" name="imCadre" value="entiere"> Image entière (bandes noires)</label><br>
      <label><input type="checkbox" id="imTrame"> Tramage (dégradés plus doux, grain visible)</label></p>
-  <canvas id="imApercu" width="320" height="240" style="width:480px;max-width:100%;image-rendering:pixelated;background:#000"></canvas>
+  <canvas id="imApercu" width="320" height="200" style="width:480px;max-width:100%;aspect-ratio:4/3;image-rendering:pixelated;background:#000"></canvas>
   <p id="imResultat" class="aide"></p>
   <div class="barre"><span style="flex:1"></span><button id="imFermer">Fermer</button><button id="imCharger" class="principal">Convertir et charger</button></div>
 </dialog>

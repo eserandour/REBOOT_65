@@ -3,8 +3,10 @@
 ; Instructions graphiques du BASIC et routines de dessin.
 ; © 2026 ENTROPIE, licence MIT.
 ;
-; L'image fait 320 × 240 pixels, un octet par pixel (numéro de
-; couleur 0-255), comme en mode 13h. Le dessin se fait sur la page
+; L'image fait 320 × 200 pixels, un octet par pixel (numéro de
+; couleur 0-255), comme en mode 13h. Chaque page occupe 64 Ko de la
+; mémoire vidéo (page n à l'adresse n × $10000) : dans une page,
+; l'adresse d'un pixel est y × 320 + x, sur 16 bits. Le dessin se fait sur la page
 ; choisie par PAGE (registre $FE31), avec le circuit de remplissage
 ; et de copie pour les rectangles pleins, CLS et COPY.
 ;
@@ -69,7 +71,10 @@ GYL      = $0346
 GTMP     = $0347
 CT0      = $0348
 CT1      = $0349
-OX1      = $0350        ; coins du contour de BOX (8 octets)
+OX1      = $0371        ; coins du contour de BOX (8 octets)
+GW       = $0371        ; cercle : x, -x, y, -y ramenés à 5/6 (même place que OX1)
+DV0      = $0379        ; ASPECT : calcul de (5v + 3) / 6
+DV1      = $037A
 
 	* = $EA00
 
@@ -234,10 +239,10 @@ LIRE4:
 	STA GY2
 	STY GY2+1
 	RTS
-; numéro de page 0-2 -> X
+; numéro de page 0-3 -> X
 ARGPAGE:
 	JSR GETBYT
-	CPX #3
+	CPX #4
 	BCS ARGERR
 	RTS
 
@@ -343,7 +348,7 @@ XPAGE1:
 	RTS
 
 ;------------------------------------------------------------
-; COPY source,destination   (pages 0-2, par le circuit de copie)
+; COPY source,destination   (pages 0-3, par le circuit de copie)
 ;------------------------------------------------------------
 XCOPY:
 	JSR ARGPAGE
@@ -363,11 +368,11 @@ XCOPY:
 	STA DMASRC+1
 	LDA PBASE2,X
 	STA DMASRC+2
-	LDA #$00                ; 76 800 octets = $012C00
+	LDA #$00                ; 64 000 octets = $00FA00
 	STA DMALEN
-	LDA #$2C
+	LDA #$FA
 	STA DMALEN+1
-	LDA #$01
+	LDA #$00
 	STA DMALEN+2
 	LDA #2
 	STA DMACMD
@@ -407,15 +412,15 @@ XCOL1:
 	RTS
 
 ;------------------------------------------------------------
-; SHOW n[,page[,palette]] : affiche l'image n (0-24) rangée en mémoire
-; étendue à l'adresse n × 81920 : 768 octets de palette (rouge, vert,
-; bleu), puis 76 800 pixels. palette 0 : garder la palette actuelle.
+; SHOW n[,page[,palette]] : affiche l'image n (0-31) rangée en mémoire
+; étendue à l'adresse n × 65536 : 768 octets de palette (rouge, vert,
+; bleu), puis 64 000 pixels. palette 0 : garder la palette actuelle.
 ;------------------------------------------------------------
 XSHERR:
 	JMP FCERR
 XSHOW:
 	JSR GETBYT
-	CPX #25
+	CPX #32
 	BCS XSHERR
 	STX GK
 	LDA VPAGEDES
@@ -434,17 +439,9 @@ XSHOW:
 	JSR COMBYT
 	STX GPLEIN
 XSH1:
-	LDA GK                  ; n × $14000 -> KT1 (milieu), KT2 (haut)
-	AND #3
-	LSR A
-	ROR A
-	ROR A
+	LDA #0                  ; n × $10000 -> KT1 (milieu), KT2 (haut)
 	STA KT1
 	LDA GK
-	LSR A
-	LSR A
-	CLC
-	ADC GK
 	STA KT2
 	LDA #0
 	STA DMASRC
@@ -465,7 +462,7 @@ XSH1:
 	LDA #7
 	STA DMACMD
 XSH2:
-	CLC                     ; pixels : 76 800 octets vers la page
+	CLC                     ; pixels : 64 000 octets vers la page
 	LDA KT1
 	ADC #3
 	STA DMASRC+1
@@ -481,16 +478,16 @@ XSH2:
 	STA DMADST+2
 	LDA #$00
 	STA DMALEN
-	LDA #$2C
+	LDA #$FA
 	STA DMALEN+1
-	LDA #$01
+	LDA #$00
 	STA DMALEN+2
 	LDA #3
 	STA DMACMD
 	RTS
 
 ;------------------------------------------------------------
-; LOCATE colonne,rangée   (0-39, 0-23)
+; LOCATE colonne,rangée   (0-39, 0-19)
 ;------------------------------------------------------------
 XLOCATE:
 	JSR GETBYT
@@ -499,7 +496,7 @@ XLOCATE:
 	STX CONCOL
 	STX TRMPOS
 	JSR COMBYT
-	CPX #24
+	CPX #20
 	BCS ARGER2
 	STX CONROW
 	RTS
@@ -549,7 +546,7 @@ GDEDANS:
 	LDA GY+1
 	BNE GOUT
 	LDA GY
-	CMP #240
+	CMP #200
 	BCS GOUT
 	LDA GX+1
 	BEQ GIN
@@ -566,7 +563,7 @@ GOUT:
 	RTS
 
 ; adresse du pixel (GX,GY) sur la page de dessin :
-; page × 76800 + GY × 320 + GX, dans KT0-KT2 et dans les registres VADR
+; page × 65536 + GY × 320 + GX, dans KT0-KT2 et dans les registres VADR
 GADR:
 	LDA GY                  ; (GY & 3) × 64
 	AND #3
@@ -608,9 +605,9 @@ GADR1:
 	STA KT2
 	STA VADR0+2
 	RTS
-PBASE0:	.byte $00, $00, $00     ; 0, 76800, 153600
-PBASE1:	.byte $00, $2C, $58
-PBASE2:	.byte $00, $01, $02
+PBASE0:	.byte $00, $00, $00, $00   ; 0, $10000, $20000, $30000
+PBASE1:	.byte $00, $00, $00, $00
+PBASE2:	.byte $00, $01, $02, $03
 
 ; pixel (GX,GY) en GCOUL
 GPLOT:
@@ -848,7 +845,7 @@ GBOXP:
 	BMI GBY1
 	BNE GBRT0
 	LDA BY1
-	CMP #240
+	CMP #200
 	BCS GBRT0
 GBY1:
 	LDA BX1+1
@@ -961,16 +958,16 @@ CLZ:
 	STA BX1+1,X
 CLRTS:
 	RTS
-; borne BX1+X dans 0-239
+; borne BX1+X dans 0-199
 CLIPY:
 	LDA BX1+1,X
 	BMI CLZ
 	BNE CLMY
 	LDA BX1,X
-	CMP #240
+	CMP #200
 	BCC CLRTS
 CLMY:
-	LDA #239
+	LDA #199
 	STA BX1,X
 	LDA #0
 	STA BX1+1,X
@@ -979,6 +976,9 @@ CLMY:
 ;------------------------------------------------------------
 ; GCERCLE : cercle de centre (GCX,GCY) et de rayon GR
 ; (algorithme du point milieu, huit points symétriques)
+; Les pixels sont 1,2 fois plus hauts que larges (écran 4/3) : les
+; écarts verticaux sont ramenés à 5/6 pour que le cercle soit rond.
+; Le rayon se compte en pixels, dans le sens horizontal.
 ;------------------------------------------------------------
 GCERCLE:
 	LDA GR                  ; x = r, y = 0, err = 1 - r
@@ -1066,6 +1066,34 @@ PLOT8:
 	LDA #0
 	SBC CYV+1
 	STA GV+7
+	LDA CXV                 ; écarts verticaux : x × 5/6, y × 5/6
+	STA CT0
+	LDA CXV+1
+	STA CT1
+	JSR ASPECT
+	STA GW+1
+	STX GW
+	SEC
+	LDA #0
+	SBC GW
+	STA GW+2
+	LDA #0
+	SBC GW+1
+	STA GW+3
+	LDA CYV
+	STA CT0
+	LDA CYV+1
+	STA CT1
+	JSR ASPECT
+	STA GW+5
+	STX GW+4
+	SEC
+	LDA #0
+	SBC GW+4
+	STA GW+6
+	LDA #0
+	SBC GW+5
+	STA GW+7
 	LDX #7
 P8L:
 	STX GK
@@ -1080,10 +1108,10 @@ P8L:
 	LDY COMBY,X
 	CLC
 	LDA GCY
-	ADC GV,Y
+	ADC GW,Y
 	STA GY
 	LDA GCY+1
-	ADC GV+1,Y
+	ADC GW+1,Y
 	STA GY+1
 	JSR GPLOT
 	LDX GK
@@ -1092,3 +1120,44 @@ P8L:
 	RTS
 COMBX:	.byte 0,2,0,2,4,6,4,6
 COMBY:	.byte 4,4,6,6,0,0,2,2
+
+; (5 × CT0/CT1 + 3) / 6, arrondi : octet bas dans X, octet haut dans A
+ASPECT:
+	LDA CT0                 ; v × 4
+	STA DV0
+	LDA CT1
+	STA DV1
+	ASL DV0
+	ROL DV1
+	ASL DV0
+	ROL DV1
+	CLC                     ; + v + 3
+	LDA DV0
+	ADC CT0
+	STA DV0
+	LDA DV1
+	ADC CT1
+	STA DV1
+	CLC
+	LDA DV0
+	ADC #3
+	STA DV0
+	BCC ASP0
+	INC DV1
+ASP0:
+	LDA #0                  ; division par 6 (le quotient remplace DV)
+	LDX #16
+ASP1:
+	ASL DV0
+	ROL DV1
+	ROL A
+	CMP #6
+	BCC ASP2
+	SBC #6
+	INC DV0
+ASP2:
+	DEX
+	BNE ASP1
+	LDX DV0
+	LDA DV1
+	RTS

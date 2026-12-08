@@ -21,8 +21,9 @@ const FREQ = 8000000;              // 8 MHz
 const IMAGES_PAR_S = 50;
 const CYCLES_IMAGE = FREQ / IMAGES_PAR_S;
 const CYCLES_JIFFY = FREQ / 60;    // horloge TI à 60 Hz, comme sur les Commodore
-const L = 320, H = 240, PAGE = L * H;
-const COLS = 40, ROWS = 24, CW = 8, CH = 10;
+const L = 320, H = 200, PAGE = L * H;      // 64 000 octets par image
+const ECART_PAGE = 0x10000;                 // page n à l'adresse n × 64 Ko de la mémoire vidéo
+const COLS = 40, ROWS = 20, CW = 8, CH = 10;
 
 // Palette de départ : 16 couleurs dans l'ordre du C64, 16 gris, cube 6×6×6, 8 gris
 function palettePrincipale() {
@@ -63,7 +64,7 @@ class Console {
     this.debutCol = 0; this.debutRow = 0;
     this.quotes = false;
   }
-  page() { return (this.m.pageDessin % 3) * PAGE; }
+  page() { return (this.m.pageDessin & 3) * ECART_PAGE; }
   dessinerCase(c, r) {
     const i = r * COLS + c, code = this.ch[i], f = this.fg[i], b = this.bg[i];
     const vram = this.m.vram, font = this.m.police;
@@ -448,8 +449,8 @@ class Machine {
       case 0x15: con.curseurVisible = !!(v & 1); con.inverse = !!(v & 2); con.transparent = !!(v & 4); return;
       case 0x16: if (v & 1) con.commencerSaisie(); return;
       case 0x23: this.touches = []; return;
-      case 0x30: this.pageVue = v % 3; return;
-      case 0x31: this.pageDessin = v % 3; return;
+      case 0x30: this.pageVue = v & 3; return;
+      case 0x31: this.pageDessin = v & 3; return;
       case 0x32: this.vadr = (this.vadr & 0x3FF00) | v; return;
       case 0x33: this.vadr = (this.vadr & 0x300FF) | (v << 8); return;
       case 0x34: this.vadr = (this.vadr & 0xFFFF) | ((v & 3) << 16); return;
@@ -587,7 +588,7 @@ class Machine {
   }
 }
 
-const api = {Machine, Console, Son, FREQ, CYCLES_IMAGE, L, H, PAGE, COLS, ROWS, palettePrincipale};
+const api = {Machine, Console, Son, FREQ, CYCLES_IMAGE, L, H, PAGE, ECART_PAGE, COLS, ROWS, palettePrincipale};
 if (typeof module !== 'undefined' && module.exports) module.exports = api;
 else root.Reboot65 = api;
 })(typeof window !== 'undefined' ? window : this);

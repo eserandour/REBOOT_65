@@ -1,5 +1,5 @@
 // images.js — REBOOT 65
-// Réduit une image 320 × 240 (RVBA) à 256 couleurs : les 16 couleurs de
+// Réduit une image 320 × 200 (RVBA) à 256 couleurs : les 16 couleurs de
 // base sont gardées, 240 couleurs sont choisies par coupe médiane, puis chaque pixel prend la couleur la plus proche, avec ou sans
 // tramage de Floyd-Steinberg. © 2026 ENTROPIE, licence MIT.
 
@@ -46,7 +46,7 @@ function couleursPalette(rgba, n) {
 // base : 16 couleurs (48 octets) gardées en tête de palette, pour que le
 // texte et le dessin (COLOR 1, PSET…) gardent leurs couleurs habituelles.
 function convertir(rgba, tramage, base) {
-  const W = 320, H = 240;
+  const W = 320, H = 200;
   const r0 = couleursPalette(rgba, base ? 240 : 256);
   const nb = r0.nb + (base ? 16 : 0);
   const pal = new Uint8Array(768);
@@ -89,7 +89,7 @@ function convertir(rgba, tramage, base) {
   return {palette: pal, pixels};
 }
 
-const api = {convertir, TAILLE: 77568, ECART: 81920, NB: 25};
+const api = {convertir, TAILLE: 64768, ECART: 65536, NB: 32};
 if (typeof module !== 'undefined' && module.exports) module.exports = api;
 else root.Images = api;
 })(typeof window !== 'undefined' ? window : this);

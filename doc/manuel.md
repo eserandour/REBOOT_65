@@ -63,6 +63,12 @@ Le bouton **Coller un programme** ouvre une fenêtre où l'on colle (ou tape) un
 
 `SAVE "NOM"` enregistre le programme dans le navigateur, `LOAD "NOM"` le recharge, `VERIFY "NOM"` vérifie qu'il est identique. Le bouton **Fichiers** les liste ; chacun peut être téléchargé en `.prg` (le format du C64) et un `.prg` déposé sur la page se charge directement, y compris un programme BASIC du C64.
 
+### Sauver l'état, enregistrer une vidéo
+
+**Sauver l'état** fige toute la machine dans un fichier `.r65` : le programme, ses variables, l'écran, les images, le son, même un programme en train de tourner. **Reprendre un état** (ou ce fichier déposé sur la page) la remet exactement au même point, et le programme continue comme s'il ne s'était pas arrêté. C'est utile pour reprendre un travail le lendemain, ou pour garder un moment précis d'une œuvre générative.
+
+**Enregistrer une vidéo** filme l'écran et le son ; le même bouton arrête et télécharge la vidéo (MP4, ou WebM selon le navigateur). Le son est filmé tel qu'on l'entend : s'il est coupé, la vidéo est muette.
+
 ## Le BASIC
 
 Le BASIC de REBOOT 65 est celui du PET et du C64. Tous les livres et listings de l'époque s'appliquent, sauf ce qui touche directement aux circuits du C64 (les `POKE 53280`, les sprites, le SID).

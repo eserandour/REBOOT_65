@@ -381,6 +381,10 @@ Il suffit de déposer ce fichier sur un site : il ne dépend d'aucun autre fichi
 
 ## Mémento des instructions ajoutées
 
+Les instructions sont rangées par usage. Les crochets entourent ce qui est facultatif.
+
+### Dessin
+
 | Instruction | |
 |---|---|
 | `CLS [fond]` | efface la page de dessin |
@@ -388,30 +392,60 @@ Il suffit de déposer ce fichier sur un site : il ne dépend d'aucun autre fichi
 | `LINE x1,y1,x2,y2,c` | segment |
 | `BOX x1,y1,x2,y2,c[,1]` | rectangle, plein avec `,1` |
 | `CIRCLE x,y,r,c[,1]` | cercle (rond à l'écran) ; avec `,1`, disque plein |
-| `POINT(x,y)` | couleur d'un pixel (-1 hors de l'écran) |
-| `ROTATE a,b[,pas]` | fait tourner les couleurs a à b (cycle de palette) |
-| `FADE adresse,t` | fondu entre deux palettes de la mémoire étendue |
-| `BLIT p,sx,sy,l,h,x,y[,c[,m]]` | copie un rectangle (sprites), couleur c transparente, m miroir |
 | `AREA x,y` | ajoute un sommet de polygone |
 | `AREAFILL c[,1]` | remplit le polygone (ou son contour) |
-| `TEXT x,y,t$,c[,taille[,fond]]` | écrit au pixel près, agrandi |
-| `RAMP a,b,r1,v1,b1,r2,v2,b2` | dégradé de palette |
 | `PAINT x,y,c` | remplit une zone (pot de peinture) |
-| `WIPE page,effet,durée` | transition vers une autre page (effets 0 à 4) |
-| `MOUSE(n)` | souris : 0 x, 1 y, 2 boutons |
-| `PALETTE n,r,v,b` | change une couleur |
-| `PAGE vue[,dessin]` | pages affichée et dessinée (0-3) |
-| `COPY source,destination` | copie une page |
-| `SHOW n[,page[,palette]]` | affiche une image rangée en mémoire étendue |
+| `BLIT p,sx,sy,l,h,x,y[,c[,m]]` | copie un rectangle (sprites), couleur c transparente, m miroir |
+
+### Texte
+
+| Instruction | |
+|---|---|
 | `COLOR encre[,fond[,sans fond]]` | couleurs du texte |
 | `LOCATE colonne,rangée` | position du curseur |
+| `TEXT x,y,t$,c[,taille[,fond]]` | écrit au pixel près, agrandi |
+
+### Couleurs
+
+| Instruction | |
+|---|---|
+| `PALETTE n,r,v,b` | change une couleur |
+| `RAMP a,b,r1,v1,b1,r2,v2,b2` | dégradé de palette |
+| `ROTATE a,b[,pas]` | fait tourner les couleurs a à b (cycle de palette) |
+| `FADE adresse,t` | fondu entre deux palettes de la mémoire étendue |
+
+### Pages et images
+
+| Instruction | |
+|---|---|
+| `PAGE vue[,dessin]` | pages affichée et dessinée (0-3) |
+| `COPY source,destination` | copie une page |
+| `WIPE page,effet,durée` | transition vers une autre page (effets 0 à 4) |
+| `SHOW n[,page[,palette]]` | affiche une image rangée en mémoire étendue |
 | `WAIT VBL` | attend l'image suivante |
+
+### Mémoire étendue
+
+| Instruction | |
+|---|---|
 | `BANK n` | banque de mémoire étendue visible en `$8000` |
+
+### Son
+
+| Instruction | |
+|---|---|
 | `SOUND voix,fréquence[,durée]` | note |
 | `ENVELOPE voix,a,d,s,r` | enveloppe |
 | `WAVE voix,forme[,largeur]` | forme d'onde |
 | `VOLUME voix,volume[,panoramique]` | volume et position |
 | `SAMPLE début,longueur,fréquence[,boucle]` | échantillon |
+
+### Fonctions
+
+| Fonction | |
+|---|---|
+| `POINT(x,y)` | couleur d'un pixel (-1 hors de l'écran) |
+| `MOUSE(n)` | souris : 0 x, 1 y, 2 boutons |
 
 ## Licences
 

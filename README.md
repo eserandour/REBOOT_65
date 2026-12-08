@@ -1,6 +1,6 @@
 # REBOOT 65
 
-Version 2026.12.08z. Le numéro de version est dans le fichier `VERSION` : la date, puis une lettre qui avance à chaque nouvelle version du même jour (a, b, c…). Il s'affiche sous le titre de la page ; `node outils/construire.js` le recopie aussi ici.
+Version 2026.12.08zc. Le numéro de version est dans le fichier `VERSION` : la date, puis une lettre qui avance à chaque nouvelle version du même jour (a, b, c…). Il s'affiche sous le titre de la page ; `node outils/construire.js` le recopie aussi ici.
 
 Ordinateur virtuel 8 bits entièrement libre, dans le navigateur.
 Processeur 65C02 à 8 MHz, BASIC Microsoft 6502 1.1 (licence MIT), tout le reste écrit pour REBOOT 65.
@@ -34,6 +34,8 @@ L'écran est une image de 320 × 200 pixels, un octet par pixel (numéro de coul
 
 L'image est affichée en 16/10, avec des pixels carrés, comme sur un écran plat d'aujourd'hui : un carré de 60 × 60 pixels est carré à l'écran et `CIRCLE` trace des cercles ronds. Dans la page, l'écran fait 960 × 600 points, exactement 3 fois 320 × 200 (moins si la fenêtre est étroite) ; l'image y est dessinée en 1920 × 1200 (6 fois), ce qui reste exact sur les écrans haute densité et en plein écran sur un moniteur 1920 × 1200. (Sur les moniteurs cathodiques 4/3 de l'époque, le même 320 × 200 donnait des pixels 1,2 fois plus hauts que larges ; REBOOT 65 ne reproduit pas cette déformation.)
 
+### Dessin
+
 | Instruction | Effet |
 |---|---|
 | `CLS` ou `CLS fond` | efface la page de dessin (avec la couleur `fond`, qui devient le fond du texte) et ramène le curseur en haut |
@@ -41,23 +43,48 @@ L'image est affichée en 16/10, avec des pixels carrés, comme sur un écran pla
 | `LINE x1,y1,x2,y2,c` | trace un segment |
 | `BOX x1,y1,x2,y2,c` | trace un rectangle ; `BOX x1,y1,x2,y2,c,1` le remplit (par le circuit de remplissage, très rapide) |
 | `CIRCLE x,y,r,c` | trace un cercle de centre (x,y) et de rayon r (en pixels de largeur), rond à l'écran ; `CIRCLE x,y,r,c,1` trace un disque plein (rangée par rangée, par le circuit de remplissage) |
-| `PALETTE n,r,v,b` | donne à la couleur n les composantes rouge, vert, bleu (0-255 chacune) ; l'effet est immédiat sur tout l'écran |
-| `ROTATE a,b` ou `ROTATE a,b,pas` | cycle de palette : fait tourner les couleurs a à b (0-255) d'un cran, ou de `pas` crans (-8192 à 8191 ; négatif : dans l'autre sens) ; la couleur qui sort d'un bout revient à l'autre. Fait par le circuit de copie, en 3 cycles par couleur |
-| `BLIT page,sx,sy,l,h,x,y` | **sprites** : copie le rectangle de l × h pixels dont le coin est (sx,sy) sur la page source vers (x,y) sur la page de dessin, découpé au bord de l'écran ; `BLIT …,x,y,c` ne copie pas les pixels de la couleur c (transparente), `BLIT …,x,y,c,m` les retourne (m : 1 miroir horizontal, 2 vertical, 3 les deux). On range ses dessins (« feuille de sprites ») sur une page cachée, par exemple la page 3, ou une image par `SHOW n,3,0` |
 | `AREA x,y` | ajoute un sommet au polygone en cours (256 au plus) |
 | `AREAFILL c` ou `AREAFILL c,1` | remplit le polygone de la couleur c (règle du centre des pixels, pair-impair : deux polygones voisins se touchent sans couture et sans recouvrement), ou en trace seulement le contour avec `,1` ; la liste des sommets est ensuite vidée. Comme dans l'AmigaBASIC |
+| `PAINT x,y,c` | **pot de peinture** : remplit de la couleur c la zone de même couleur qui entoure (x,y) (voisins haut, bas, gauche et droite) sur la page de dessin |
+| `BLIT page,sx,sy,l,h,x,y` | **sprites** : copie le rectangle de l × h pixels dont le coin est (sx,sy) sur la page source vers (x,y) sur la page de dessin, découpé au bord de l'écran ; `BLIT …,x,y,c` ne copie pas les pixels de la couleur c (transparente), `BLIT …,x,y,c,m` les retourne (m : 1 miroir horizontal, 2 vertical, 3 les deux). On range ses dessins (« feuille de sprites ») sur une page cachée, par exemple la page 3, ou une image par `SHOW n,3,0` |
+
+### Texte
+
+| Instruction | Effet |
+|---|---|
+| `COLOR encre` ou `COLOR encre,fond` | couleurs du texte ; `COLOR encre,fond,1` écrit sans fond (seuls les traits des lettres sont posés, l'image reste visible), `COLOR encre,fond,0` revient au texte normal |
+| `LOCATE colonne,rangée` | place le curseur de texte (0-39, 0-19) |
 | `TEXT x,y,chaîne,c` | écrit la chaîne au pixel près, sans fond, en couleur c, sans bouger le curseur ; `TEXT x,y,chaîne,c,t` l'agrandit t fois (1 à 8 : 8 × 10 pixels par caractère à la taille 1, 16 × 20 à la taille 2…), `TEXT x,y,chaîne,c,t,f` avec un fond de couleur f. Une chaîne de n caractères fait 8 × n × t pixels de large : `TEXT 160-LEN(T$)*4,Y,T$,C` la centre exactement |
+
+### Couleurs
+
+| Instruction | Effet |
+|---|---|
+| `PALETTE n,r,v,b` | donne à la couleur n les composantes rouge, vert, bleu (0-255 chacune) ; l'effet est immédiat sur tout l'écran |
+| `RAMP a,b,r1,v1,b1,r2,v2,b2` | **dégradé de palette** : les couleurs a à b passent régulièrement de (r1,v1,b1) à (r2,v2,b2), extrémités comprises ; a peut être plus grand que b |
+| `ROTATE a,b` ou `ROTATE a,b,pas` | cycle de palette : fait tourner les couleurs a à b (0-255) d'un cran, ou de `pas` crans (-8192 à 8191 ; négatif : dans l'autre sens) ; la couleur qui sort d'un bout revient à l'autre. Fait par le circuit de copie, en 3 cycles par couleur |
 | `FADE adresse,t` | fondu de palette : mélange deux palettes rangées en mémoire étendue, A à `adresse` et B juste après (`adresse` + 768), 768 octets chacune (rouge, vert, bleu des couleurs 0 à 255) ; `t` = 0 donne A, `t` = 255 donne B. Fait par le circuit de copie (1 536 cycles, 0,2 ms) |
+
+### Pages et images
+
+| Instruction | Effet |
+|---|---|
 | `PAGE vue` ou `PAGE vue,dessin` | choisit la page affichée et la page où l'on dessine (0 à 3) |
 | `COPY source,destination` | copie une page entière sur une autre (8 millisecondes : 64 000 octets au rythme du circuit) |
-| `BANK n` | choisit la banque de mémoire étendue (0-255) visible en `$8000-$9FFF` |
-| `COLOR encre` ou `COLOR encre,fond` | couleurs du texte ; `COLOR encre,fond,1` écrit sans fond (seuls les traits des lettres sont posés, l'image reste visible), `COLOR encre,fond,0` revient au texte normal |
-| `SHOW n` | affiche l'image n (0-31) rangée en mémoire étendue, avec sa palette ; `SHOW n,page` sur une autre page ; `SHOW n,page,0` garde la palette actuelle |
-| `LOCATE colonne,rangée` | place le curseur de texte (0-39, 0-19) |
-| `RAMP a,b,r1,v1,b1,r2,v2,b2` | **dégradé de palette** : les couleurs a à b passent régulièrement de (r1,v1,b1) à (r2,v2,b2), extrémités comprises ; a peut être plus grand que b |
 | `WIPE page,effet,durée` | **transition** : montre peu à peu la page à la place de la page affichée, en `durée` images (50 par seconde, 0 à 8191), puis elle devient la page affichée. Le programme continue pendant ce temps (il peut dessiner ailleurs ou jouer de la musique) ; `PEEK(65261)` vaut 1 tant que la transition dure, `PAGE` l'interrompt. Effets : 0 fondu par pixels, 1 volet vers la droite, 2 volet vers le bas, 3 iris, 4 rideau qui s'ouvre du centre. En mode direct, la page du texte revient dès que BASIC attend une ligne : `WIPE` sert dans les programmes |
-| `PAINT x,y,c` | **pot de peinture** : remplit de la couleur c la zone de même couleur qui entoure (x,y) (voisins haut, bas, gauche et droite) sur la page de dessin |
+| `SHOW n` | affiche l'image n (0-31) rangée en mémoire étendue, avec sa palette ; `SHOW n,page` sur une autre page ; `SHOW n,page,0` garde la palette actuelle |
 | `WAIT VBL` | attend le début de l'image suivante (50 images par seconde) |
+
+### Mémoire étendue
+
+| Instruction | Effet |
+|---|---|
+| `BANK n` | choisit la banque de mémoire étendue (0-255) visible en `$8000-$9FFF` |
+
+### Fonctions
+
+| Fonction | Effet |
+|---|---|
 | `POINT(x,y)` | fonction : couleur du pixel, -1 hors de l'écran |
 | `MOUSE(n)` | fonction : la souris (ou le doigt sur un écran tactile) au-dessus de l'écran : `MOUSE(0)` x (0-319), `MOUSE(1)` y (0-199), `MOUSE(2)` boutons (1 gauche ou doigt posé, 2 droit, 4 milieu ; additionnés) |
 

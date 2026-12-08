@@ -18,7 +18,13 @@ function enLigne(t) {
 function convertir(md) {
   const l = md.replace(/\r/g, '').split('\n'), out = [];
   let i = 0;
-  const ancre = t => t.toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
+  // ancre d'un titre, rendue unique (« son », puis « son-2 »…)
+  const dejaVues = {};
+  const ancre = t => {
+    const a = t.toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
+    dejaVues[a] = (dejaVues[a] || 0) + 1;
+    return dejaVues[a] > 1 ? a + '-' + dejaVues[a] : a;
+  };
   const sommaire = [];
   while (i < l.length) {
     const s = l[i];
@@ -66,8 +72,18 @@ const page = `<!DOCTYPE html>
 <title>REBOOT 65 — manuel</title>
 <style>
   html, body { margin: 0; background: #101018; color: #d0d0e0; font: 16px/1.55 system-ui, sans-serif; }
-  main { max-width: 860px; margin: 0 auto; padding: 20px 18px 60px; }
-  h1 { font-size: 24px; letter-spacing: .08em; color: #e8e8ff; margin: 0 0 6px; }
+  main { max-width: 960px; margin: 0 auto; padding: 16px 16px 60px; }   /* comme la page de la machine */
+  /* en-tête : même police et mêmes tailles que la page de la machine (src/index.html) */
+  .entete h1 { font: 700 20px/1.4 system-ui, sans-serif; letter-spacing: .15em; margin: 0 0 4px; color: #e8e8ff; }
+  .entete .sous-titre { font: 15px/1.4 system-ui, sans-serif; margin: 0 0 12px; color: #a8a8c0; }
+  .entete .sous-titre a { color: #a8a8c0; }
+  .entete .ici { color: #e8e8ff; }
+  .entete h1 a { color: inherit; text-decoration: none; }
+  /* bouton bien visible pour aller à la machine (couleurs de l'écran bleu) */
+  .lancer { margin: 4px 0 18px; }
+  .lancer a { display: inline-block; background: #0000aa; color: #ffffff; border: 2px solid #88aaff; border-radius: 6px;
+              padding: 10px 22px; font: 600 17px/1.2 system-ui, sans-serif; text-decoration: none; letter-spacing: .03em; }
+  .lancer a:hover, .lancer a:focus { background: #2a2ad0; border-color: #c8d4ff; }
   h2 { font-size: 20px; color: #e8e8ff; margin: 36px 0 10px; padding-top: 8px; border-top: 1px solid #2a2a44; }
   h3 { font-size: 17px; color: #e0e0f8; margin: 24px 0 8px; }
   a { color: #9db0ff; }
@@ -81,12 +97,15 @@ const page = `<!DOCTYPE html>
   img { display: block; width: 640px; max-width: 100%; image-rendering: pixelated; }
   .sommaire { font-size: 14px; color: #9090a8; }
   .sommaire a { margin-right: 12px; white-space: nowrap; }
-  .tete { color: #a8a8c0; margin: 0 0 14px; }
 </style>
 </head>
 <body>
 <main>
-${corps.replace('</h1>', '</h1>\n<p class="tete">Ordinateur virtuel 8 bits entièrement libre, dans le navigateur. Version ${version} · <a href="index.html">Lancer la machine</a> · <a href="doc/assembleur/programmer-en-assembleur.pdf" target="_blank" rel="noopener">Programmer en assembleur</a> (PDF)</p>\n<p class="sommaire">' + sommaire.join(' ') + '</p>')}
+<header class="entete">
+  <h1><a href="index.html" title="Lancer la machine">REBOOT 65</a></h1>
+  <p class="sous-titre">Ordinateur virtuel 8 bits entièrement libre, dans le navigateur. Version ${version} · <span class="ici" aria-current="page">Manuel</span> · <a href="doc/assembleur/programmer-en-assembleur.pdf" target="_blank" rel="noopener">Programmer en assembleur</a> (PDF)</p>
+</header>
+${corps.replace(/<h1[^>]*>.*?<\/h1>\n?/, '<p class="lancer"><a href="index.html">▶ Lancer la machine</a></p>\n<p class="sommaire">' + sommaire.join(' ') + '</p>\n')}
 </main>
 </body>
 </html>

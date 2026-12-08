@@ -6,8 +6,18 @@
 <title>REBOOT 65 — manuel</title>
 <style>
   html, body { margin: 0; background: #101018; color: #d0d0e0; font: 16px/1.55 system-ui, sans-serif; }
-  main { max-width: 860px; margin: 0 auto; padding: 20px 18px 60px; }
-  h1 { font-size: 24px; letter-spacing: .08em; color: #e8e8ff; margin: 0 0 6px; }
+  main { max-width: 960px; margin: 0 auto; padding: 16px 16px 60px; }   /* comme la page de la machine */
+  /* en-tête : même police et mêmes tailles que la page de la machine (src/index.html) */
+  .entete h1 { font: 700 20px/1.4 system-ui, sans-serif; letter-spacing: .15em; margin: 0 0 4px; color: #e8e8ff; }
+  .entete .sous-titre { font: 15px/1.4 system-ui, sans-serif; margin: 0 0 12px; color: #a8a8c0; }
+  .entete .sous-titre a { color: #a8a8c0; }
+  .entete .ici { color: #e8e8ff; }
+  .entete h1 a { color: inherit; text-decoration: none; }
+  /* bouton bien visible pour aller à la machine (couleurs de l'écran bleu) */
+  .lancer { margin: 4px 0 18px; }
+  .lancer a { display: inline-block; background: #0000aa; color: #ffffff; border: 2px solid #88aaff; border-radius: 6px;
+              padding: 10px 22px; font: 600 17px/1.2 system-ui, sans-serif; text-decoration: none; letter-spacing: .03em; }
+  .lancer a:hover, .lancer a:focus { background: #2a2ad0; border-color: #c8d4ff; }
   h2 { font-size: 20px; color: #e8e8ff; margin: 36px 0 10px; padding-top: 8px; border-top: 1px solid #2a2a44; }
   h3 { font-size: 17px; color: #e0e0f8; margin: 24px 0 8px; }
   a { color: #9db0ff; }
@@ -21,13 +31,15 @@
   img { display: block; width: 640px; max-width: 100%; image-rendering: pixelated; }
   .sommaire { font-size: 14px; color: #9090a8; }
   .sommaire a { margin-right: 12px; white-space: nowrap; }
-  .tete { color: #a8a8c0; margin: 0 0 14px; }
 </style>
 </head>
 <body>
 <main>
-<h1 id="reboot-65-manuel">REBOOT 65 — manuel</h1>
-<p class="tete">Ordinateur virtuel 8 bits entièrement libre, dans le navigateur. Version ${version} · <a href="index.html">Lancer la machine</a> · <a href="doc/assembleur/programmer-en-assembleur.pdf" target="_blank" rel="noopener">Programmer en assembleur</a> (PDF)</p>
+<header class="entete">
+  <h1><a href="index.html" title="Lancer la machine">REBOOT 65</a></h1>
+  <p class="sous-titre">Ordinateur virtuel 8 bits entièrement libre, dans le navigateur. Version 2026.12.08zc · <span class="ici" aria-current="page">Manuel</span> · <a href="doc/assembleur/programmer-en-assembleur.pdf" target="_blank" rel="noopener">Programmer en assembleur</a> (PDF)</p>
+</header>
+<p class="lancer"><a href="index.html">▶ Lancer la machine</a></p>
 <p class="sommaire"><a href="#la-machine-en-bref">La machine en bref</a> <a href="#premiers-pas">Premiers pas</a> <a href="#le-basic">Le BASIC</a> <a href="#dessiner">Dessiner</a> <a href="#images">Images</a> <a href="#son">Son</a> <a href="#fichiers-de-donnees">Fichiers de données</a> <a href="#assembleur">Assembleur</a> <a href="#publier-une-uvre">Publier une œuvre</a> <a href="#memento-des-instructions-ajoutees">Mémento des instructions ajoutées</a> <a href="#licences">Licences</a></p>
 <p>REBOOT 65 est un ordinateur 8 bits qui n'a jamais existé, et qui fonctionne dans un navigateur. Il est entièrement libre : le processeur, la mémoire, l'écran, le son et le système ont été écrits pour lui, et son BASIC est celui que Microsoft a écrit en 1978 pour le 6502, publié sous licence libre MIT en 2025. C'est ce BASIC qui animait le Commodore PET, puis, à peu de choses près, le Commodore 64.</p>
 <p>La machine est pensée pour la création : images en 256 couleurs, animation sans scintillement, son à huit voix, et publication d'une œuvre sous la forme d'une simple page web.</p>
@@ -206,7 +218,21 @@ MESSAGE: .text "BONJOUR !"
 <p>Le bouton <strong>Publier…</strong> crée une page web autonome contenant la machine et le programme en mémoire, avec les images et les sons de la mémoire étendue. On choisit son titre ; avec « écran seul », l'image occupe toute la fenêtre, sans boutons. La page affiche « Cliquez pour commencer », puis lance le programme.</p>
 <p>Il suffit de déposer ce fichier sur un site : il ne dépend d'aucun autre fichier, ni d'aucune connexion.</p>
 <h2 id="memento-des-instructions-ajoutees">Mémento des instructions ajoutées</h2>
-<table><thead><tr><th>Instruction</th><th></th></tr></thead><tbody><tr><td><code>CLS [fond]</code></td><td>efface la page de dessin</td></tr><tr><td><code>PSET x,y,c</code></td><td>pixel</td></tr><tr><td><code>LINE x1,y1,x2,y2,c</code></td><td>segment</td></tr><tr><td><code>BOX x1,y1,x2,y2,c[,1]</code></td><td>rectangle, plein avec <code>,1</code></td></tr><tr><td><code>CIRCLE x,y,r,c[,1]</code></td><td>cercle (rond à l'écran) ; avec <code>,1</code>, disque plein</td></tr><tr><td><code>POINT(x,y)</code></td><td>couleur d'un pixel (-1 hors de l'écran)</td></tr><tr><td><code>ROTATE a,b[,pas]</code></td><td>fait tourner les couleurs a à b (cycle de palette)</td></tr><tr><td><code>FADE adresse,t</code></td><td>fondu entre deux palettes de la mémoire étendue</td></tr><tr><td><code>BLIT p,sx,sy,l,h,x,y[,c[,m]]</code></td><td>copie un rectangle (sprites), couleur c transparente, m miroir</td></tr><tr><td><code>AREA x,y</code></td><td>ajoute un sommet de polygone</td></tr><tr><td><code>AREAFILL c[,1]</code></td><td>remplit le polygone (ou son contour)</td></tr><tr><td><code>TEXT x,y,t$,c[,taille[,fond]]</code></td><td>écrit au pixel près, agrandi</td></tr><tr><td><code>RAMP a,b,r1,v1,b1,r2,v2,b2</code></td><td>dégradé de palette</td></tr><tr><td><code>PAINT x,y,c</code></td><td>remplit une zone (pot de peinture)</td></tr><tr><td><code>WIPE page,effet,durée</code></td><td>transition vers une autre page (effets 0 à 4)</td></tr><tr><td><code>MOUSE(n)</code></td><td>souris : 0 x, 1 y, 2 boutons</td></tr><tr><td><code>PALETTE n,r,v,b</code></td><td>change une couleur</td></tr><tr><td><code>PAGE vue[,dessin]</code></td><td>pages affichée et dessinée (0-3)</td></tr><tr><td><code>COPY source,destination</code></td><td>copie une page</td></tr><tr><td><code>SHOW n[,page[,palette]]</code></td><td>affiche une image rangée en mémoire étendue</td></tr><tr><td><code>COLOR encre[,fond[,sans fond]]</code></td><td>couleurs du texte</td></tr><tr><td><code>LOCATE colonne,rangée</code></td><td>position du curseur</td></tr><tr><td><code>WAIT VBL</code></td><td>attend l'image suivante</td></tr><tr><td><code>BANK n</code></td><td>banque de mémoire étendue visible en <code>$8000</code></td></tr><tr><td><code>SOUND voix,fréquence[,durée]</code></td><td>note</td></tr><tr><td><code>ENVELOPE voix,a,d,s,r</code></td><td>enveloppe</td></tr><tr><td><code>WAVE voix,forme[,largeur]</code></td><td>forme d'onde</td></tr><tr><td><code>VOLUME voix,volume[,panoramique]</code></td><td>volume et position</td></tr><tr><td><code>SAMPLE début,longueur,fréquence[,boucle]</code></td><td>échantillon</td></tr></tbody></table>
+<p>Les instructions sont rangées par usage. Les crochets entourent ce qui est facultatif.</p>
+<h3 id="dessin">Dessin</h3>
+<table><thead><tr><th>Instruction</th><th></th></tr></thead><tbody><tr><td><code>CLS [fond]</code></td><td>efface la page de dessin</td></tr><tr><td><code>PSET x,y,c</code></td><td>pixel</td></tr><tr><td><code>LINE x1,y1,x2,y2,c</code></td><td>segment</td></tr><tr><td><code>BOX x1,y1,x2,y2,c[,1]</code></td><td>rectangle, plein avec <code>,1</code></td></tr><tr><td><code>CIRCLE x,y,r,c[,1]</code></td><td>cercle (rond à l'écran) ; avec <code>,1</code>, disque plein</td></tr><tr><td><code>AREA x,y</code></td><td>ajoute un sommet de polygone</td></tr><tr><td><code>AREAFILL c[,1]</code></td><td>remplit le polygone (ou son contour)</td></tr><tr><td><code>PAINT x,y,c</code></td><td>remplit une zone (pot de peinture)</td></tr><tr><td><code>BLIT p,sx,sy,l,h,x,y[,c[,m]]</code></td><td>copie un rectangle (sprites), couleur c transparente, m miroir</td></tr></tbody></table>
+<h3 id="texte">Texte</h3>
+<table><thead><tr><th>Instruction</th><th></th></tr></thead><tbody><tr><td><code>COLOR encre[,fond[,sans fond]]</code></td><td>couleurs du texte</td></tr><tr><td><code>LOCATE colonne,rangée</code></td><td>position du curseur</td></tr><tr><td><code>TEXT x,y,t$,c[,taille[,fond]]</code></td><td>écrit au pixel près, agrandi</td></tr></tbody></table>
+<h3 id="couleurs">Couleurs</h3>
+<table><thead><tr><th>Instruction</th><th></th></tr></thead><tbody><tr><td><code>PALETTE n,r,v,b</code></td><td>change une couleur</td></tr><tr><td><code>RAMP a,b,r1,v1,b1,r2,v2,b2</code></td><td>dégradé de palette</td></tr><tr><td><code>ROTATE a,b[,pas]</code></td><td>fait tourner les couleurs a à b (cycle de palette)</td></tr><tr><td><code>FADE adresse,t</code></td><td>fondu entre deux palettes de la mémoire étendue</td></tr></tbody></table>
+<h3 id="pages-et-images">Pages et images</h3>
+<table><thead><tr><th>Instruction</th><th></th></tr></thead><tbody><tr><td><code>PAGE vue[,dessin]</code></td><td>pages affichée et dessinée (0-3)</td></tr><tr><td><code>COPY source,destination</code></td><td>copie une page</td></tr><tr><td><code>WIPE page,effet,durée</code></td><td>transition vers une autre page (effets 0 à 4)</td></tr><tr><td><code>SHOW n[,page[,palette]]</code></td><td>affiche une image rangée en mémoire étendue</td></tr><tr><td><code>WAIT VBL</code></td><td>attend l'image suivante</td></tr></tbody></table>
+<h3 id="memoire-etendue">Mémoire étendue</h3>
+<table><thead><tr><th>Instruction</th><th></th></tr></thead><tbody><tr><td><code>BANK n</code></td><td>banque de mémoire étendue visible en <code>$8000</code></td></tr></tbody></table>
+<h3 id="son-2">Son</h3>
+<table><thead><tr><th>Instruction</th><th></th></tr></thead><tbody><tr><td><code>SOUND voix,fréquence[,durée]</code></td><td>note</td></tr><tr><td><code>ENVELOPE voix,a,d,s,r</code></td><td>enveloppe</td></tr><tr><td><code>WAVE voix,forme[,largeur]</code></td><td>forme d'onde</td></tr><tr><td><code>VOLUME voix,volume[,panoramique]</code></td><td>volume et position</td></tr><tr><td><code>SAMPLE début,longueur,fréquence[,boucle]</code></td><td>échantillon</td></tr></tbody></table>
+<h3 id="fonctions">Fonctions</h3>
+<table><thead><tr><th>Fonction</th><th></th></tr></thead><tbody><tr><td><code>POINT(x,y)</code></td><td>couleur d'un pixel (-1 hors de l'écran)</td></tr><tr><td><code>MOUSE(n)</code></td><td>souris : 0 x, 1 y, 2 boutons</td></tr></tbody></table>
 <h2 id="licences">Licences</h2>
 <p>REBOOT 65 : © 2026 ENTROPIE, licence MIT. BASIC : Microsoft BASIC for 6502 version 1.1, © Microsoft Corporation, licence MIT.</p>
 </main>

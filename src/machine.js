@@ -376,7 +376,7 @@ function deJSON(v) {
   return v;
 }
 const CHAMPS_MACHINE = ['banque', 'tranche', 'pageVue', 'pageDessin', 'irqEtat', 'irqMasque', 'vadr', 'palIndex', 'palComp',
-  'touches', 'stop', 'nom', 'fichier', 'hasard', 'dma', 'blit', 'poly', 'txt', 'canaux', 'canal', 'etatCanal', 'prochainJiffy', 'prochaineImage', 'images', 'palette'];
+  'touches', 'stop', 'nom', 'fichier', 'hasard', 'dma', 'blit', 'poly', 'txt', 'rampe', 'volet', 'souris', 'canaux', 'canal', 'etatCanal', 'prochainJiffy', 'prochaineImage', 'images', 'palette'];
 const CHAMPS_CPU = ['a', 'x', 'y', 's', 'p', 'pc', 'cycles', 'irqLine', 'nmiPending', 'waiting', 'stopped'];
 function signatureROM(rom) {
   let h = 0x811C9DC5;
@@ -406,6 +406,9 @@ class Machine {
     this.blit = {src: 0, mode: 0, pas: 0, l: 0, h: 0, x: 0, y: 0, cle: 0};
     this.poly = {x: 0, y: 0, coul: 0, pts: []};
     this.txt = {x: 0, y: 0, encre: 1, fond: 0, mode: 1, taille: 1};
+    this.rampe = {de: 0, a: 0, c1: [0, 0, 0], c2: [0, 0, 0]};
+    this.volet = {actif: false, vers: 0, effet: 0, duree: 0, t: 0, de: 0};
+    this.souris = {x: 0, y: 0, boutons: 0};
     this.canaux = new Map(); this.canal = 0; this.etatCanal = 0;
     this.son = new Son(this);
     this.con = new Console(this);
@@ -491,6 +494,11 @@ class Machine {
       case 0x58: return (this.dma.n >> 16) & 255;
       case 0x59: return this.dma.val;
       case 0xD6: return this.poly.pts.length;
+      case 0xED: return this.volet.actif ? 1 : 0;
+      case 0xF8: return this.souris.x & 255;
+      case 0xF9: return (this.souris.x >> 8) & 255;
+      case 0xFA: return this.souris.y;
+      case 0xFB: return this.souris.boutons;
       case 0xE0: return this.txt.x & 255;
       case 0xE1: return (this.txt.x >> 8) & 255;
       default: if (r >= 0x60 && r < 0xC0) return this.son.lire(r - 0x60);
@@ -513,7 +521,7 @@ class Machine {
       case 0x15: con.curseurVisible = !!(v & 1); con.inverse = !!(v & 2); con.transparent = !!(v & 4); return;
       case 0x16: if (v & 1) con.commencerSaisie(); return;
       case 0x23: this.touches = []; return;
-      case 0x30: this.pageVue = v & 3; return;
+      case 0x30: this.volet.actif = false; this.pageVue = v & 3; return;
       case 0x31: this.pageDessin = v & 3; return;
       case 0x32: this.vadr = (this.vadr & 0x3FF00) | v; return;
       case 0x33: this.vadr = (this.vadr & 0x300FF) | (v << 8); return;
@@ -558,6 +566,17 @@ class Machine {
       case 0xE6: this.txt.mode = v; return;
       case 0xE7: this.txt.taille = v; return;
       case 0xE8: this.texteCaractere(v); return;
+      // transitions entre pages (volets, fondus…)
+      case 0xE9: this.volet.vers = v & 3; return;
+      case 0xEA: this.volet.effet = v; return;
+      case 0xEB: case 0xEC: this.volet.duree = octet2(this.volet.duree, r - 0xEB, v); return;
+      case 0xED: if (v === 1) this.lancerVolet(); else this.volet.actif = false; return;
+      // dégradé de palette
+      case 0xF0: this.rampe.de = v; return;
+      case 0xF1: this.rampe.a = v; return;
+      case 0xF2: case 0xF3: case 0xF4: this.rampe.c1[r - 0xF2] = v; return;
+      case 0xF5: case 0xF6: case 0xF7: this.rampe.c2[r - 0xF5] = v; return;
+      case 0xFF: if (v === 1) this.degrade(); return;
       default: if (r >= 0x60 && r < 0xC0) this.son.ecrire(r - 0x60, v);
     }
   }
@@ -610,6 +629,99 @@ class Machine {
     }
     this.cpu.cycles += n;
   }
+  // ---- pot de peinture : remplit la zone de même couleur autour de (x, y)
+  // (voisins haut, bas, gauche, droite), sur la page de dessin ; renvoie le coût
+  peindre(x, y, c) {
+    if (x < 0 || x >= L || y < 0 || y >= H) return 0;
+    const V = this.vram, P = (this.pageDessin & 3) * ECART_PAGE, avant = V[P + y * L + x];
+    if (avant === c) return 0;
+    const pile = [x, y];
+    let n = 0;
+    while (pile.length) {
+      const yy = pile.pop(), xx = pile.pop();
+      let g = xx, d = xx;
+      const o = P + yy * L;
+      if (V[o + xx] !== avant) continue;
+      while (g > 0 && V[o + g - 1] === avant) g--;
+      while (d < L - 1 && V[o + d + 1] === avant) d++;
+      V.fill(c, o + g, o + d + 1);
+      n += d - g + 1;
+      for (const ny of [yy - 1, yy + 1]) {
+        if (ny < 0 || ny >= H) continue;
+        const on = P + ny * L;
+        let dedans = false;
+        for (let i = g; i <= d; i++) {
+          if (V[on + i] === avant) { if (!dedans) { pile.push(i, ny); dedans = true; } }
+          else dedans = false;
+        }
+      }
+    }
+    return n * 3;
+  }
+  // ---- dégradé de palette : couleurs « de » à « a », de c1 à c2
+  degrade() {
+    const g = this.rampe, n = Math.abs(g.a - g.de), pas = g.a >= g.de ? 1 : -1;
+    for (let i = 0; i <= n; i++) {
+      const k = n ? i / n : 0, c = (g.de + i * pas) & 255;
+      for (let j = 0; j < 3; j++) this.palette[c * 3 + j] = Math.round(g.c1[j] + (g.c2[j] - g.c1[j]) * k);
+    }
+    this.cpu.cycles += 3 * (n + 1);
+  }
+  // ---- transitions : on montre peu à peu la page « vers » à la place de la
+  // page affichée, en « duree » images ; à la fin, elle devient la page affichée.
+  // Effets : 0 fondu par pixels, 1 volet vers la droite, 2 volet vers le bas,
+  // 3 iris, 4 stores, 5 damier, 6 rideau qui s'ouvre, 7 coulure.
+  lancerVolet() {
+    const v = this.volet;
+    v.de = this.pageVue;
+    if (v.duree < 1 || v.vers === v.de) { this.pageVue = v.vers; v.actif = false; return; }
+    v.t = 0; v.actif = true;
+  }
+  avancerVolet() {
+    const v = this.volet;
+    if (!v.actif) return;
+    if (++v.t >= v.duree) { v.actif = false; this.pageVue = v.vers; }
+  }
+  // l'image affichée : la page vue, ou le mélange de deux pages pendant une transition
+  imageAffichee() {
+    const v = this.volet, V = this.vram;
+    if (!v.actif) { const b = this.pageVue * ECART_PAGE; return V.subarray(b, b + PAGE); }
+    if (!this._compo) this._compo = new Uint8Array(PAGE);
+    const o = this._compo, A = v.de * ECART_PAGE, B = v.vers * ECART_PAGE, p = v.t / v.duree;
+    const hache = i => { let h = Math.imul(i ^ 0x9E3779B9, 0x85EBCA6B); h ^= h >>> 13; h = Math.imul(h, 0xC2B2AE35); return ((h ^ (h >>> 16)) >>> 0) / 4294967296; };
+    if (!this._seuils) { this._seuils = new Float32Array(PAGE); for (let i = 0; i < PAGE; i++) this._seuils[i] = hache(i); }
+    const seuil = this._seuils;
+    for (let y = 0, i = 0; y < H; y++) {
+      for (let x = 0; x < L; x++, i++) {
+        let neuf;
+        switch (v.effet) {
+          case 1: neuf = x < p * L; break;
+          case 2: neuf = y < p * H; break;
+          case 3: { const dx = x - L / 2 + 0.5, dy = y - H / 2 + 0.5; neuf = dx * dx + dy * dy < (p * 189) * (p * 189); break; }
+          case 4: neuf = (y % 20) < p * 20; break;
+          case 5: neuf = ((((x / 20) | 0) + ((y / 20) | 0)) & 1) ? p > 0.5 && (y % 20) < (p - 0.5) * 40 : (y % 20) < p * 40; break;
+          case 6: neuf = Math.abs(x - L / 2 + 0.5) < p * L / 2; break;
+          case 7: {
+            // coulure : chaque colonne de l'ancienne image glisse vers le bas
+            if (!this._retards) {
+              // retard de chaque colonne : une marche au hasard, pour des coulées irrégulières mais liées
+              this._retards = new Float32Array(L);
+              let r = 0.2;
+              for (let k = 0; k < L; k++) { r = Math.min(0.4, Math.max(0, r + (seuil[k * 7] - 0.5) * 0.05)); this._retards[k] = r; }
+            }
+            const retard = this._retards[x], q = Math.max(0, (p - retard) / (1 - retard));
+            const dec = Math.floor(q * q * H);
+            if (y < dec) neuf = true;
+            else { o[i] = V[A + (y - dec) * L + x]; continue; }
+            break;
+          }
+          default: neuf = seuil[i] < p;
+        }
+        o[i] = neuf ? V[B + i] : V[A + i];
+      }
+    }
+    return o;
+  }
   // ---- copie de rectangle (sprites) : de la mémoire vidéo ou étendue vers la
   // page de dessin, avec couleur transparente et miroirs ; découpée au bord de l'écran.
   // mode : bit 0 source en mémoire étendue, bit 1 transparence, bit 2 miroir
@@ -641,6 +753,7 @@ class Machine {
     const p = this.poly;
     if (c === 1) { if (p.pts.length < 256) p.pts.push([(p.x << 16) >> 16, (p.y << 16) >> 16]); return; }
     if (c === 4) { p.pts = []; return; }
+    if (c === 5) { this.cpu.cycles += this.peindre((p.x << 16) >> 16, (p.y << 16) >> 16, p.coul) + 16; return; }
     const pts = p.pts, n = pts.length, V = this.vram, P = (this.pageDessin & 3) * ECART_PAGE;
     let cout = 0;
     if (c === 2 && n >= 3) {
@@ -896,6 +1009,7 @@ class Machine {
       if (cpu.cycles >= this.prochainJiffy) { this.prochainJiffy += CYCLES_JIFFY; this.irqEtat |= 1; this.majIRQ(); }
       if (cpu.cycles >= this.prochaineImage) {
         this.prochaineImage += CYCLES_IMAGE; this.irqEtat |= 2; this.majIRQ(); this.images++;
+        this.avancerVolet();
         if (this.surImage) this.surImage();
       }
     }

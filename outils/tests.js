@@ -329,5 +329,43 @@ essai('LIST des mots du son', '10 sound 0,440,5:envelope 0,1,2,3,4\n20 wave 0,2,
   verif('TEXT : taille 9 refusée', m.ecran().includes('?ILLEGAL QUANTITY ERROR'), m);
 }
 
+{
+  // RAMP, WIPE, PAINT, MOUSE
+  const m = demarrer();
+  const col = i => [m.palette[i * 3], m.palette[i * 3 + 1], m.palette[i * 3 + 2]].join(',');
+  m.taper('ramp 64,127,0,0,40,120,200,255\n', 0.3);
+  verif('RAMP : extrémités et milieu', col(64) === '0,0,40' && col(127) === '120,200,255' && col(95) === '59,98,146', m);
+  m.taper('ramp 20,10,9,9,9,1,2,3\n', 0.3);
+  verif('RAMP : à l\'envers', col(20) === '9,9,9' && col(10) === '1,2,3', m);
+  m.souris.x = 300; m.souris.y = 150; m.souris.boutons = 1;
+  m.taper('?mouse(0);mouse(1);mouse(2)\n', 0.3);
+  verif('MOUSE', m.ecran().includes(' 300  150  1'), m);
+  m.taper('?mouse(3)\n', 0.3);
+  verif('MOUSE(3) refusé', m.ecran().includes('?ILLEGAL QUANTITY ERROR'), m);
+  m.taper('new\n10 page 0,1:cls 3:circle 160,100,50,5:box 0,0,20,20,5\n15 paint 160,100,7:paint 10,10,9:paint 50,50,8\n20 page 0,0\nrun\n', 0.5);
+  const px = (x, y) => m.vram[65536 + y * 320 + x];
+  verif('PAINT : intérieur du cercle', px(160, 100) === 7 && px(160, 51) === 7 && px(160, 50) === 5 && px(211, 100) === 8, m);
+  verif('PAINT : intérieur du carré, pas au-delà', px(10, 10) === 9 && px(1, 1) === 9 && px(0, 0) === 5 && px(25, 25) === 8, m);
+  m.taper('new\n10 page 0,1:cls 0:page 0,0:cls 6:wipe 1,3,25\n20 goto 20\nrun\n', 0.1);
+  verif('WIPE : transition en cours', m.volet.actif && m.pageVue === 0, m);
+  m.executer(8000000 * 0.25);
+  const img = m.imageAffichee();
+  verif('WIPE : iris à mi-chemin', img[100 * 320 + 160] === 0 && img[0] === 6, m);
+  m.executer(8000000 * 0.4);
+  verif('WIPE : page montrée à la fin', !m.volet.actif && m.pageVue === 1, m);
+  for (let e = 0; e < 7; e++) {
+    Object.assign(m.volet, { de: 0, vers: 1, effet: e, duree: 10, t: 5, actif: true });
+    let n = 0; for (const v of m.imageAffichee()) if (v === 0) n++;
+    verif('WIPE : effet ' + e + ' à moitié', n > 25000 && n < 39000);
+  }
+}
+{
+  const m = demarrer();
+  m.taper('wipe 0,8,10\n', 0.3);
+  verif('WIPE : effet 8 refusé', m.ecran().includes('?ILLEGAL QUANTITY ERROR'), m);
+  m.taper('new\n10 ramp 1,2,3,4,5,6,7,8:wipe 1,2,3:paint 1,2,3:?mouse(0)\n', 0.4);
+  verif('RAMP, WIPE, PAINT, MOUSE dans .bas', m.programmeEnTexte() === '10 RAMP 1,2,3,4,5,6,7,8:WIPE 1,2,3:PAINT 1,2,3:PRINTMOUSE(0)\n', m);
+}
+
 console.log(ok + ' vérifications réussies, ' + ko + ' échec(s).');
 process.exit(ko ? 1 : 0);

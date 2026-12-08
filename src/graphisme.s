@@ -101,13 +101,28 @@ TXFOND   = IO+$E5       ; fond
 TXMODE   = IO+$E6       ; bit 0 : sans fond
 TXTAI    = IO+$E7       ; taille (1 à 8)
 TXCAR    = IO+$E8       ; écrire un caractère
+; transitions entre pages
+WPVERS   = IO+$E9       ; page à montrer
+WPEFFET  = IO+$EA       ; effet (0-7)
+WPDUREE  = IO+$EB       ; durée en images (2 octets)
+WPCMD    = IO+$ED       ; 1 : lancer ; lecture : 1 pendant la transition
+; souris
+SOURX    = IO+$F8       ; x (2 octets)
+SOURY    = IO+$FA       ; y
+SOURB    = IO+$FB       ; boutons
+; dégradé de palette
+RPDE     = IO+$F0       ; première couleur
+RPA      = IO+$F1       ; dernière couleur
+RPC1     = IO+$F2       ; rouge, vert, bleu de départ
+RPC2     = IO+$F5       ; rouge, vert, bleu d'arrivée
+RPCMD    = IO+$FF       ; 1 : faire le dégradé
 
 	* = $EA00
 
 ;------------------------------------------------------------
-; Aiguillage des instructions ajoutées (jetons $CC à $E4)
+; Aiguillage des instructions ajoutées (jetons $CC à $E8)
 ;------------------------------------------------------------
-NXSTM = 25
+NXSTM = 29
 XSTDSP:
 	.word XCLS-1, XPSET-1, XLINE-1, XBOX-1, XCIRCLE-1, XPALETTE-1
 	.word XPAGE-1, XCOPY-1, XBANK-1, XCOLOR-1, XLOCATE-1
@@ -115,7 +130,9 @@ XSTDSP:
 	.word XSOUND-1, XENVELOPE-1, XWAVE-1, XVOLUME-1, XSAMPLE-1   ; src/son.s
 	.word XSHOW-1, XROTATE-1, XFADE-1
 	.word XBLIT-1, XAREAFILL-1, XAREA-1, XTEXT-1
-XDERNIER = $E4                              ; dernier jeton
+	.word XRAMP-1, XWIPE-1, XPAINT-1
+	.word XSNERR-1                          ; MOUSE est une fonction
+XDERNIER = $E8                              ; dernier jeton
 
 ; appelé par NEWSTT : A = jeton - ENDTK, C = 1
 XSTMT:
@@ -134,9 +151,14 @@ XSNERR:
 
 ; appelé par EVAL pour un jeton ajouté utilisé comme fonction
 XFONC:
+	CMP #MOUSETK
+	BNE XFN1
+	JMP XMOUSE
+XFN1:
 	CMP #POINTK
 	BNE XSNERR
 	JMP XPOINT
+MOUSETK = $E8
 
 ;------------------------------------------------------------
 ; Seconde table des mots-clés (jetons $CC et suivants), même format
@@ -169,6 +191,10 @@ XRESLST:
 	.shift "AREAFILL"       ; $E2 (avant AREA, qui en est le début)
 	.shift "AREA"           ; $E3
 	.shift "TEXT"           ; $E4
+	.shift "RAMP"           ; $E5
+	.shift "WIPE"           ; $E6
+	.shift "PAINT"          ; $E7
+	.shift "MOUSE"          ; $E8
 	.byte 0
 
 ; CRUNCH a parcouru RESLST sans rien trouver : X = début du mot,
@@ -618,6 +644,94 @@ XTX3:
 	RTS
 XTXERR:
 	JMP FCERR
+
+;------------------------------------------------------------
+; RAMP première,dernière,r1,v1,b1,r2,v2,b2 : dégradé de palette
+;------------------------------------------------------------
+XRAMP:
+	JSR GETBYT
+	STX RPDE
+	JSR COMBYT
+	STX RPA
+	LDA #0
+	STA $037C               ; compteur (GETBYT abîme Y)
+XRP1:
+	JSR COMBYT              ; r1, v1, b1, r2, v2, b2 se suivent
+	TXA
+	LDY $037C
+	STA RPC1,Y
+	INY
+	STY $037C
+	CPY #6
+	BNE XRP1
+	LDA #1
+	STA RPCMD
+	RTS
+
+;------------------------------------------------------------
+; WIPE page,effet,durée : montre peu à peu la page à la place de la page
+; affichée, en « durée » images (50 par seconde) ; le programme continue
+; pendant ce temps. Effets : 0 fondu par pixels, 1 volet vers la droite,
+; 2 volet vers le bas, 3 iris, 4 stores, 5 damier, 6 rideau, 7 coulure.
+;------------------------------------------------------------
+XWIPE:
+	JSR ARGPAGE
+	STX WPVERS
+	JSR COMBYT
+	CPX #8
+	BCS XWPERR
+	STX WPEFFET
+	JSR VCOORD              ; durée (0 à 8191)
+	CPY #$80
+	BCS XWPERR
+	STA WPDUREE
+	STY WPDUREE+1
+	LDA #1
+	STA WPCMD
+	RTS
+XWPERR:
+	JMP FCERR
+
+;------------------------------------------------------------
+; PAINT x,y,couleur : remplit la zone de même couleur autour de (x,y)
+;------------------------------------------------------------
+XPAINT:
+	JSR ARGCOORD
+	STA POLX
+	STY POLX+1
+	JSR VCOORD
+	STA POLYY
+	STY POLYY+1
+	JSR COMBYT
+	STX POLCOUL
+	LDA #5
+	STA POLCMD
+	RTS
+
+;------------------------------------------------------------
+; MOUSE(n) : 0 x de la souris (0-319), 1 y (0-199), 2 boutons
+; (1 gauche ou doigt, 2 droit, 4 milieu)
+;------------------------------------------------------------
+XMOUSE:
+	JSR CHRGET
+	JSR CHKOPN
+	JSR GETBYT
+	JSR CHKCLS
+	CPX #3
+	BCS XWPERR
+	CPX #0
+	BNE XMS1
+	LDA SOURX+1             ; x sur 16 bits
+	LDY SOURX
+	JMP GIVAYF
+XMS1:
+	CPX #1
+	BNE XMS2
+	LDY SOURY
+	JMP SNGFLT
+XMS2:
+	LDY SOURB
+	JMP SNGFLT
 
 ;------------------------------------------------------------
 ; PAGE vue[,dessin]

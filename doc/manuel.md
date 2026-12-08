@@ -15,7 +15,7 @@ La machine est pensée pour la création : images en 256 couleurs, animation san
 | Écran | 320 × 200 pixels carrés (format 16/10, comme un écran plat), 256 couleurs choisies parmi 16,7 millions, quatre pages |
 | Texte | 40 colonnes × 20 lignes, caractères de 8 × 10 pixels, accents français |
 | Son | 8 voix (triangle, dent de scie, impulsion, bruit) avec enveloppe, et un canal d'échantillons |
-| BASIC | Microsoft BASIC 6502 1.1 (1978), avec 17 instructions et une fonction ajoutées |
+| BASIC | Microsoft BASIC 6502 1.1 (1978), avec 26 instructions et deux fonctions ajoutées |
 
 ## Premiers pas
 
@@ -231,6 +231,53 @@ Ce programme remplit une étoile à cinq branches : avec AREAFILL, un point est 
 
 Les majuscules accentuées gardent, agrandies, la hauteur des autres majuscules : l'accent se pose au-dessus.
 
+### Dégradé de palette : RAMP
+
+`RAMP a,b,r1,v1,b1,r2,v2,b2` fait passer régulièrement les couleurs a à b de la teinte (r1,v1,b1) à la teinte (r2,v2,b2). Un ciel en une ligne :
+
+```
+10 CLS 0:RAMP 64,163,0,0,40,255,140,60
+20 FOR Y=0 TO 199:LINE 0,Y,319,Y,64+Y/2:NEXT
+```
+
+Avec `ROTATE`, les couleurs d'un dégradé se mettent à couler.
+
+### Pot de peinture : PAINT
+
+`PAINT x,y,c` remplit de la couleur c toute la zone qui entoure le point (x,y) et qui a la même couleur que lui, jusqu'aux bords d'une autre couleur : l'intérieur d'un cercle, d'une forme tracée à la main.
+
+```
+10 CLS 0:CIRCLE 160,100,60,7:LINE 100,100,220,100,7
+20 PAINT 160,80,2:PAINT 160,120,5
+```
+
+### Transitions : WIPE
+
+`WIPE page,effet,durée` montre peu à peu une autre page à la place de celle qu'on voit, en `durée` images (50 par seconde). Le programme continue pendant la transition : il peut préparer l'écran suivant ou jouer de la musique. Les effets : 0 fondu par pixels, 1 volet vers la droite, 2 volet vers le bas, 3 iris (un cercle qui grandit), 4 stores, 5 damier, 6 rideau qui s'ouvre du centre, 7 coulure (l'ancienne image coule vers le bas).
+
+```
+10 PAGE 0,1:CLS 2:TEXT 104,90,"BONJOUR",7,2
+20 PAGE 0,0:CLS 6
+30 WIPE 1,3,100
+40 IF PEEK(65261) THEN 40
+50 GOTO 50
+```
+
+![La coulure : l'ancien paysage coule et découvre un vitrail rempli par PAINT](doc/images/transitions.png)
+
+L'exemple `transitions` montre les huit effets. La ligne 40 attend la fin de la transition (le registre vaut 1 tant qu'elle dure). En mode direct, BASIC remontre sa page dès qu'il attend une ligne : `WIPE` sert dans les programmes.
+
+### La souris : MOUSE
+
+`MOUSE(0)` et `MOUSE(1)` donnent la position de la souris (ou du doigt) au-dessus de l'écran, en pixels de la machine (0-319, 0-199) ; `MOUSE(2)` les boutons : 1 le bouton gauche ou le doigt posé, 2 le droit, 4 celui du milieu. Un programme de dessin :
+
+```
+10 CLS 0
+20 IF MOUSE(2)=1 THEN CIRCLE MOUSE(0),MOUSE(1),3,7,1
+30 IF MOUSE(2)=2 THEN CLS 0
+40 GOTO 20
+```
+
 ## Images
 
 Déposez une photo (PNG, JPG…) sur la page : une fenêtre la convertit en 320 × 200 pixels et 256 couleurs, en gardant ses proportions à l'écran, et la range dans l'un des 32 emplacements (0 à 31) de la mémoire étendue. Elle s'affiche ensuite par :
@@ -348,6 +395,10 @@ Il suffit de déposer ce fichier sur un site : il ne dépend d'aucun autre fichi
 | `AREA x,y` | ajoute un sommet de polygone |
 | `AREAFILL c[,1]` | remplit le polygone (ou son contour) |
 | `TEXT x,y,t$,c[,taille[,fond]]` | écrit au pixel près, agrandi |
+| `RAMP a,b,r1,v1,b1,r2,v2,b2` | dégradé de palette |
+| `PAINT x,y,c` | remplit une zone (pot de peinture) |
+| `WIPE page,effet,durée` | transition vers une autre page (effets 0 à 7) |
+| `MOUSE(n)` | souris : 0 x, 1 y, 2 boutons |
 | `PALETTE n,r,v,b` | change une couleur |
 | `PAGE vue[,dessin]` | pages affichée et dessinée (0-3) |
 | `COPY source,destination` | copie une page |

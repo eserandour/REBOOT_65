@@ -707,14 +707,30 @@ document.getElementById('pubCreer').addEventListener('click', () => {
   fenPub.close();
 });
 
+// ---- souris et toucher : position en pixels de la machine, boutons
+function suivreSouris(e) {
+  const r = ecran.getBoundingClientRect();
+  m.souris.x = Math.max(0, Math.min(L - 1, Math.floor((e.clientX - r.left) / r.width * L)));
+  m.souris.y = Math.max(0, Math.min(H - 1, Math.floor((e.clientY - r.top) / r.height * H)));
+}
+ecran.addEventListener('pointermove', suivreSouris);
+ecran.addEventListener('pointerdown', e => {
+  suivreSouris(e);
+  m.souris.boutons |= e.button === 2 ? 2 : e.button === 1 ? 4 : 1;
+  if (e.pointerType !== 'mouse') ecran.setPointerCapture(e.pointerId);
+});
+window.addEventListener('pointerup', e => { m.souris.boutons &= ~(e.button === 2 ? 2 : e.button === 1 ? 4 : 1); });
+ecran.addEventListener('contextmenu', e => e.preventDefault());
+ecran.style.touchAction = 'none';
+
 // ---- affichage
 function dessiner() {
   const p = m.palette;
   for (let i = 0; i < 256; i++) pal32[i] = 0xFF000000 | (p[i*3+2] << 16) | (p[i*3+1] << 8) | p[i*3];
-  const v = m.vram, base = m.pageVue * ECART_PAGE;
-  for (let i = 0; i < PAGE; i++) pixels[i] = pal32[v[base + i]];
+  const v = m.imageAffichee();            // la page vue, ou le mélange d'une transition
+  for (let i = 0; i < PAGE; i++) pixels[i] = pal32[v[i]];
   const con = m.con;
-  if ((con.edition || con.curseurVisible) && (Math.floor(performance.now() / 400) & 1) === 0 && m.pageVue === m.pageDessin) {
+  if (!m.volet.actif && (con.edition || con.curseurVisible) && (Math.floor(performance.now() / 400) & 1) === 0 && m.pageVue === m.pageDessin) {
     const k = con.row * COLS + con.col, code = con.ch[k];
     const f = pal32[con.bg[k]], b = pal32[con.fg[k]];
     for (let y = 0; y < 10; y++) {

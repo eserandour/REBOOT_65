@@ -19,12 +19,13 @@ Le **manuel** (`manuel.html`) est un guide pas à pas, prêt à mettre en ligne 
 - **Les mots-clés en minuscules** : `print`, `for`… sont reconnus. Le texte entre guillemets, après `REM` et après `DATA` reste tel quel.
 - **SAVE "NOM", LOAD "NOM" et VERIFY "NOM"** : les programmes sont gardés dans le navigateur (localStorage).
 - **TI et TI$** (horloge à 60 Hz), **RND(0)** branché sur le circuit système, **SYS**, **PEEK**/**POKE**, **WAIT**, **GET**, **STOP** par la touche Échap.
-- **Le graphisme (étape 2)** : 17 instructions et une fonction ajoutées au BASIC, quatre pages d'écran, la palette de 256 couleurs parmi 16,7 millions, le circuit de remplissage et de copie, la synchronisation sur l'image.
+- **Le graphisme (étape 2)** : 21 instructions et deux fonctions ajoutées au BASIC (avec les ajouts ci-dessous), quatre pages d'écran, la palette de 256 couleurs parmi 16,7 millions, le circuit de remplissage et de copie, la synchronisation sur l'image.
 - **Le son (étape 3)** : 8 voix (triangle, dent de scie, impulsion, bruit) avec enveloppe et panoramique stéréo, un canal d'échantillons qui lit la mémoire étendue, 5 instructions ajoutées au BASIC. `PRINT CHR$(7)` fait sonner un bip.
 
 - **Images, fichiers et texte (étape 5)** : conversion d'une photo en 256 couleurs et affichage par `SHOW`, fichiers de données (`OPEN`, `PRINT#`, `INPUT#`, `GET#`, `CLOSE`), texte sans fond posé sur une image, manuel.
 - **Les outils (étape 4)** : moniteur (mémoire, désassembleur, assembleur ligne à ligne), assembleur 65C02 complet, fichiers par glisser-déposer (programmes `.prg` y compris du C64, sons WAV, fichiers binaires), et création d'une page d'œuvre autonome à publier.
 - **Sprites, polygones pleins, texte au pixel près** (repris du moteur graphique DOS d'ENTROPIE) : `BLIT` copie un rectangle avec couleur transparente et miroirs, `AREA` et `AREAFILL` remplissent des polygones, `TEXT` écrit au pixel près et agrandit les lettres ; trois circuits les font.
+- **Dégradés, transitions, souris, remplissage** : `RAMP` fait un dégradé de palette, `WIPE` passe d'une page à l'autre par huit effets (fondu par pixels, volets, iris, stores, damier, rideau, coulure) pendant que le programme continue, `MOUSE(n)` lit la souris ou le doigt, `PAINT` remplit une zone comme un pot de peinture.
 - **Sauver l'état, reprendre un état, enregistrer une vidéo** : la machine entière se fige dans un fichier `.r65` et repart exactement au même point ; l'écran et le son s'enregistrent en vidéo.
 
 ## Instructions graphiques
@@ -53,8 +54,12 @@ L'image est affichée en 16/10, avec des pixels carrés, comme sur un écran pla
 | `COLOR encre` ou `COLOR encre,fond` | couleurs du texte ; `COLOR encre,fond,1` écrit sans fond (seuls les traits des lettres sont posés, l'image reste visible), `COLOR encre,fond,0` revient au texte normal |
 | `SHOW n` | affiche l'image n (0-31) rangée en mémoire étendue, avec sa palette ; `SHOW n,page` sur une autre page ; `SHOW n,page,0` garde la palette actuelle |
 | `LOCATE colonne,rangée` | place le curseur de texte (0-39, 0-19) |
+| `RAMP a,b,r1,v1,b1,r2,v2,b2` | **dégradé de palette** : les couleurs a à b passent régulièrement de (r1,v1,b1) à (r2,v2,b2), extrémités comprises ; a peut être plus grand que b |
+| `WIPE page,effet,durée` | **transition** : montre peu à peu la page à la place de la page affichée, en `durée` images (50 par seconde, 0 à 8191), puis elle devient la page affichée. Le programme continue pendant ce temps (il peut dessiner ailleurs ou jouer de la musique) ; `PEEK(65261)` vaut 1 tant que la transition dure, `PAGE` l'interrompt. Effets : 0 fondu par pixels, 1 volet vers la droite, 2 volet vers le bas, 3 iris, 4 stores, 5 damier, 6 rideau qui s'ouvre du centre, 7 coulure (l'ancienne image coule vers le bas). En mode direct, la page du texte revient dès que BASIC attend une ligne : `WIPE` sert dans les programmes |
+| `PAINT x,y,c` | **pot de peinture** : remplit de la couleur c la zone de même couleur qui entoure (x,y) (voisins haut, bas, gauche et droite) sur la page de dessin |
 | `WAIT VBL` | attend le début de l'image suivante (50 images par seconde) |
 | `POINT(x,y)` | fonction : couleur du pixel, -1 hors de l'écran |
+| `MOUSE(n)` | fonction : la souris (ou le doigt sur un écran tactile) au-dessus de l'écran : `MOUSE(0)` x (0-319), `MOUSE(1)` y (0-199), `MOUSE(2)` boutons (1 gauche ou doigt posé, 2 droit, 4 milieu ; additionnés) |
 
 **Animer sans scintillement :** dessinez sur une page cachée, puis montrez-la au début d'une image :
 
@@ -67,7 +72,7 @@ L'image est affichée en 16/10, avec des pixels carrés, comme sur un écran pla
 
 Quand le BASIC attend une ligne (READY., INPUT), la page où s'écrit le texte est affichée : après un STOP, on voit donc toujours le message.
 
-Les nouveaux mots sont des mots-clés : une variable ne peut plus s'appeler `BOX`, `PAGE` ou `LINE`, ni contenir ces mots en tête (comme `FOR` ou `TO` sur le C64). Leurs jetons ($CC à $E4, avec le son, SHOW, ROTATE, FADE, BLIT, AREAFILL, AREA et TEXT) viennent après ceux du BASIC d'origine, qui ne changent pas.
+Les nouveaux mots sont des mots-clés : une variable ne peut plus s'appeler `BOX`, `PAGE` ou `LINE`, ni contenir ces mots en tête (comme `FOR` ou `TO` sur le C64). Leurs jetons ($CC à $E8, avec le son, SHOW, ROTATE, FADE, BLIT, AREAFILL, AREA, TEXT, RAMP, WIPE, PAINT et MOUSE) viennent après ceux du BASIC d'origine, qui ne changent pas.
 
 ## Images
 
@@ -94,7 +99,7 @@ Réglages au démarrage : impulsion carrée, attaque 1, déclin 4, maintien 10, 
 
 Un échantillon est fait d'octets non signés (128 = silence). On peut l'écrire avec `BANK` et `POKE` : la mémoire étendue commence à l'adresse 0 de la banque 0, visible en `$8000`. L'adresse donnée à `SAMPLE` est donc `banque × 8192 + (adresse POKE - 32768)`. L'exemple `sons` fabrique une période de sinus de 64 octets et la joue en boucle à 28 160 Hz, ce qui donne un la à 440 Hz.
 
-Les exemples sont dans `exemples/` et dans le menu de la page : `cycle` (la scène 4 du moteur DOS : les 256 couleurs en grille de carrés, 1 s fixe, 5 s de cycle vers la droite, 5 s vers la gauche, 3 s de fondu vers une palette rouge, à 35 images par seconde), `police` (la scène 5 du moteur DOS : six écrans de 6 s avec fondus, tables des caractères 32-127 et 160-255, inverse, majuscules accentuées en taille 2 entre des lignes de repère, tailles 3 et 4 par `TEXT`, texte sans fond sur un dégradé), `primitives` (d'après la scène 9 : spirale de lignes, qix, polygones pleins par `AREA`, tunnel de disques pleins, ronds dans l'eau, avec `ROTATE` et des fondus `FADE`, titres centrés par `TEXT`), `sprites` (un aquarium : un poisson dessiné une fois sur la page 3, six copies par `BLIT` avec transparence et miroir quand il change de sens, sur un décor recopié par `COPY`), `musique` (Au clair de la lune à deux voix), `sons` (bruit, sirène, échantillon).
+Les exemples sont dans `exemples/` et dans le menu de la page : `cycle` (la scène 4 du moteur DOS : les 256 couleurs en grille de carrés, 1 s fixe, 5 s de cycle vers la droite, 5 s vers la gauche, 3 s de fondu vers une palette rouge, à 35 images par seconde), `police` (la scène 5 du moteur DOS : six écrans de 6 s avec fondus, tables des caractères 32-127 et 160-255, inverse, majuscules accentuées en taille 2 entre des lignes de repère, tailles 3 et 4 par `TEXT`, texte sans fond sur un dégradé), `primitives` (d'après la scène 9 : spirale de lignes, qix, polygones pleins par `AREA`, tunnel de disques pleins, ronds dans l'eau, avec `ROTATE` et des fondus `FADE`, titres centrés par `TEXT`), `sprites` (un aquarium : un poisson dessiné une fois sur la page 3, six copies par `BLIT` avec transparence et miroir quand il change de sens, sur un décor recopié par `COPY`), `transitions` (les huit effets de `WIPE` entre deux pages qui se préparent en cachette : des paysages en dégradés `RAMP` et des vitraux remplis par `PAINT`), `dessin` (dessiner à la souris ou au doigt : `MOUSE`, `LINE`, `PAINT`), `musique` (Au clair de la lune à deux voix), `sons` (bruit, sirène, échantillon).
 
 ## Moniteur
 
@@ -208,8 +213,8 @@ Le bouton **« Coller un programme »** ouvre une fenêtre : on y colle ou on y 
 | `$A000-$BFFF` | fenêtre de 8 Ko sur la mémoire vidéo (256 Ko = 32 tranches) |
 | `$C000-$E23B` | BASIC (ROM) |
 | `$E300-$E800` | KERNAL (ROM) |
-| `$EA00-$F4DA` | graphisme (ROM) |
-| `$F600-$F7F1` | son (ROM) ; le reste jusqu'à `$FDFF` est libre pour la suite |
+| `$EA00-$F58C` | graphisme (ROM) |
+| `$F800-$F9F1` | son (ROM) ; le reste jusqu'à `$FDFF` est libre pour la suite |
 | `$FE00-$FEFF` | registres des circuits |
 | `$FFC0-$FFFF` | table de sauts du KERNAL et vecteurs |
 
@@ -263,12 +268,20 @@ Mémoire vidéo : quatre pages de 64 Ko, la page n commence à l'adresse n × 65
 | `$FECE` | couleur transparente |
 | `$FECF` | écrire 1 : copier (1 cycle par pixel) |
 | `$FED0/$FED1`, `$FED2/$FED3` | polygone : x et y du sommet (signés) |
-| `$FED4` | polygone : 1 ajouter le sommet, 2 remplir, 3 tracer le contour, 4 vider la liste |
+| `$FED4` | polygone : 1 ajouter le sommet, 2 remplir, 3 tracer le contour, 4 vider la liste, 5 pot de peinture (voir plus bas) |
 | `$FED5` | polygone : couleur ; `$FED6` (lecture) : nombre de sommets |
 | `$FEE0/$FEE1`, `$FEE2/$FEE3` | texte : x et y (signés ; x avance après chaque caractère) |
 | `$FEE4` / `$FEE5` | texte : encre / fond |
 | `$FEE6` / `$FEE7` | texte : mode (bit 0 sans fond) / taille (1 à 8) |
 | `$FEE8` | texte : écrire un caractère (ISO-8859-15 ; les codes de contrôle sont ignorés) |
+| `$FEE9` / `$FEEA` | transition : page à montrer (0-3) / effet (0-7) |
+| `$FEEB/$FEEC` | transition : durée en images |
+| `$FEED` | transition : écrire 1 la lance, 0 l'arrête ; en lecture, 1 pendant la transition. Écrire la page affichée en `$FE30` l'interrompt aussi |
+| `$FEF0` / `$FEF1` | dégradé : première et dernière couleur |
+| `$FEF2-$FEF4` / `$FEF5-$FEF7` | dégradé : rouge, vert, bleu de départ / d'arrivée |
+| `$FEFF` | dégradé : écrire 1 le fait (3 cycles par couleur) |
+| `$FEF8/$FEF9`, `$FEFA`, `$FEFB` (lecture) | souris : x, y, boutons |
+| `$FED4` = 5 | pot de peinture : remplit autour du sommet `$FED0-$FED3` avec la couleur `$FED5` (3 cycles par pixel) |
 
 Exemple : `POKE 65078,6:POKE 65079,255:POKE 65079,128:POKE 65079,0` change la couleur 6 (le fond) en orange.
 
@@ -342,7 +355,7 @@ Il faut Node.js (version 18 ou plus) :
 
 ```
 node outils/construire.js      assemble la ROM (rom/) et écrit index.html
-node outils/tests.js           lance les 138 vérifications automatiques
+node outils/tests.js           lance les 158 vérifications automatiques
 node outils/illustrations.js   refait les images du manuel (doc/images)
 ```
 

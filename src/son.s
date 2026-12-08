@@ -29,7 +29,7 @@ SVOLG    = IO+$B0       ; volume général
 SDUREE   = $0360        ; durées restantes (8 × 2 octets)
 SNUM     = $0370        ; voix en cours × 8
 
-	* = $F600
+	* = $F800
 
 ;------------------------------------------------------------
 ; Lecture des arguments

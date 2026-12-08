@@ -821,8 +821,11 @@ Les drapeaux indiqués sont ceux que l'instruction modifie.
 | `$FEA0-$FEAA` | canal d'échantillons |
 | `$FEB0` | volume général |
 | `$FEC0-$FECF` | copie de rectangle, pour les sprites (`BLIT`) : source, mode, largeur de ligne, largeur, hauteur, x, y, couleur transparente, commande |
-| `$FED0-$FED6` | polygones (`AREA`, `AREAFILL`) : x, y du sommet, commande (1 ajouter, 2 remplir, 3 contour, 4 vider), couleur |
+| `$FED0-$FED6` | polygones (`AREA`, `AREAFILL`) : x, y du sommet, commande (1 ajouter, 2 remplir, 3 contour, 4 vider, 5 pot de peinture `PAINT`), couleur |
 | `$FEE0-$FEE8` | texte au pixel près (`TEXT`) : x, y, encre, fond, mode, taille, caractère à écrire |
+| `$FEE9-$FEED` | transitions entre pages (`WIPE`) : page, effet, durée, commande (lecture : 1 pendant la transition) |
+| `$FEF0-$FEF7`, `$FEFF` | dégradé de palette (`RAMP`) : première et dernière couleur, teintes de départ et d'arrivée, commande |
+| `$FEF8-$FEFB` | souris (`MOUSE`), en lecture : x (2 octets), y, boutons |
 
 La description complète de chaque registre est dans le fichier `README.md` de la machine.
 

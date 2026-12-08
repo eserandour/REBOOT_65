@@ -66,6 +66,7 @@ essai('BOX plein et découpage', 'cls 0:box -5,-5,10,10,3,1:?point(0,0);point(10
 essai('BOX contour', 'cls 0:box 10,10,20,20,4:?point(10,15);point(15,15);point(20,20)\n', ' 4  0  4');
 essai('CIRCLE', 'cls 0:circle 100,100,10,6:?point(110,100);point(100,92);point(100,100)\n', ' 6  6  0');
 essai('CIRCLE rond en 4/3 (hauteur 5/6)', 'cls 0:circle 100,100,60,6:?point(100,50);point(100,49);point(40,100)\n', ' 6  0  6');
+essai('CIRCLE de rayon 0 : un point', 'cls 0:circle 1,79,0,4:?point(1,79);point(2,79)\n', ' 4  0');
 essai('bas de l\'écran : ligne 199', 'cls 0:pset 319,199,5:?point(319,199);point(319,200)\n', ' 5 -1');
 essai('CLS couleur', 'cls 2:?point(319,199)\n', ' 2');
 essai('PAGE et COPY', 'page 0,1:pset 5,5,77:page 0,0:?point(5,5);\ncopy 1,2:page 0,2:?point(5,5):page 0,0\n', /0\n[\s\S]* 77/, 0.6);
@@ -189,6 +190,30 @@ essai('LIST des mots du son', '10 sound 0,440,5:envelope 0,1,2,3,4\n20 wave 0,2,
   verif('BOX ne touche pas aux variables des fichiers', m.ram[0x354] === 0 && m.ram[0x355] === 3, m);
   m.taper('?"suite"\n', 0.3);
   verif('affichage normal après BOX', /suite\n/.test(m.ecran()), m);
+}
+
+{
+  // sauver l'état en plein programme, le reprendre dans une autre machine :
+  // les deux doivent continuer exactement de la même façon
+  const {Machine} = require('../src/machine.js');
+  const m = demarrer();
+  m.taper('10 open 2,8,2,"journal,w":print#2,"debut"\n20 cls 0:for i=0 to 400\n30 circle rnd(1)*320,rnd(1)*200,rnd(1)*40,i and 255\n40 palette 200,i and 255,0,0:next\n50 print#2,"fin":close 2:print "termine"\nrun\n', 0.05);
+  m.executer(1000000);
+  const etat = m.sauverEtat({titre: 'essai'});
+  const m2 = demarrer();
+  const e = m2.chargerEtat(etat);
+  verif('état : en-tête relu', e.info.titre === 'essai' && Machine.enteteEtat(etat).format === 'REBOOT 65 état' && m2.memeROM(e), m2);
+  verif('état : mémoires identiques', m2.ram.every((v, i) => v === m.ram[i]) && m2.vram.every((v, i) => v === m.vram[i]) && m2.cpu.pc === m.cpu.pc, m2);
+  m.executer(8000000 * 7); m2.executer(8000000 * 7);
+  verif('état : la suite est identique', m2.vram.every((v, i) => v === m.vram[i]) && m2.ecran() === m.ecran() && m2.palette[600] === m.palette[600], m2);
+  verif('état : programme terminé', /termine/.test(m2.ecran()), m2);
+  const j = m2.fichiers['seq:journal'];
+  verif('état : fichier ouvert repris', j && new TextDecoder().decode(j).replace(/\r\n?/g, '|') === 'debut|fin|', m2);
+  m2.taper('?"apres"\n', 0.3);
+  verif('état : saisie possible ensuite', /apres\n/.test(m2.ecran()), m2);
+  let refus = false;
+  try { m2.chargerEtat(new Uint8Array(100)); } catch (x) { refus = true; }
+  verif('état : fichier étranger refusé', refus);
 }
 
 console.log(ok + ' vérifications réussies, ' + ko + ' échec(s).');

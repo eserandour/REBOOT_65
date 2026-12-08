@@ -59,5 +59,11 @@ console.log('KERNAL : ' + h(debutKernal) + '-' + h(finKernal) + ' (' + (finKerna
 console.log('GRAPH. : ' + h(S.XSTDSP) + '-' + h(finGraph) + ' (' + (finGraph - S.XSTDSP + 1) + ' octets)');
 console.log('SON    : ' + h(S.ARGVOIX) + '-' + h(finSon) + ' (' + (finSon - S.ARGVOIX + 1) + ' octets)');
 require('./manuel.js');
+// le numéro de version du README suit le fichier VERSION
+{
+  const f = path.join(ici, 'README.md'), r = fs.readFileSync(f, 'utf8');
+  const n = r.replace(/^Version [0-9.]+[a-z]*\./m, 'Version ' + version + '.');
+  if (n !== r) fs.writeFileSync(f, n);
+}
 console.log('version: ' + version);
 console.log('page   : index.html (' + Math.round(page.length / 1024) + ' Ko)');

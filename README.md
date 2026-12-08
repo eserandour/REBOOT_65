@@ -1,13 +1,13 @@
 # REBOOT 65
 
-Version 2026.12.08t. Le numéro de version est dans le fichier `VERSION` : la date, puis une lettre qui avance à chaque nouvelle version du même jour (a, b, c…). Il s'affiche sous le titre de la page.
+Version 2026.12.08z. Le numéro de version est dans le fichier `VERSION` : la date, puis une lettre qui avance à chaque nouvelle version du même jour (a, b, c…). Il s'affiche sous le titre de la page ; `node outils/construire.js` le recopie aussi ici.
 
 Ordinateur virtuel 8 bits entièrement libre, dans le navigateur.
 Processeur 65C02 à 8 MHz, BASIC Microsoft 6502 1.1 (licence MIT), tout le reste écrit pour REBOOT 65.
 
 Le **manuel** (`manuel.html`) est un guide pas à pas, prêt à mettre en ligne avec la page. Ce fichier-ci est la référence technique.
 
-**Pour l'essayer :** ouvrez `index.html` dans un navigateur, cliquez sur l'écran et tapez, ou choisissez un programme dans le menu « Exemples ». La page est autonome : un seul fichier, sans connexion, sans ROM protégée.
+**Pour l'essayer :** ouvrez `index.html` dans un navigateur, cliquez sur l'écran et tapez, ou choisissez un programme dans le menu « Exemples ». La page est autonome : un seul fichier, sans connexion, sans ROM protégée. Sous le titre, elle donne deux liens : le manuel (`manuel.html`) et le manuel d'assembleur (`doc/assembleur/programmer-en-assembleur.pdf`) ; pour les mettre en ligne, publiez ces deux fichiers (et `doc/images/` pour le manuel) aux mêmes chemins que dans l'archive.
 
 ## Ce que fait la machine
 
@@ -211,9 +211,10 @@ Le bouton **« Coller un programme »** ouvre une fenêtre : on y colle ou on y 
 | `$0400-$7FFF` | programme et variables BASIC (31 743 octets) |
 | `$8000-$9FFF` | fenêtre de 8 Ko sur la mémoire étendue (2 Mo = 256 banques) |
 | `$A000-$BFFF` | fenêtre de 8 Ko sur la mémoire vidéo (256 Ko = 32 tranches) |
-| `$C000-$E23B` | BASIC (ROM) |
+| `$C000-$E237` | BASIC (ROM) |
 | `$E300-$E800` | KERNAL (ROM) |
 | `$EA00-$F58C` | graphisme (ROM) |
+| `$F58D-$F7FF` | libre |
 | `$F800-$F9F1` | son (ROM) ; le reste jusqu'à `$FDFF` est libre pour la suite |
 | `$FE00-$FEFF` | registres des circuits |
 | `$FFC0-$FFFF` | table de sauts du KERNAL et vecteurs |
@@ -313,7 +314,7 @@ Le KERNAL est écrit en assembleur 65C02 (`src/kernal.s`). Le travail lourd (des
 4. Le message de démarrage, aligné à gauche, et le nombre d'octets libres écrit sans espace devant (routine `LINPRG`).
 5. Une seconde table de mots-clés : la table d'origine est pleine (256 octets), donc `CRUNCH` et `LIST` continuent dans `XRESLST` (`src/graphisme.s`).
 6. Les instructions ajoutées (graphisme et son) sont aiguillées depuis `NEWSTT` (étiquette `SNERRX`) vers `XSTMT`.
-7. La fonction POINT est aiguillée depuis `ISFUN` vers `XFONC`.
+7. Les fonctions POINT et MOUSE sont aiguillées depuis `ISFUN` vers `XFONC`.
 8. `WAIT VBL` est reconnu au début de `FNWAIT`.
 9. `LIST` écrit tel quel le texte qui suit `REM` (routines `XLSTOK` et `XLINPRT`) : les lettres accentuées, codées à partir de $80, n'y sont plus prises pour des mots-clés, comme le faisait le BASIC d'origine.
 
@@ -355,7 +356,7 @@ Il faut Node.js (version 18 ou plus) :
 
 ```
 node outils/construire.js      assemble la ROM (rom/) et écrit index.html
-node outils/tests.js           lance les 158 vérifications automatiques
+node outils/tests.js           lance les 156 vérifications automatiques
 node outils/illustrations.js   refait les images du manuel (doc/images)
 ```
 
@@ -387,13 +388,14 @@ src/son.s                   instructions sonores
 src/moniteur.js             moniteur, désassembleur, chargement de l'assembleur
 src/images.js               conversion des images en 256 couleurs
 doc/manuel.md               texte du manuel
-doc/assembleur/             manuel d'assembleur : PDF, ODT, texte, exemples .s,
+doc/assembleur/             manuel d'assembleur : PDF (lié depuis la page), ODT, texte, exemples .s,
                             images, outils de vérification et de construction
 src/cpu65c02.js             processeur
 src/machine.js              mémoire, circuits, console, clavier, fichiers
 src/police.js               police 8×10 ISO-8859-15
 src/ui.js, src/index.html   page web (modèle de index.html)
-exemples/                   cycle, police, primitives, sprites, musique, sons (.bas)
+exemples/                   cycle, police, primitives, sprites, transitions, dessin,
+                            musique, sons (.bas)
 origine/m6502.asm           source d'origine de Microsoft (inchangé)
 origine/LICENSE-Microsoft.txt
 origine/basic_origine.s     traduction exacte, avant modifications

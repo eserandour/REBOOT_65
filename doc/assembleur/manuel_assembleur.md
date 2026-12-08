@@ -133,8 +133,8 @@ On découpe cette rue en **pages** de 256 octets : la page 0 va de `$0000` à `$
 | `$0400-$7FFF` | programme et variables BASIC (31 743 octets) |
 | `$8000-$9FFF` | fenêtre de 8 Ko sur la **mémoire étendue** (2 Mo en 256 banques) |
 | `$A000-$BFFF` | fenêtre de 8 Ko sur la **mémoire vidéo** (256 Ko en 32 tranches) |
-| `$C000-$E23B` | le BASIC (mémoire morte, ROM) |
-| `$E300-$F6F1` | le KERNAL, le graphisme et le son (ROM) |
+| `$C000-$E237` | le BASIC (mémoire morte, ROM) |
+| `$E300-$F9F1` | le KERNAL, le graphisme et le son (ROM) |
 | `$FE00-$FEFF` | les **registres des circuits** : écran, clavier, son, copie… |
 | `$FFA0-$FFFF` | tables de sauts du KERNAL et vecteurs du processeur |
 

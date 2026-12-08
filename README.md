@@ -1,6 +1,6 @@
 # REBOOT 65
 
-Version 2026.12.08e. Le numéro de version est dans le fichier `VERSION` : la date, puis une lettre qui avance à chaque nouvelle version du même jour (a, b, c…). Il s'affiche sous le titre de la page.
+Version 2026.12.08f. Le numéro de version est dans le fichier `VERSION` : la date, puis une lettre qui avance à chaque nouvelle version du même jour (a, b, c…). Il s'affiche sous le titre de la page.
 
 Ordinateur virtuel 8 bits entièrement libre, dans le navigateur.
 Processeur 65C02 à 8 MHz, BASIC Microsoft 6502 1.1 (licence MIT), tout le reste écrit pour REBOOT 65.
@@ -13,13 +13,13 @@ Le **manuel** (`manuel.html`) est un guide pas à pas, prêt à mettre en ligne 
 
 - **Le processeur 65C02** complet (jeu WDC, y compris `BBR`/`BBS`, `RMB`/`SMB`, `WAI`, `STP`), cadencé à 8 MHz.
 - **Le BASIC Microsoft 6502 1.1** dans sa variante Commodore : celle du PET, qui a donné le BASIC V2 du C64. Il est converti depuis le source publié par Microsoft, vérifié octet par octet, puis légèrement modifié (voir plus bas). Il affiche 31 743 octets libres.
-- **L'écran texte** : 40 × 24 caractères de 8 × 10 pixels, dessinés dans l'image de 320 × 240 en 256 couleurs, comme en mode 13h. La police est complète en ISO-8859-15, avec les majuscules accentuées : l'accent est au-dessus et la lettre garde sa hauteur normale.
+- **L'écran texte** : 40 × 20 caractères de 8 × 10 pixels, dessinés dans l'image de 320 × 200 en 256 couleurs, comme en mode 13h. La police est complète en ISO-8859-15, avec les majuscules accentuées : l'accent est au-dessus et la lettre garde sa hauteur normale.
 - **L'éditeur plein écran**, comme sur le C64 : on remonte sur une ligne listée, on la corrige et on tape RETURN. Une ligne logique fait jusqu'à 80 caractères (deux rangées).
 - **Le clavier AZERTY**, avec les touches mortes (ê, ë…) et le collage d'un programme entier.
 - **Les mots-clés en minuscules** : `print`, `for`… sont reconnus. Le texte entre guillemets, après `REM` et après `DATA` reste tel quel.
 - **SAVE "NOM", LOAD "NOM" et VERIFY "NOM"** : les programmes sont gardés dans le navigateur (localStorage).
 - **TI et TI$** (horloge à 60 Hz), **RND(0)** branché sur le circuit système, **SYS**, **PEEK**/**POKE**, **WAIT**, **GET**, **STOP** par la touche Échap.
-- **Le graphisme (étape 2)** : 11 instructions et une fonction ajoutées au BASIC, trois pages d'écran, la palette de 256 couleurs parmi 16,7 millions, le circuit de remplissage et de copie, la synchronisation sur l'image.
+- **Le graphisme (étape 2)** : 11 instructions et une fonction ajoutées au BASIC, quatre pages d'écran, la palette de 256 couleurs parmi 16,7 millions, le circuit de remplissage et de copie, la synchronisation sur l'image.
 - **Le son (étape 3)** : 8 voix (triangle, dent de scie, impulsion, bruit) avec enveloppe et panoramique stéréo, un canal d'échantillons qui lit la mémoire étendue, 5 instructions ajoutées au BASIC. `PRINT CHR$(7)` fait sonner un bip.
 
 - **Images, fichiers et texte (étape 5)** : conversion d'une photo en 256 couleurs et affichage par `SHOW`, fichiers de données (`OPEN`, `PRINT#`, `INPUT#`, `GET#`, `CLOSE`), texte sans fond posé sur une image, manuel.
@@ -27,7 +27,9 @@ Le **manuel** (`manuel.html`) est un guide pas à pas, prêt à mettre en ligne 
 
 ## Instructions graphiques
 
-L'écran est une image de 320 × 240 pixels, un octet par pixel (numéro de couleur 0-255), comme en mode 13h. Le point (0,0) est en haut à gauche. Les coordonnées vont de -8192 à 8191 : ce qui sort de l'écran n'est simplement pas dessiné. Le texte s'écrit dans la même image.
+L'écran est une image de 320 × 200 pixels, un octet par pixel (numéro de couleur 0-255), comme en mode 13h. Le point (0,0) est en haut à gauche, le point (319,199) en bas à droite. Les coordonnées vont de -8192 à 8191 : ce qui sort de l'écran n'est simplement pas dessiné. Le texte s'écrit dans la même image.
+
+L'image est affichée en 4/3, comme sur un moniteur de l'époque : un pixel est 1,2 fois plus haut que large. La page l'agrandit 5 fois en largeur et 6 fois en hauteur (1600 × 1200) avant de la mettre à la taille de la fenêtre, pour que toutes les lignes de pixels aient la même épaisseur. `CIRCLE` ramène les écarts verticaux à 5/6 : le cercle est rond à l'écran, et son rayon se compte en pixels de largeur. `PSET`, `LINE` et `BOX` travaillent en pixels bruts (un carré de 60 de large fait 50 de haut).
 
 | Instruction | Effet |
 |---|---|
@@ -35,14 +37,14 @@ L'écran est une image de 320 × 240 pixels, un octet par pixel (numéro de coul
 | `PSET x,y,c` | allume le pixel (x,y) en couleur c |
 | `LINE x1,y1,x2,y2,c` | trace un segment |
 | `BOX x1,y1,x2,y2,c` | trace un rectangle ; `BOX x1,y1,x2,y2,c,1` le remplit (par le circuit de remplissage, très rapide) |
-| `CIRCLE x,y,r,c` | trace un cercle de centre (x,y) et de rayon r |
+| `CIRCLE x,y,r,c` | trace un cercle de centre (x,y) et de rayon r (en pixels de largeur), rond à l'écran |
 | `PALETTE n,r,v,b` | donne à la couleur n les composantes rouge, vert, bleu (0-255 chacune) ; l'effet est immédiat sur tout l'écran |
-| `PAGE vue` ou `PAGE vue,dessin` | choisit la page affichée et la page où l'on dessine (0, 1 ou 2) |
-| `COPY source,destination` | copie une page entière sur une autre (environ 10 millisecondes) |
+| `PAGE vue` ou `PAGE vue,dessin` | choisit la page affichée et la page où l'on dessine (0 à 3) |
+| `COPY source,destination` | copie une page entière sur une autre (8 millisecondes : 64 000 octets au rythme du circuit) |
 | `BANK n` | choisit la banque de mémoire étendue (0-255) visible en `$8000-$9FFF` |
 | `COLOR encre` ou `COLOR encre,fond` | couleurs du texte ; `COLOR encre,fond,1` écrit sans fond (seuls les traits des lettres sont posés, l'image reste visible), `COLOR encre,fond,0` revient au texte normal |
-| `SHOW n` | affiche l'image n (0-24) rangée en mémoire étendue, avec sa palette ; `SHOW n,page` sur une autre page ; `SHOW n,page,0` garde la palette actuelle |
-| `LOCATE colonne,rangée` | place le curseur de texte (0-39, 0-23) |
+| `SHOW n` | affiche l'image n (0-31) rangée en mémoire étendue, avec sa palette ; `SHOW n,page` sur une autre page ; `SHOW n,page,0` garde la palette actuelle |
+| `LOCATE colonne,rangée` | place le curseur de texte (0-39, 0-19) |
 | `WAIT VBL` | attend le début de l'image suivante (50 images par seconde) |
 | `POINT(x,y)` | fonction : couleur du pixel, -1 hors de l'écran |
 
@@ -50,8 +52,8 @@ L'écran est une image de 320 × 240 pixels, un octet par pixel (numéro de coul
 
 ```
 10 cls 0:d=1
-20 page 1-d,d:box 0,0,319,239,0,1:rem effacer la page cachee
-30 circle 160,120,rnd(1)*100,rnd(1)*255
+20 page 1-d,d:box 0,0,319,199,0,1:rem effacer la page cachee
+30 circle 160,100,rnd(1)*100,rnd(1)*255
 40 wait vbl:page d:d=1-d:goto 20
 ```
 
@@ -61,9 +63,9 @@ Les nouveaux mots sont des mots-clés : une variable ne peut plus s'appeler `BOX
 
 ## Images
 
-Une image déposée sur la page (PNG, JPG, GIF, WebP…) ouvre une fenêtre de conversion : 320 × 240 pixels (recadrée pour remplir l'écran, ou entière avec des bandes noires), 256 couleurs, avec ou sans tramage de Floyd-Steinberg. Les 16 premières couleurs restent celles de la machine (texte, dessin) ; 240 couleurs sont choisies pour l'image par coupe médiane.
+Une image déposée sur la page (PNG, JPG, GIF, WebP…) ouvre une fenêtre de conversion : 320 × 200 pixels, en gardant les proportions de la photo sur l'écran 4/3 (recadrée pour remplir l'écran, ou entière avec des bandes noires), 256 couleurs, avec ou sans tramage de Floyd-Steinberg. Les 16 premières couleurs restent celles de la machine (texte, dessin) ; 240 couleurs sont choisies pour l'image par coupe médiane.
 
-L'image est rangée dans un des 25 emplacements de la mémoire étendue : emplacement n à l'adresse n × 81 920, avec 768 octets de palette (rouge, vert, bleu pour les couleurs 0 à 255) suivis des 76 800 pixels. `SHOW n` copie la palette puis les pixels par le circuit de copie (commandes 7 et 3). Pour publier une œuvre avec ses images, incluez la mémoire étendue qui les contient (la fenêtre de publication propose d'office toute la partie utilisée).
+L'image est rangée dans un des 32 emplacements de la mémoire étendue : emplacement n à l'adresse n × 65 536 (banques 8n à 8n + 7), avec 768 octets de palette (rouge, vert, bleu pour les couleurs 0 à 255) suivis des 64 000 pixels. `SHOW n` copie la palette puis les pixels par le circuit de copie (commandes 7 et 3). Pour publier une œuvre avec ses images, incluez la mémoire étendue qui les contient (la fenêtre de publication propose d'office toute la partie utilisée).
 
 ## Instructions sonores
 
@@ -184,12 +186,12 @@ Le bouton **« Coller un programme »** ouvre une fenêtre : on y colle ou on y 
 | `$A000-$BFFF` | fenêtre de 8 Ko sur la mémoire vidéo (256 Ko = 32 tranches) |
 | `$C000-$E23B` | BASIC (ROM) |
 | `$E300-$E800` | KERNAL (ROM) |
-| `$EA00-$F21B` | graphisme (ROM) |
+| `$EA00-$F2B5` | graphisme (ROM) |
 | `$F300-$F4F1` | son (ROM) ; le reste jusqu'à `$FDFF` est libre pour la suite |
 | `$FE00-$FEFF` | registres des circuits |
 | `$FFC0-$FFFF` | table de sauts du KERNAL et vecteurs |
 
-Mémoire vidéo : page 0 = octets 0-76 799, page 1 = 76 800-153 599, page 2 = 153 600-230 399. Un pixel = un octet = un numéro de couleur, adresse = page × 76 800 + y × 320 + x.
+Mémoire vidéo : quatre pages de 64 Ko, la page n commence à l'adresse n × 65 536 ($n0000) ; ses 64 000 premiers octets sont l'image, les 1 536 suivants sont libres. Un pixel = un octet = un numéro de couleur, adresse = page × 65 536 + y × 320 + x : dans une page, l'adresse tient sur 16 bits, comme en mode 13h. Dans la fenêtre `$A000`, la page n occupe les tranches 8n à 8n + 7.
 
 ## Registres ($FE00-$FEFF)
 
@@ -203,7 +205,7 @@ Mémoire vidéo : page 0 = octets 0-76 799, page 1 = 76 800-153 599, page 2 = 15
 | `$FE07-$FE0A` | octets au hasard |
 | `$FE0F` | identifiant de la machine : `$65` |
 | `$FE10` | console : écrire un caractère |
-| `$FE11` / `$FE12` | colonne (0-39) / rangée (0-23) du curseur |
+| `$FE11` / `$FE12` | colonne (0-39) / rangée (0-19) du curseur |
 | `$FE13` / `$FE14` | couleur de l'encre / du fond (0-255) |
 | `$FE15` | bit 0 curseur visible, bit 1 inverse, bit 2 texte sans fond |
 | `$FE16` | écrire 1 : saisir une ligne ; lire : bit 7 ligne prête, bit 6 saisie en cours |
@@ -213,7 +215,7 @@ Mémoire vidéo : page 0 = octets 0-76 799, page 1 = 76 800-153 599, page 2 = 15
 | `$FE21` | clavier : nombre de touches en attente |
 | `$FE22` | clavier : 1 si STOP a été pressée (la lecture remet à 0) |
 | `$FE23` | clavier : écrire pour vider le tampon |
-| `$FE30` / `$FE31` | page affichée / page où dessine la console (0-2) |
+| `$FE30` / `$FE31` | page affichée / page où dessine la console (0-3) |
 | `$FE32-$FE34` | adresse en mémoire vidéo (3 octets, 0-262 143) |
 | `$FE35` | donnée en mémoire vidéo ; l'adresse avance de 1 à chaque accès |
 | `$FE36` | numéro de couleur de la palette (remet la composante à rouge) |
@@ -280,7 +282,7 @@ Il faut Node.js (version 18 ou plus) :
 
 ```
 node outils/construire.js      assemble la ROM (rom/) et écrit index.html
-node outils/tests.js           lance les 82 vérifications automatiques
+node outils/tests.js           lance les 89 vérifications automatiques
 node outils/illustrations.js   refait les images du manuel (doc/images)
 ```
 
@@ -303,7 +305,7 @@ node outils/asm65.js -o sortie.bin --plage C000-FFFF --sym sortie.sym fichier1.s
 index.html                  la machine, prête à ouvrir
 manuel.html, doc/images/    le manuel (produit depuis doc/manuel.md)
 VERSION                     numéro de version
-LISEZMOI.md                 ce fichier
+README.md                   ce fichier
 LICENCE.txt                 licence MIT de REBOOT 65
 src/basic.s                 BASIC de REBOOT 65 (source modifiable)
 src/kernal.s                KERNAL

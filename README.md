@@ -1,6 +1,6 @@
 # REBOOT 65
 
-Version 2026.12.08p. Le numéro de version est dans le fichier `VERSION` : la date, puis une lettre qui avance à chaque nouvelle version du même jour (a, b, c…). Il s'affiche sous le titre de la page.
+Version 2026.12.08q. Le numéro de version est dans le fichier `VERSION` : la date, puis une lettre qui avance à chaque nouvelle version du même jour (a, b, c…). Il s'affiche sous le titre de la page.
 
 Ordinateur virtuel 8 bits entièrement libre, dans le navigateur.
 Processeur 65C02 à 8 MHz, BASIC Microsoft 6502 1.1 (licence MIT), tout le reste écrit pour REBOOT 65.
@@ -89,7 +89,7 @@ Réglages au démarrage : impulsion carrée, attaque 1, déclin 4, maintien 10, 
 
 Un échantillon est fait d'octets non signés (128 = silence). On peut l'écrire avec `BANK` et `POKE` : la mémoire étendue commence à l'adresse 0 de la banque 0, visible en `$8000`. L'adresse donnée à `SAMPLE` est donc `banque × 8192 + (adresse POKE - 32768)`. L'exemple `sons` fabrique une période de sinus de 64 octets et la joue en boucle à 28 160 Hz, ce qui donne un la à 440 Hz.
 
-Les exemples sont dans `exemples/` et dans le menu de la page : `cycle` (la scène 4 du moteur DOS : les 256 couleurs en grille de carrés, 1 s fixe, 5 s de cycle vers la droite, 5 s vers la gauche, 3 s de fondu vers une palette rouge, à 35 images par seconde), `police` (la scène 5 du moteur DOS : six écrans de 6 s avec fondus, tables des caractères 32-127 et 160-255, inverse, majuscules accentuées entre des lignes de repère et agrandies, texte sans fond sur un dégradé, phrase en majuscules et minuscules), `primitives` (d'après la scène 9 : spirale de lignes, qix, polygones qui tournent, tunnel de disques pleins, ronds dans l'eau, avec `ROTATE` et des fondus `FADE`), `musique` (Au clair de la lune à deux voix), `sons` (bruit, sirène, échantillon).
+Les exemples sont dans `exemples/` et dans le menu de la page : `cycle` (la scène 4 du moteur DOS : les 256 couleurs en grille de carrés, 1 s fixe, 5 s de cycle vers la droite, 5 s vers la gauche, 3 s de fondu vers une palette rouge, à 35 images par seconde), `police` (la scène 5 du moteur DOS : six écrans de 6 s avec fondus, tables des caractères 32-127 et 160-255, inverse, majuscules accentuées entre des lignes de repère et agrandies, texte sans fond sur un dégradé, phrase en majuscules et minuscules), `primitives` (d'après la scène 9 : spirale de lignes, qix, polygones tournants, tunnel de disques pleins, ronds dans l'eau, avec `ROTATE` et des fondus `FADE`), `musique` (Au clair de la lune à deux voix), `sons` (bruit, sirène, échantillon).
 
 ## Moniteur
 

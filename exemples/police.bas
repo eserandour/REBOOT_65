@@ -9,24 +9,24 @@
 90 page v,v:next
 100 if ti-t0<2100 then 100
 110 for t=255 to 0 step -5:wait vbl:fade 0,t:next:goto 50
-900 color 255,0,0:locate 20-len(t$)/2,0:print t$;:line 4,13,315,13,100
+900 color 255,0,0:locate (40-len(t$))/2,0:print t$;:line 4,13,315,13,100
 910 return
 1000 page 1-v,v:cls 0:on s+1 gosub 1100,1200,1300,1400,1500,1600:return
 1100 t$="Police 8 × 10 : codes 32 à 127":gosub 900:b=32
 1110 for c=0 to 95:locate 4+(c and 15)*2,4+int(c/16)*2:print chr$(b+c);
 1120 next:print:return
-1200 t$="Police 8 × 10 : codes 160 à 255":gosub 900:b=160:goto 1110
+1200 t$="Police 8 × 10 : codes de 160 à 255":gosub 900:b=160:goto 1110
 1300 t$="En inverse : codes 160 à 255":gosub 900
 1310 for c=0 to 95:locate 4+(c and 15)*2,4+int(c/16)*2
 1320 print chr$(18);chr$(160+c);chr$(146);:next:print:return
-1400 t$="Majuscules accentuées":gosub 900
+1400 t$="Les accents des majuscules":gosub 900
 1410 for r=3 to 8 step 5:h=r*10+2:line 0,h,319,h,60:h=h+6:line 0,h,319,h,60
 1420 next:color 255,0,1:locate 2,3:print "E É È Ê Ë   A À Â Ä   C Ç";
 1430 locate 2,8:print "I Î Ï  O Ô Ö  U Ù Û Ü  Y Ÿ  Œ";
 1435 rem les lignes passent par le haut et le bas des majuscules
 1440 line 96,129,224,129,60:line 96,153,224,153,60
 1450 for k=0 to 1:c$=mid$("EÉ",k+1,1):u=104+k*64:w=120:gosub 1700:next:return
-1500 t$="Texte sans fond":gosub 900
+1500 t$="Du texte sans fond":gosub 900
 1510 for y=16 to 199:line 0,y,319,y,y+50:next:color 255,0,1
 1520 locate 3,5:print "Dès Noël où un zéphyr haï me vêt";
 1530 locate 3,7:print "de glaçons würmiens, je dîne";

@@ -55,6 +55,13 @@ Le programme tourne sans fin : la touche **Échap** l'arrête (c'est la touche S
 
 Comme sur le C64, **l'écran est l'éditeur** : pour corriger une ligne du programme, faites `LIST`, remontez avec les flèches sur la ligne, corrigez-la, puis Entrée. Une ligne peut occuper deux lignes d'écran (80 caractères au plus).
 
+### Les boutons sous l'écran
+
+Ils sont rangés en deux rangées :
+
+- **en haut, le programme et les outils** : Exemples, Coller un programme, Enregistrer en .bas, puis à droite Moniteur, Assembleur et Fichiers ;
+- **en bas, garder et montrer** : Sauver l'état, Reprendre un état, Enregistrer une vidéo, Publier, puis à droite Son et Réinitialiser, qui agissent sur toute la machine.
+
 ### Coller un programme
 
 Le bouton **Coller un programme** ouvre une fenêtre où l'on colle (ou tape) un programme entier, ou bien où l'on ouvre un fichier `.bas`. Ses lignes sont tapées une à une, comme au clavier. On peut aussi faire Ctrl+V directement sur l'écran. Le menu **Exemples** tape et lance des programmes tout faits.
@@ -63,7 +70,7 @@ Le bouton **Coller un programme** ouvre une fenêtre où l'on colle (ou tape) un
 
 `SAVE "NOM"` enregistre le programme dans le navigateur, `LOAD "NOM"` le recharge, `VERIFY "NOM"` vérifie qu'il est identique. Le bouton **Fichiers** les liste ; chacun peut être téléchargé en `.prg` (le format du C64) et un `.prg` déposé sur la page se charge directement, y compris un programme BASIC du C64.
 
-Pour garder un programme sur votre ordinateur, le plus simple est le bouton **Télécharger .bas** : il enregistre le programme en mémoire dans un fichier texte (par exemple `jeu.bas`), lisible et modifiable dans n'importe quel éditeur. Pour le reprendre, déposez ce fichier sur la page, ou ouvrez-le dans **Coller un programme**. Le panneau **Fichiers** propose aussi **Télécharger .bas** pour chaque programme rangé par `SAVE`.
+Pour garder un programme sur votre ordinateur, le plus simple est le bouton **Enregistrer en .bas** : il enregistre le programme en mémoire dans un fichier texte (par exemple `jeu.bas`), lisible et modifiable dans n'importe quel éditeur. Pour le reprendre, déposez ce fichier sur la page, ou ouvrez-le dans **Coller un programme**. Le panneau **Fichiers** propose aussi **Télécharger .bas** pour chaque programme rangé par `SAVE`.
 
 ### Sauver l'état, enregistrer une vidéo
 

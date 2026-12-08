@@ -51,25 +51,26 @@
 <body>
 <main>
   <h1>REBOOT 65</h1>
-  <p class="sous-titre">Ordinateur virtuel 8 bits entièrement libre, dans le navigateur. <span class="version">Version 2026.12.08h</span> · <a href="manuel.html">Manuel</a></p>
+  <p class="sous-titre">Ordinateur virtuel 8 bits entièrement libre, dans le navigateur. <span class="version">Version 2026.12.08i</span> · <a href="manuel.html">Manuel</a></p>
   <div id="cadre"><canvas id="ecran" width="1600" height="1200"></canvas><textarea id="saisie" autocomplete="off" autocapitalize="off" spellcheck="false"></textarea></div>
   <div class="barre">
-    <button id="reinit">Réinitialiser</button>
-    <button id="coller">Coller un programme</button>
     <select id="exemples"><option value="">Exemples…</option></select>
-    <button id="son">Son : activé</button>
+    <button id="coller">Coller un programme</button>
+    <button id="telechargerBas" title="Enregistre sur votre ordinateur le programme en mémoire, en texte (fichier .bas)">Enregistrer en .bas</button>
     <span style="flex:1"></span>
     <button class="onglet" data-panneau="pMoniteur">Moniteur</button>
     <button class="onglet" data-panneau="pAssembleur">Assembleur</button>
     <button class="onglet" data-panneau="pFichiers">Fichiers</button>
-    <button id="publier">Publier…</button>
   </div>
   <div class="barre">
-    <button id="telechargerBas" title="Enregistre sur votre ordinateur le programme en mémoire, en texte (fichier .bas)">Télécharger .bas</button>
     <button id="sauverEtat" title="Enregistre tout l'état de la machine (mémoires, programme en cours, écran, son) dans un fichier .r65">Sauver l'état</button>
     <button id="reprendreEtat" title="Reprend un état enregistré (fichier .r65), exactement où il en était">Reprendre un état</button>
     <button id="video" title="Enregistre l'écran et le son dans une vidéo">Enregistrer une vidéo</button>
+    <button id="publier">Publier…</button>
     <span id="infoEtat" class="info"></span>
+    <span style="flex:1"></span>
+    <button id="son">Son : activé</button>
+    <button id="reinit" title="Redémarre la machine : le programme en mémoire est effacé">Réinitialiser</button>
   </div>
   <section id="pMoniteur" class="panneau" hidden>
     <pre id="monSortie" class="sortie">Moniteur de REBOOT 65 — tapez h pour l'aide.</pre>

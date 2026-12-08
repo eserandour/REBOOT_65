@@ -86,7 +86,7 @@ const page = `<!DOCTYPE html>
 </head>
 <body>
 <main>
-${corps.replace('</h1>', '</h1>\n<p class="tete">Ordinateur virtuel 8 bits entièrement libre, dans le navigateur. Version ${version} · <a href="index.html">Lancer la machine</a></p>\n<p class="sommaire">' + sommaire.join(' ') + '</p>')}
+${corps.replace('</h1>', '</h1>\n<p class="tete">Ordinateur virtuel 8 bits entièrement libre, dans le navigateur. Version ${version} · <a href="index.html">Lancer la machine</a> · <a href="doc/assembleur/programmer-en-assembleur.pdf" target="_blank" rel="noopener">Programmer en assembleur</a> (PDF)</p>\n<p class="sommaire">' + sommaire.join(' ') + '</p>')}
 </main>
 </body>
 </html>

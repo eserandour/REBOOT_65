@@ -328,7 +328,7 @@ Le KERNAL est écrit en assembleur 65C02 (`src/kernal.s`). Le travail lourd (des
 
 ## Manuel d'assembleur
 
-`doc/assembleur/` contient un manuel pédagogique de la programmation en assembleur 65C02 sur le REBOOT 65 (48 pages) : `programmer-en-assembleur.pdf` et `programmer-en-assembleur.odt`. Il part de zéro (binaire, hexadécimal, mémoire), fait écrire un premier programme dans le moniteur puis dans l'assembleur de la page, enseigne le jeu d'instructions, puis utilise la machine : texte, clavier, routines graphiques, mémoire vidéo, circuit de copie, palette, son, mémoire étendue, mélange BASIC et assembleur, et un projet complet (un champ d'étoiles). Annexes : instructions du 65C02, registres, KERNAL, couleurs, codes des caractères, solutions des exercices.
+`doc/assembleur/` contient un manuel pédagogique de la programmation en assembleur 65C02 sur le REBOOT 65 (48 pages) : `programmer-en-assembleur.pdf` et `programmer-en-assembleur.odt`. Il part de zéro (binaire, hexadécimal, mémoire), fait écrire un premier programme dans le moniteur puis dans l'assembleur de la page, enseigne le jeu d'instructions, puis utilise la machine : texte, clavier, routines graphiques, mémoire vidéo, circuit de copie, palette, son, mémoire étendue, mélange BASIC et assembleur, et un projet complet (un champ d'étoiles). Annexes : instructions du 65C02, registres, KERNAL, couleurs, codes des caractères, solutions des exercices. La page de la machine et `manuel.html` y renvoient par un lien vers `doc/assembleur/programmer-en-assembleur.pdf` : en ligne, il faut donc publier ce fichier au même chemin, à côté de `index.html`.
 
 | Fichier | Rôle |
 |---|---|

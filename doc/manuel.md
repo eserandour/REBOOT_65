@@ -349,7 +349,7 @@ Un programme peut écrire et relire ses propres fichiers (textes, scores, donné
 
 ## Assembleur
 
-Pour aller plus vite que le BASIC, on programme le 65C02 directement.
+Pour aller plus vite que le BASIC, on programme le 65C02 directement. Le manuel [Programmer en assembleur](doc/assembleur/programmer-en-assembleur.pdf) (PDF, 48 pages) l'enseigne pas à pas, en partant de zéro ; cette section n'en donne que l'essentiel.
 
 Le bouton **Assembleur** ouvre un éditeur de source, avec un exemple. « Assembler et charger » place le code en mémoire et indique comment le lancer. La syntaxe est classique : étiquettes, `LDA #$41`, `.byte`, `.word`, `.text "…"`.
 

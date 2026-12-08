@@ -27,7 +27,7 @@
 <body>
 <main>
 <h1 id="reboot-65-manuel">REBOOT 65 — manuel</h1>
-<p class="tete">Ordinateur virtuel 8 bits entièrement libre, dans le navigateur. Version ${version} · <a href="index.html">Lancer la machine</a></p>
+<p class="tete">Ordinateur virtuel 8 bits entièrement libre, dans le navigateur. Version ${version} · <a href="index.html">Lancer la machine</a> · <a href="doc/assembleur/programmer-en-assembleur.pdf" target="_blank" rel="noopener">Programmer en assembleur</a> (PDF)</p>
 <p class="sommaire"><a href="#la-machine-en-bref">La machine en bref</a> <a href="#premiers-pas">Premiers pas</a> <a href="#le-basic">Le BASIC</a> <a href="#dessiner">Dessiner</a> <a href="#images">Images</a> <a href="#son">Son</a> <a href="#fichiers-de-donnees">Fichiers de données</a> <a href="#assembleur">Assembleur</a> <a href="#publier-une-uvre">Publier une œuvre</a> <a href="#memento-des-instructions-ajoutees">Mémento des instructions ajoutées</a> <a href="#licences">Licences</a></p>
 <p>REBOOT 65 est un ordinateur 8 bits qui n'a jamais existé, et qui fonctionne dans un navigateur. Il est entièrement libre : le processeur, la mémoire, l'écran, le son et le système ont été écrits pour lui, et son BASIC est celui que Microsoft a écrit en 1978 pour le 6502, publié sous licence libre MIT en 2025. C'est ce BASIC qui animait le Commodore PET, puis, à peu de choses près, le Commodore 64.</p>
 <p>La machine est pensée pour la création : images en 256 couleurs, animation sans scintillement, son à huit voix, et publication d'une œuvre sous la forme d'une simple page web.</p>
@@ -186,7 +186,7 @@ RUN</code></pre>
 80 CLOSE 1</code></pre>
 <p><code>OPEN numéro,8,2,"NOM,W"</code> ouvre en écriture, <code>"NOM,A"</code> ajoute à la fin, <code>"NOM"</code> seul ouvre en lecture. <code>PRINT#</code>, <code>INPUT#</code>, <code>GET#</code> et <code>CMD</code> utilisent ensuite ce numéro, et <code>CLOSE numéro</code> termine. La variable <code>ST</code> vaut 64 quand la fin du fichier est atteinte. Le périphérique 3 est l'écran, comme sur le C64.</p>
 <h2 id="assembleur">Assembleur</h2>
-<p>Pour aller plus vite que le BASIC, on programme le 65C02 directement.</p>
+<p>Pour aller plus vite que le BASIC, on programme le 65C02 directement. Le manuel <a href="doc/assembleur/programmer-en-assembleur.pdf">Programmer en assembleur</a> (PDF, 48 pages) l'enseigne pas à pas, en partant de zéro ; cette section n'en donne que l'essentiel.</p>
 <p>Le bouton <strong>Assembleur</strong> ouvre un éditeur de source, avec un exemple. « Assembler et charger » place le code en mémoire et indique comment le lancer. La syntaxe est classique : étiquettes, <code>LDA #$41</code>, <code>.byte</code>, <code>.word</code>, <code>.text "…"</code>.</p>
 <pre><code>CHROUT  = $FFD2         ; écrit le caractère de A, comme sur le C64
         * = $8000

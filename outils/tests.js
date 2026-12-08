@@ -64,8 +64,10 @@ essai('LINE', 'cls 0:line 0,0,99,99,5:?point(50,50);point(99,99);point(50,51)\n'
 essai('LINE horizontale', 'cls 0:line 300,5,-10,5,9:?point(0,5);point(300,5);point(301,5)\n', ' 9  9  0');
 essai('BOX plein et découpage', 'cls 0:box -5,-5,10,10,3,1:?point(0,0);point(10,10);point(11,10)\n', ' 3  3  0');
 essai('BOX contour', 'cls 0:box 10,10,20,20,4:?point(10,15);point(15,15);point(20,20)\n', ' 4  0  4');
-essai('CIRCLE', 'cls 0:circle 100,100,10,6:?point(110,100);point(100,90);point(100,100)\n', ' 6  6  0');
-essai('CLS couleur', 'cls 2:?point(319,239)\n', ' 2');
+essai('CIRCLE', 'cls 0:circle 100,100,10,6:?point(110,100);point(100,92);point(100,100)\n', ' 6  6  0');
+essai('CIRCLE rond en 4/3 (hauteur 5/6)', 'cls 0:circle 100,100,60,6:?point(100,50);point(100,49);point(40,100)\n', ' 6  0  6');
+essai('bas de l\'écran : ligne 199', 'cls 0:pset 319,199,5:?point(319,199);point(319,200)\n', ' 5 -1');
+essai('CLS couleur', 'cls 2:?point(319,199)\n', ' 2');
 essai('PAGE et COPY', 'page 0,1:pset 5,5,77:page 0,0:?point(5,5);\ncopy 1,2:page 0,2:?point(5,5):page 0,0\n', /0\n[\s\S]* 77/, 0.6);
 essai('PALETTE', 'palette 200,10,20,30\n', 'READY.', 0.3, null);
 essai('BANK', 'bank 3:poke 32768,42:bank 4:?peek(32768);:bank 3:?peek(32768)\n', ' 0  42');
@@ -74,7 +76,9 @@ essai('LOCATE et COLOR', 'color 1,0:locate 5,3:?"ici"\n', /\n\n\n     ici/);
 essai('LIST des nouveaux mots', '10 cls:pset 1,1,1:line 1,1,2,2,3:box 1,1,2,2,3,1:circle 1,1,1,1\n20 palette 1,1,1,1:page 0:copy 0,1:bank 0\n30 color 1:locate 0,0:wait vbl:?point(1,1)\nlist\n',
   /10 CLS:PSET 1,1,1:LINE 1,1,2,2,3:BOX 1,\n1,2,2,3,1:CIRCLE 1,1,1,1\n 20 PALETTE 1,1,1,1:PAGE 0:COPY 0,1:BANK\n 0\n 30 COLOR 1:LOCATE 0,0:WAIT VBL:PRINTPOI\nNT\(1,1\)/, 0.8);
 essai('coordonnées trop grandes', 'line 0,0,9000,0,1\n', '?ILLEGAL QUANTITY ERROR');
-essai('page inexistante', 'page 3\n', '?ILLEGAL QUANTITY ERROR');
+essai('page 3 (quatre pages)', 'page 0,3:pset 2,2,9:page 0,0:?point(2,2);:page 0,3:?point(2,2):page 0,0\n', /0\n[\s\S]* 9/, 0.6);
+essai('page inexistante', 'page 4\n', '?ILLEGAL QUANTITY ERROR');
+essai('LOCATE dernière rangée', 'locate 0,20\n', '?ILLEGAL QUANTITY ERROR');
 {
   const m = demarrer();
   m.taper('palette 200,10,20,30\n', 0.3);
@@ -159,16 +163,16 @@ essai('LIST des mots du son', '10 sound 0,440,5:envelope 0,1,2,3,4\n20 wave 0,2,
 }
 {
   const m = demarrer();
-  const a = 3 * 81920;
+  const a = 3 * 65536;
   for (let i = 0; i < 768; i++) m.xram[a + i] = i & 255;
-  for (let i = 0; i < 76800; i++) m.xram[a + 768 + i] = (i * 7) & 255;
+  for (let i = 0; i < 64000; i++) m.xram[a + 768 + i] = (i * 7) & 255;
   m.taper('show 3:?point(0,1)\n', 0.4);
   verif('SHOW copie les pixels', m.ecran().includes(' ' + ((320 * 7) & 255)), m);
   verif('SHOW charge la palette', m.palette[5] === 5 && m.palette[600] === (600 & 255));
   m.taper('show 3,2,0:page 0,2:?point(1,0):page 0,0\n', 0.4);
   verif('SHOW vers une autre page', m.ecran().includes(' 7\n'), m);
-  m.taper('show 25\n', 0.3);
-  verif('SHOW 25 refusé', m.ecran().includes('?ILLEGAL QUANTITY ERROR'), m);
+  m.taper('show 32\n', 0.3);
+  verif('SHOW 32 refusé', m.ecran().includes('?ILLEGAL QUANTITY ERROR'), m);
 }
 {
   const m = demarrer();
@@ -176,6 +180,15 @@ essai('LIST des mots du son', '10 sound 0,440,5:envelope 0,1,2,3,4\n20 wave 0,2,
   verif('texte sans fond', / 9  9  1\n/.test(m.ecran()), m);
   m.taper('cls 9:color 1,0,0:locate 0,5:print "M";:?:?point(0,50);point(1,52)\n', 0.4);
   verif('texte avec fond', / 0  1\n/.test(m.ecran()), m);
+}
+
+{
+  const m = demarrer();
+  m.taper('show 31:box 8,3,100,8,1:box 3,8,8,100,2\n', 0.4);
+  verif('SHOW 31 accepté', !m.ecran().includes('ERROR'), m);
+  verif('BOX ne touche pas aux variables des fichiers', m.ram[0x354] === 0 && m.ram[0x355] === 3, m);
+  m.taper('?"suite"\n', 0.3);
+  verif('affichage normal après BOX', /suite\n/.test(m.ecran()), m);
 }
 
 console.log(ok + ' vérifications réussies, ' + ko + ' échec(s).');

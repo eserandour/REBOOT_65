@@ -1,0 +1,593 @@
+// machine.js — REBOOT 65
+// La machine : mémoire, circuits d'entrée-sortie, console, clavier, stockage.
+// Fonctionne dans le navigateur et avec Node (tests). © 2026 ENTROPIE, licence MIT.
+//
+// Carte mémoire
+//   $0000-$7FFF  mémoire vive (32 Ko)
+//   $8000-$9FFF  fenêtre sur la mémoire étendue (2 Mo, 256 banques de 8 Ko) — registre $FE00
+//   $A000-$BFFF  fenêtre sur la mémoire vidéo (256 Ko, 32 tranches de 8 Ko)  — registre $FE01
+//   $C000-$FDFF  ROM : BASIC puis KERNAL
+//   $FE00-$FEFF  registres des circuits
+//   $FF00-$FFFF  ROM : table de sauts du KERNAL et vecteurs
+//
+// Registres (voir doc/registres.md)
+
+(function (root) {
+'use strict';
+
+const CPU = (typeof module !== 'undefined' && module.exports) ? require('./cpu65c02.js').CPU65C02 : root.CPU65C02;
+
+const FREQ = 8000000;              // 8 MHz
+const IMAGES_PAR_S = 50;
+const CYCLES_IMAGE = FREQ / IMAGES_PAR_S;
+const CYCLES_JIFFY = FREQ / 60;    // horloge TI à 60 Hz, comme sur les Commodore
+const L = 320, H = 240, PAGE = L * H;
+const COLS = 40, ROWS = 24, CW = 8, CH = 10;
+
+// Palette de départ : 16 couleurs dans l'ordre du C64, 16 gris, cube 6×6×6, 8 gris
+function palettePrincipale() {
+  const p = new Uint8Array(256 * 3);
+  const c64 = [0x000000,0xFFFFFF,0x880000,0xAAFFEE,0xCC44CC,0x00CC55,0x0000AA,0xEEEE77,
+               0xDD8855,0x664400,0xFF7777,0x333333,0x777777,0xAAFF66,0x0088FF,0xBBBBBB];
+  for (let i = 0; i < 16; i++) { p[i*3] = c64[i] >> 16; p[i*3+1] = (c64[i] >> 8) & 255; p[i*3+2] = c64[i] & 255; }
+  for (let i = 0; i < 16; i++) { const g = Math.round(i * 255 / 15); p[(16+i)*3] = p[(16+i)*3+1] = p[(16+i)*3+2] = g; }
+  const lv = [0, 51, 102, 153, 204, 255];
+  for (let r = 0; r < 6; r++) for (let g = 0; g < 6; g++) for (let b = 0; b < 6; b++) {
+    const i = 32 + r * 36 + g * 6 + b; p[i*3] = lv[r]; p[i*3+1] = lv[g]; p[i*3+2] = lv[b];
+  }
+  for (let i = 0; i < 8; i++) { const g = Math.round(16 + i * 223 / 7); p[(248+i)*3] = p[(248+i)*3+1] = p[(248+i)*3+2] = g; }
+  return p;
+}
+
+// codes couleur du C64 (CHR$) -> numéro de couleur 0-15
+const CODES_COULEUR = {144:0, 5:1, 28:2, 159:3, 156:4, 30:5, 31:6, 158:7, 129:8, 149:9, 150:10, 151:11, 152:12, 153:13, 154:14, 155:15};
+
+function octet3(v, i, b) { const s = i * 8; return (v & ~(0xFF << s)) | (b << s); }
+
+// ------------------------------------------------------------------ console
+class Console {
+  constructor(m) {
+    this.m = m;
+    this.ch = new Uint8Array(COLS * ROWS).fill(32);
+    this.fg = new Uint8Array(COLS * ROWS);
+    this.bg = new Uint8Array(COLS * ROWS);
+    this.tr = new Uint8Array(COLS * ROWS);   // 1 = caractère sans fond (transparent)
+    this.transparent = false;
+    this.lien = new Uint8Array(ROWS);   // 1 = cette ligne prolonge la précédente
+    this.col = 0; this.row = 0;
+    this.encre = 14; this.fond = 6; this.inverse = false;
+    this.curseurVisible = false;
+    this.edition = false;       // saisie d'une ligne en cours
+    this.ligne = [];            // ligne prête à être lue par le KERNAL
+    this.pret = false;
+    this.debutCol = 0; this.debutRow = 0;
+    this.quotes = false;
+  }
+  page() { return (this.m.pageDessin % 3) * PAGE; }
+  dessinerCase(c, r) {
+    const i = r * COLS + c, code = this.ch[i], f = this.fg[i], b = this.bg[i];
+    const vram = this.m.vram, font = this.m.police;
+    let o = this.page() + r * CH * L + c * CW;
+    if (this.tr[i]) {                      // sans fond : seuls les points de la lettre
+      for (let y = 0; y < CH; y++, o += L) {
+        const bits = font[code * CH + y];
+        for (let x = 0; x < CW; x++) if (bits & (0x80 >> x)) vram[o + x] = f;
+      }
+      return;
+    }
+    for (let y = 0; y < CH; y++, o += L) {
+      const bits = font[code * CH + y];
+      for (let x = 0; x < CW; x++) vram[o + x] = (bits & (0x80 >> x)) ? f : b;
+    }
+  }
+  poser(c, r, code) {
+    const i = r * COLS + c;
+    this.ch[i] = code;
+    this.fg[i] = this.inverse ? this.fond : this.encre;
+    this.bg[i] = this.inverse ? this.encre : this.fond;
+    this.tr[i] = this.transparent && !this.inverse ? 1 : 0;
+    this.dessinerCase(c, r);
+  }
+  effacer() {
+    this.ch.fill(32); this.fg.fill(this.encre); this.bg.fill(this.fond); this.lien.fill(0); this.tr.fill(0);
+    this.m.vram.fill(this.fond, this.page(), this.page() + PAGE);
+    this.col = 0; this.row = 0;
+  }
+  defiler() {
+    this.ch.copyWithin(0, COLS); this.fg.copyWithin(0, COLS); this.bg.copyWithin(0, COLS); this.tr.copyWithin(0, COLS);
+    const n = (ROWS - 1) * COLS;
+    this.ch.fill(32, n); this.fg.fill(this.encre, n); this.bg.fill(this.fond, n); this.tr.fill(0, n);
+    this.lien.copyWithin(0, 1); this.lien[ROWS - 1] = 0;
+    const p = this.page(), v = this.m.vram;
+    v.copyWithin(p, p + CH * L, p + ROWS * CH * L);
+    v.fill(this.fond, p + (ROWS - 1) * CH * L, p + ROWS * CH * L);
+    if (this.debutRow > 0) this.debutRow--;
+  }
+  ligneSuivante(lier) {
+    const etaitSuite = this.lien[this.row];
+    this.row++;
+    if (this.row >= ROWS) { this.defiler(); this.row = ROWS - 1; }
+    this.lien[this.row] = (lier && !etaitSuite) ? 1 : 0;
+    if (!lier) this.lien[this.row] = 0;
+  }
+  avancer() {
+    this.col++;
+    if (this.col >= COLS) { this.col = 0; this.ligneSuivante(true); }
+  }
+  // début et longueur de la ligne logique qui contient la rangée r
+  ligneLogique(r) {
+    let r0 = r; if (this.lien[r0] && r0 > 0) r0--;
+    let n = 1; if (r0 + 1 < ROWS && this.lien[r0 + 1]) n = 2;
+    return [r0, n];
+  }
+  supprimer() {    // DEL : efface le caractère à gauche et ramène la fin de ligne
+    const [r0, n] = this.ligneLogique(this.row);
+    let pos = (this.row - r0) * COLS + this.col;
+    if (pos === 0) return;
+    pos--;
+    const fin = n * COLS;
+    for (let k = pos; k < fin - 1; k++) this.copierCase(r0, k + 1, k);
+    this.viderCase(r0, fin - 1);
+    this.col--; if (this.col < 0) { this.col = COLS - 1; this.row--; }
+  }
+  inserer() {     // INST : ouvre une case à la position du curseur
+    const [r0, n] = this.ligneLogique(this.row);
+    const pos = (this.row - r0) * COLS + this.col;
+    const fin = n * COLS;
+    if (this.ch[r0 * COLS + fin - 1] !== 32) {
+      if (n === 1 && r0 + 1 < ROWS + 1) {     // allonger la ligne logique
+        if (r0 === ROWS - 1) { this.defiler(); this.row--; return this.inserer(); }
+        this.insererRangee(r0 + 1); this.lien[r0 + 1] = 1;
+        return this.inserer();
+      }
+      return;
+    }
+    for (let k = fin - 1; k > pos; k--) this.copierCase(r0, k - 1, k);
+    this.viderCase(r0, pos);
+  }
+  insererRangee(r) {
+    const s = r * COLS;
+    this.ch.copyWithin(s + COLS, s, (ROWS - 1) * COLS); this.fg.copyWithin(s + COLS, s, (ROWS - 1) * COLS); this.bg.copyWithin(s + COLS, s, (ROWS - 1) * COLS); this.tr.copyWithin(s + COLS, s, (ROWS - 1) * COLS);
+    this.lien.copyWithin(r + 1, r, ROWS - 1);
+    this.ch.fill(32, s, s + COLS); this.fg.fill(this.encre, s, s + COLS); this.bg.fill(this.fond, s, s + COLS); this.tr.fill(0, s, s + COLS);
+    for (let rr = r; rr < ROWS; rr++) for (let c = 0; c < COLS; c++) this.dessinerCase(c, rr);
+  }
+  copierCase(r0, de, vers) {
+    const a = r0 * COLS + de, b = r0 * COLS + vers;
+    this.ch[b] = this.ch[a]; this.fg[b] = this.fg[a]; this.bg[b] = this.bg[a]; this.tr[b] = 0;
+    this.dessinerCase(vers % COLS, r0 + Math.floor(vers / COLS));
+  }
+  viderCase(r0, k) {
+    const b = r0 * COLS + k;
+    this.ch[b] = 32; this.fg[b] = this.encre; this.bg[b] = this.fond; this.tr[b] = 0;
+    this.dessinerCase(k % COLS, r0 + Math.floor(k / COLS));
+  }
+  // sortie d'un caractère (CHROUT)
+  ecrire(c) {
+    if (c === 13 || c === 141) { this.col = 0; this.inverse = false; this.quotes = false; this.ligneSuivante(false); return; }
+    if (c === 10) return;
+    if (c === 7) { this.m.son.bip(); return; }
+    if (c === 147) { this.effacer(); return; }
+    if (c === 19) { this.col = 0; this.row = 0; return; }
+    if (c === 17) { this.ligneSuivante(this.lien[this.row + 1] === 1 && this.row + 1 < ROWS); return; }
+    if (c === 145) { if (this.row > 0) this.row--; return; }
+    if (c === 29) { this.avancer(); return; }
+    if (c === 157) { if (this.col > 0) this.col--; else if (this.row > 0) { this.row--; this.col = COLS - 1; } return; }
+    if (c === 20) { this.supprimer(); return; }
+    if (c === 148) { this.inserer(); return; }
+    if (c === 18) { this.inverse = true; return; }
+    if (c === 146) { this.inverse = false; return; }
+    if (CODES_COULEUR[c] !== undefined) { this.encre = CODES_COULEUR[c]; return; }
+    if (c < 32 || (c >= 128 && c < 160)) return;
+    this.poser(this.col, this.row, c);
+    this.avancer();
+  }
+  // ---- saisie d'une ligne (éditeur plein écran)
+  commencerSaisie() {
+    this.edition = true; this.pret = false; this.ligne = [];
+    this.debutCol = this.col; this.debutRow = this.row;
+  }
+  touche(k) {      // une touche pendant la saisie
+    if (k === 13) { this.finirSaisie(); return; }
+    if (k === 34) this.quotes = !this.quotes;
+    // dans une chaîne entre guillemets, les codes de contrôle s'écrivent tels quels
+    this.ecrireSaisie(k);
+  }
+  ecrireSaisie(k) {
+    if (k === 20) { this.supprimer(); return; }
+    if (k === 148) { this.inserer(); return; }
+    if (k === 147 || k === 19 || k === 17 || k === 145 || k === 29 || k === 157) { this.ecrire(k); return; }
+    if (k === 18 || k === 146 || CODES_COULEUR[k] !== undefined) { this.ecrire(k); return; }
+    if (k < 32 || (k >= 128 && k < 160)) return;
+    this.poser(this.col, this.row, k);
+    this.avancer();
+  }
+  finirSaisie() {
+    const [r0, n] = this.ligneLogique(this.row);
+    let debut = 0;
+    if (this.debutRow >= r0 && this.debutRow < r0 + n) debut = (this.debutRow - r0) * COLS + this.debutCol;
+    const codes = [];
+    for (let k = debut; k < n * COLS; k++) codes.push(this.ch[r0 * COLS + k]);
+    while (codes.length && codes[codes.length - 1] === 32) codes.pop();
+    this.ligne = codes.slice(0, 80);
+    this.ligne.push(13);
+    this.row = r0 + n - 1; this.col = 0;
+    this.edition = false; this.pret = true; this.quotes = false;
+  }
+  lireSaisie() {
+    if (!this.ligne.length) return 0;
+    const c = this.ligne.shift();
+    if (!this.ligne.length) this.pret = false;
+    return c;
+  }
+}
+
+
+// ------------------------------------------------------------------ son
+// Circuit sonore : 8 voix ($FE60-$FE9F, 8 registres par voix) et
+// 1 canal d'échantillons ($FEA0-$FEAA), volume général en $FEB0.
+// Voix : +0/+1 fréquence en quarts de hertz (16 bits), +2 contrôle
+// (bits 0-1 forme : 0 triangle, 1 dent de scie, 2 impulsion, 3 bruit ;
+// bit 7 porte : 1 = note tenue, 0 = relâchement), +3 largeur d'impulsion,
+// +4 attaque/déclin, +5 maintien/relâchement (4 bits chacun),
+// +6 volume, +7 panoramique (0 gauche, 128 centre, 255 droite).
+const T_ATT = [2,8,16,24,38,56,68,80,100,250,500,800,1000,3000,5000,8000];   // ms
+const T_DEC = [6,24,48,72,114,168,204,240,300,750,1500,2400,3000,9000,15000,24000];
+
+class Son {
+  constructor(m) {
+    this.m = m;
+    this.r = new Uint8Array(0x60);       // registres $FE60-$FEBF
+    this.v = [];
+    for (let i = 0; i < 8; i++) this.v.push({phase: 0, env: 0, etat: 0, bruit: 0, pas: -1});
+    this.ech = {pos: 0, actif: false};
+    this.bipRestant = 0; this.bipPhase = 0;
+    this.r[0x50] = 255;                   // volume général
+  }
+  lire(i) {
+    if (i === 0x4A) return (this.r[0x4A] & 0xFE) | (this.ech.actif ? 1 : 0);
+    return this.r[i];
+  }
+  ecrire(i, x) {
+    if (i < 0x40) {
+      const n = i >> 3, k = i & 7;
+      if (k === 2) {
+        const avant = this.r[i] & 0x80;
+        if ((x & 0x80) && !avant) this.v[n].etat = 1;          // attaque
+        if (!(x & 0x80) && avant) this.v[n].etat = 4;          // relâchement
+      }
+    } else if (i === 0x4A) {
+      if (x & 1) { this.ech.pos = 0; this.ech.actif = true; } else this.ech.actif = false;
+    }
+    this.r[i] = x;
+  }
+  bip() { this.bipRestant = 0.12; }
+  // remplit gauche[] et droite[] (n échantillons à « taux » Hz)
+  generer(gauche, droite, n, taux) {
+    const r = this.r, maitre = r[0x50] / 255;
+    for (let j = 0; j < n; j++) { gauche[j] = 0; droite[j] = 0; }
+    for (let k = 0; k < 8; k++) {
+      const v = this.v[k], b = k * 8;
+      if (v.etat === 0) continue;
+      const f = (r[b] | (r[b + 1] << 8)) / 4, inc = f / taux;
+      const forme = r[b + 2] & 3, larg = r[b + 3] / 256;
+      const att = 1 / (T_ATT[r[b + 4] >> 4] / 1000 * taux);
+      const dec = 1 / (T_DEC[r[b + 4] & 15] / 1000 * taux);
+      const rel = 1 / (T_DEC[r[b + 5] & 15] / 1000 * taux);
+      const maint = (r[b + 5] >> 4) / 15;
+      const vol = r[b + 6] / 255 * 0.18;
+      const pan = r[b + 7] / 255;
+      const pg = Math.cos(pan * Math.PI / 2), pd = Math.sin(pan * Math.PI / 2);
+      for (let j = 0; j < n; j++) {
+        // enveloppe
+        if (v.etat === 1) { v.env += att; if (v.env >= 1) { v.env = 1; v.etat = 2; } }
+        else if (v.etat === 2) { v.env -= dec; if (v.env <= maint) { v.env = maint; v.etat = 3; } }
+        else if (v.etat === 4) { v.env -= rel; if (v.env <= 0) { v.env = 0; v.etat = 0; } }
+        // onde
+        v.phase += inc; if (v.phase >= 1) v.phase -= Math.floor(v.phase);
+        let o;
+        if (forme === 0) o = 1 - 4 * Math.abs(v.phase - 0.5);
+        else if (forme === 1) o = 2 * v.phase - 1;
+        else if (forme === 2) o = v.phase < larg ? 1 : -1;
+        else { const p = Math.floor(v.phase * 8); if (p !== v.pas) { v.pas = p; v.bruit = Math.random() * 2 - 1; } o = v.bruit; }
+        const s = o * v.env * vol;
+        gauche[j] += s * pg; droite[j] += s * pd;
+        if (v.etat === 0) break;
+      }
+    }
+    // échantillons (8 bits non signés en mémoire étendue)
+    const e = this.ech;
+    if (e.actif) {
+      const deb = r[0x40] | (r[0x41] << 8) | (r[0x42] << 16);
+      const lon = r[0x43] | (r[0x44] << 8) | (r[0x45] << 16);
+      const inc = (r[0x46] | (r[0x47] << 8)) / taux;
+      const vol = r[0x48] / 255 * 0.5, pan = r[0x49] / 255, boucle = r[0x4A] & 2;
+      const pg = Math.cos(pan * Math.PI / 2), pd = Math.sin(pan * Math.PI / 2);
+      const X = this.m.xram;
+      for (let j = 0; j < n && e.actif; j++) {
+        if (e.pos >= lon) { if (boucle && lon) e.pos -= lon; else { e.actif = false; break; } }
+        const s = (X[(deb + Math.floor(e.pos)) & 0x1FFFFF] - 128) / 128 * vol;
+        gauche[j] += s * pg; droite[j] += s * pd;
+        e.pos += inc;
+      }
+    }
+    // sonnerie de CHR$(7)
+    if (this.bipRestant > 0) {
+      for (let j = 0; j < n && this.bipRestant > 0; j++) {
+        this.bipPhase += 880 / taux; const s = (this.bipPhase % 1 < 0.5 ? 0.08 : -0.08);
+        gauche[j] += s; droite[j] += s; this.bipRestant -= 1 / taux;
+      }
+    }
+    for (let j = 0; j < n; j++) {
+      gauche[j] = Math.max(-1, Math.min(1, gauche[j] * maitre));
+      droite[j] = Math.max(-1, Math.min(1, droite[j] * maitre));
+    }
+  }
+}
+
+// ------------------------------------------------------------------ machine
+class Machine {
+  constructor(rom, police) {
+    this.ram = new Uint8Array(0x8000);
+    this.xram = new Uint8Array(2 * 1024 * 1024);
+    this.vram = new Uint8Array(256 * 1024);
+    this.rom = new Uint8Array(0x10000);
+    this.rom.set(rom.subarray ? rom : new Uint8Array(rom), 0x10000 - rom.length);
+    this.police = police;
+    this.palette = palettePrincipale();
+    this.banque = 0; this.tranche = 0;
+    this.pageVue = 0; this.pageDessin = 0;
+    this.irqEtat = 0; this.irqMasque = 0;
+    this.vadr = 0; this.palIndex = 0; this.palComp = 0;
+    this.touches = []; this.stop = false;
+    this.nom = []; this.fichier = {debut: 0, fin: 0, etat: 0};
+    this.stockage = null;           // {lire(nom) -> Uint8Array|null, ecrire(nom, data)}
+    this.hasard = 0x2F6B;
+    this.dma = {dst: 0, src: 0, n: 0, val: 0};
+    this.canaux = new Map(); this.canal = 0; this.etatCanal = 0;
+    this.son = new Son(this);
+    this.con = new Console(this);
+    this.cpu = new CPU((a) => this.lire(a), (a, v) => this.ecrireMem(a, v));
+    this.prochainJiffy = CYCLES_JIFFY;
+    this.prochaineImage = CYCLES_IMAGE;
+    this.images = 0;
+    this.surImage = null;
+  }
+  reset() {
+    this.ram.fill(0); this.banque = 0; this.tranche = 0; this.irqEtat = 0; this.irqMasque = 0;
+    this.pageVue = 0; this.pageDessin = 0; this.palette = palettePrincipale();
+    this.con = new Console(this);
+    this.son = new Son(this);
+    this.fermerCanaux();
+    this.touches = []; this.stop = false;
+    this.cpu.reset();
+  }
+  lire(a) {
+    if (a < 0x8000) return this.ram[a];
+    if (a < 0xA000) return this.xram[(this.banque << 13) | (a & 0x1FFF)];
+    if (a < 0xC000) return this.vram[((this.tranche & 31) << 13) | (a & 0x1FFF)];
+    if (a >= 0xFE00 && a < 0xFF00) return this.lireES(a & 0xFF);
+    return this.rom[a];
+  }
+  ecrireMem(a, v) {
+    if (a < 0x8000) { this.ram[a] = v; return; }
+    if (a < 0xA000) { this.xram[(this.banque << 13) | (a & 0x1FFF)] = v; return; }
+    if (a < 0xC000) { this.vram[((this.tranche & 31) << 13) | (a & 0x1FFF)] = v; return; }
+    if (a >= 0xFE00 && a < 0xFF00) this.ecrireES(a & 0xFF, v);
+  }
+  alea() { this.hasard = (this.hasard * 1103515245 + 12345) >>> 0; return (this.hasard >>> 16) & 255; }
+  lireES(r) {
+    const con = this.con;
+    switch (r) {
+      case 0x00: return this.banque;
+      case 0x01: return this.tranche;
+      case 0x02: return this.irqEtat;
+      case 0x03: return this.irqMasque;
+      case 0x04: return this.cpu.cycles & 255;
+      case 0x05: return (this.cpu.cycles >>> 8) & 255;
+      case 0x06: return (this.cpu.cycles >>> 16) & 255;
+      case 0x07: return this.alea();
+      case 0x08: return this.alea();
+      case 0x09: return this.alea();
+      case 0x0A: return this.alea();
+      case 0x0F: return 0x65;                     // identifiant de la machine
+      case 0x11: return con.col;
+      case 0x12: return con.row;
+      case 0x13: return con.encre;
+      case 0x14: return con.fond;
+      case 0x15: return (con.curseurVisible ? 1 : 0) | (con.inverse ? 2 : 0) | (con.transparent ? 4 : 0);
+      case 0x16: return (con.pret ? 0x80 : 0) | (con.edition ? 0x40 : 0);
+      case 0x17: return con.lireSaisie();
+      case 0x18: return con.ch[con.row * COLS + con.col];
+      case 0x20: return this.touches.length ? this.touches.shift() : 0;
+      case 0x21: return Math.min(255, this.touches.length);
+      case 0x22: { const s = this.stop ? 1 : 0; this.stop = false; return s; }
+      case 0x30: return this.pageVue;
+      case 0x31: return this.pageDessin;
+      case 0x32: return this.vadr & 255;
+      case 0x33: return (this.vadr >> 8) & 255;
+      case 0x34: return (this.vadr >> 16) & 3;
+      case 0x35: { const v = this.vram[this.vadr]; this.vadr = (this.vadr + 1) & 0x3FFFF; return v; }
+      case 0x36: return this.palIndex;
+      case 0x37: { const v = this.palette[this.palIndex * 3 + this.palComp]; this.avancerPal(); return v; }
+      case 0x42: return this.fichier.debut & 255;
+      case 0x43: return this.fichier.debut >> 8;
+      case 0x44: return this.fichier.fin & 255;
+      case 0x45: return this.fichier.fin >> 8;
+      case 0x46: return this.fichier.etat;
+      case 0x48: return this.canal;
+      case 0x4A: return this.lireCanal();
+      case 0x4B: return this.etatCanal;
+      case 0x50: return this.dma.dst & 255;
+      case 0x51: return (this.dma.dst >> 8) & 255;
+      case 0x52: return (this.dma.dst >> 16) & 255;
+      case 0x53: return this.dma.src & 255;
+      case 0x54: return (this.dma.src >> 8) & 255;
+      case 0x55: return (this.dma.src >> 16) & 255;
+      case 0x56: return this.dma.n & 255;
+      case 0x57: return (this.dma.n >> 8) & 255;
+      case 0x58: return (this.dma.n >> 16) & 255;
+      case 0x59: return this.dma.val;
+      default: if (r >= 0x60 && r < 0xC0) return this.son.lire(r - 0x60);
+    }
+    return 0;
+  }
+  avancerPal() { if (++this.palComp === 3) { this.palComp = 0; this.palIndex = (this.palIndex + 1) & 255; } }
+  ecrireES(r, v) {
+    const con = this.con;
+    switch (r) {
+      case 0x00: this.banque = v; return;
+      case 0x01: this.tranche = v & 31; return;
+      case 0x02: this.irqEtat &= ~v; this.majIRQ(); return;
+      case 0x03: this.irqMasque = v; this.majIRQ(); return;
+      case 0x10: con.ecrire(v); return;
+      case 0x11: con.col = Math.min(v, COLS - 1); return;
+      case 0x12: con.row = Math.min(v, ROWS - 1); return;
+      case 0x13: con.encre = v; return;
+      case 0x14: con.fond = v; return;
+      case 0x15: con.curseurVisible = !!(v & 1); con.inverse = !!(v & 2); con.transparent = !!(v & 4); return;
+      case 0x16: if (v & 1) con.commencerSaisie(); return;
+      case 0x23: this.touches = []; return;
+      case 0x30: this.pageVue = v % 3; return;
+      case 0x31: this.pageDessin = v % 3; return;
+      case 0x32: this.vadr = (this.vadr & 0x3FF00) | v; return;
+      case 0x33: this.vadr = (this.vadr & 0x300FF) | (v << 8); return;
+      case 0x34: this.vadr = (this.vadr & 0xFFFF) | ((v & 3) << 16); return;
+      case 0x35: this.vram[this.vadr] = v; this.vadr = (this.vadr + 1) & 0x3FFFF; return;
+      case 0x36: this.palIndex = v; this.palComp = 0; return;
+      case 0x37: this.palette[this.palIndex * 3 + this.palComp] = v; this.avancerPal(); return;
+      case 0x40: if (v === 0) this.nom = []; else if (this.nom.length < 64) this.nom.push(v); return;
+      case 0x41: this.commandeFichier(v); return;
+      case 0x42: this.fichier.debut = (this.fichier.debut & 0xFF00) | v; return;
+      case 0x43: this.fichier.debut = (this.fichier.debut & 0xFF) | (v << 8); return;
+      case 0x44: this.fichier.fin = (this.fichier.fin & 0xFF00) | v; return;
+      case 0x45: this.fichier.fin = (this.fichier.fin & 0xFF) | (v << 8); return;
+      case 0x48: this.canal = v; return;
+      case 0x49: this.commandeCanal(v); return;
+      case 0x4A: this.ecrireCanal(v); return;
+      case 0x50: case 0x51: case 0x52: this.dma.dst = octet3(this.dma.dst, r - 0x50, v); return;
+      case 0x53: case 0x54: case 0x55: this.dma.src = octet3(this.dma.src, r - 0x53, v); return;
+      case 0x56: case 0x57: case 0x58: this.dma.n = octet3(this.dma.n, r - 0x56, v); return;
+      case 0x59: this.dma.val = v; return;
+      case 0x5A: this.commandeDMA(v); return;
+      default: if (r >= 0x60 && r < 0xC0) this.son.ecrire(r - 0x60, v);
+    }
+  }
+  // Circuit de remplissage et de copie : un octet par cycle.
+  // 1 remplir la mémoire vidéo, 2 copier vidéo -> vidéo, 3 copier étendue -> vidéo,
+  // 4 copier vidéo -> étendue, 5 remplir la mémoire étendue, 6 copier étendue -> étendue.
+  commandeDMA(cmd) {
+    const d = this.dma, n = d.n;
+    if (!n) return;
+    const V = this.vram, X = this.xram;
+    const copier = (de, a, vers, b) => {
+      if (de === vers && a < b && a + n > b) { for (let i = n - 1; i >= 0; i--) vers[(b + i) % vers.length] = de[(a + i) % de.length]; }
+      else for (let i = 0; i < n; i++) vers[(b + i) % vers.length] = de[(a + i) % de.length];
+    };
+    switch (cmd) {
+      case 1: for (let i = 0; i < n; i++) V[(d.dst + i) & 0x3FFFF] = d.val; break;
+      case 2: copier(V, d.src & 0x3FFFF, V, d.dst & 0x3FFFF); break;
+      case 3: copier(X, d.src & 0x1FFFFF, V, d.dst & 0x3FFFF); break;
+      case 4: copier(V, d.src & 0x3FFFF, X, d.dst & 0x1FFFFF); break;
+      case 5: for (let i = 0; i < n; i++) X[(d.dst + i) & 0x1FFFFF] = d.val; break;
+      case 6: copier(X, d.src & 0x1FFFFF, X, d.dst & 0x1FFFFF); break;
+      case 7: for (let i = 0; i < n && (d.dst + i) < 768; i++) this.palette[d.dst + i] = X[(d.src + i) & 0x1FFFFF]; break;
+      default: return;
+    }
+    this.cpu.cycles += n;
+  }
+  nomFichier() { return this.nom.map(c => String.fromCharCode(c)).join(''); }
+  commandeFichier(cmd) {
+    const f = this.fichier, nom = this.nomFichier();
+    if (!this.stockage) { f.etat = 3; return; }
+    if (cmd === 1 || cmd === 3) {          // charger / vérifier
+      const d = this.stockage.lire(nom);
+      if (!d || d.length < 2) { f.etat = 1; return; }
+      const n = d.length - 2;
+      let a = f.debut;
+      if (cmd === 1) {
+        for (let i = 0; i < n && a + i < 0x8000; i++) this.ram[a + i] = d[2 + i];
+        f.fin = Math.min(a + n, 0x8000); f.etat = 0;
+      } else {
+        let ok = n === f.fin - f.debut;
+        for (let i = 0; ok && i < n; i++) if (this.ram[a + i] !== d[2 + i]) ok = false;
+        f.etat = ok ? 0 : 2;
+      }
+    } else if (cmd === 2) {                // enregistrer
+      const n = Math.max(0, f.fin - f.debut);
+      const d = new Uint8Array(n + 2);
+      d[0] = f.debut & 255; d[1] = f.debut >> 8;
+      d.set(this.ram.subarray(f.debut, f.debut + n), 2);
+      f.etat = this.stockage.ecrire(nom, d) ? 0 : 3;
+    }
+  }
+  // Fichiers de données : canaux ouverts par OPEN (numéro logique 1-255).
+  // Commandes ($FE49) : 1 lire, 2 écrire, 3 ajouter (fichiers de données),
+  // 4 lire, 5 écrire (fichiers programmes), 8 fermer.
+  // État ($FE4B) : 0 bon, 1 introuvable, 3 erreur, 64 fin du fichier.
+  commandeCanal(cmd) {
+    const nom = this.nomFichier(), lf = this.canal;
+    this.etatCanal = 0;
+    if (cmd === 8) {
+      const c = this.canaux.get(lf);
+      if (c && c.ecriture && this.stockage) this.stockage.ecrire(c.nom, Uint8Array.from(c.donnees), c.type);
+      this.canaux.delete(lf);
+      return;
+    }
+    if (!this.stockage) { this.etatCanal = 3; return; }
+    const type = cmd >= 4 ? 'prg' : 'seq';
+    if (cmd === 1 || cmd === 4) {
+      const d = this.stockage.lire(nom, type);
+      if (!d) { this.etatCanal = 1; return; }
+      this.canaux.set(lf, {nom, type, ecriture: false, donnees: d, pos: 0});
+    } else if (cmd === 2 || cmd === 5) {
+      this.canaux.set(lf, {nom, type, ecriture: true, donnees: [], pos: 0});
+    } else if (cmd === 3) {
+      const d = this.stockage.lire(nom, type);
+      this.canaux.set(lf, {nom, type, ecriture: true, donnees: d ? Array.from(d) : [], pos: 0});
+    } else this.etatCanal = 3;
+  }
+  lireCanal() {
+    const c = this.canaux.get(this.canal);
+    if (!c || c.ecriture) { this.etatCanal = 3; return 13; }
+    if (c.pos >= c.donnees.length) { this.etatCanal = 64; return 13; }
+    const v = c.donnees[c.pos++];
+    if (v === 13 && c.donnees[c.pos] === 10) c.pos++;      // fin de ligne 13 10 : un seul 13
+    this.etatCanal = c.pos >= c.donnees.length ? 64 : 0;
+    return v;
+  }
+  ecrireCanal(v) {
+    const c = this.canaux.get(this.canal);
+    if (!c || !c.ecriture) { this.etatCanal = 3; return; }
+    c.donnees.push(v); this.etatCanal = 0;
+  }
+  fermerCanaux() { for (const lf of Array.from(this.canaux.keys())) { this.canal = lf; this.commandeCanal(8); } }
+  majIRQ() { this.cpu.irqLine = (this.irqEtat & this.irqMasque) !== 0; }
+  // touches venant de l'hôte
+  appuyer(code) {
+    if (this.touches.length < 65536) this.touches.push(code);
+  }
+  appuyerStop() { this.stop = true; this.touches = []; }
+  // fait tourner la machine pendant « cycles » cycles
+  executer(cycles) {
+    const cpu = this.cpu, fin = cpu.cycles + cycles;
+    while (cpu.cycles < fin) {
+      // traiter les touches si l'éditeur attend une ligne
+      if (this.con.edition && this.touches.length) {
+        while (this.con.edition && this.touches.length) this.con.touche(this.touches.shift());
+      }
+      const cible = Math.min(fin, this.prochainJiffy, this.prochaineImage);
+      if (cible > cpu.cycles) cpu.run(cible - cpu.cycles);
+      if (cpu.cycles >= this.prochainJiffy) { this.prochainJiffy += CYCLES_JIFFY; this.irqEtat |= 1; this.majIRQ(); }
+      if (cpu.cycles >= this.prochaineImage) {
+        this.prochaineImage += CYCLES_IMAGE; this.irqEtat |= 2; this.majIRQ(); this.images++;
+        if (this.surImage) this.surImage();
+      }
+    }
+  }
+}
+
+const api = {Machine, Console, Son, FREQ, CYCLES_IMAGE, L, H, PAGE, COLS, ROWS, palettePrincipale};
+if (typeof module !== 'undefined' && module.exports) module.exports = api;
+else root.Reboot65 = api;
+})(typeof window !== 'undefined' ? window : this);

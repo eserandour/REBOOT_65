@@ -1,0 +1,150 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>REBOOT 65</title>
+<style>
+  html, body { margin: 0; background: #101018; color: #c8c8d8; font: 15px/1.4 system-ui, sans-serif; }
+  main { max-width: 980px; margin: 0 auto; padding: 16px; }
+  h1 { font-size: 20px; letter-spacing: .15em; margin: 0 0 4px; color: #e8e8ff; }
+  .sous-titre { margin: 0 0 12px; color: #a8a8c0; font-size: 15px; }
+  .sous-titre a { color: #a8a8c0; }
+  #cadre { line-height: 0; }
+  #ecran { display: block; width: 100%; aspect-ratio: 4 / 3; image-rendering: pixelated; image-rendering: crisp-edges; outline: none; }
+  #cadre { position: relative; }
+  #saisie { position: absolute; left: 0; top: 0; width: 1px; height: 1px; opacity: 0; border: 0; padding: 0; resize: none; }
+  .barre { display: flex; gap: 8px; margin: 10px 0; flex-wrap: wrap; }
+  button { background: #2a2a44; color: #e8e8ff; border: 1px solid #44446a; border-radius: 4px; padding: 6px 12px; font: inherit; cursor: pointer; }
+  button:hover, select:hover { background: #36365a; }
+  select { background: #2a2a44; color: #e8e8ff; border: 1px solid #44446a; border-radius: 4px; padding: 6px 8px; font: inherit; }
+  .aide { font-size: 13px; color: #9090a8; }
+  dialog { background: #1a1a2a; color: #d8d8e8; border: 1px solid #44446a; border-radius: 8px; width: min(720px, 92vw); padding: 18px; }
+  dialog::backdrop { background: rgba(0,0,0,.6); }
+  dialog h2 { font-size: 17px; margin: 0 0 6px; color: #e8e8ff; }
+  #programme { width: 100%; box-sizing: border-box; background: #0c0c16; color: #e8e8ff; border: 1px solid #44446a; border-radius: 4px; padding: 8px; font: 14px/1.4 ui-monospace, Consolas, monospace; resize: vertical; }
+  #imResultat, #etResultat { white-space: pre-line; }
+  #avert { color: #ffb070; min-height: 1.2em; margin: 6px 0; font-size: 13px; }
+  dialog label { font-size: 14px; }
+  button.principal { background: #3a3a8a; border-color: #5a5aaa; }
+  .panneau { background: #16162a; border: 1px solid #33335a; border-radius: 6px; padding: 10px; margin: 6px 0 10px; }
+  .sortie { background: #0c0c16; color: #c8f0c8; font: 13px/1.35 ui-monospace, Consolas, monospace; padding: 8px; margin: 0; max-height: 340px; overflow: auto; white-space: pre; border-radius: 4px; }
+  .commande, #asmSource { width: 100%; box-sizing: border-box; background: #0c0c16; color: #e8e8ff; border: 1px solid #44446a; border-radius: 4px; padding: 6px 8px; font: 14px/1.4 ui-monospace, Consolas, monospace; margin-top: 6px; }
+  button.onglet.ouvert { background: #4a4a8a; }
+  #listeFichiers { border-collapse: collapse; font-size: 14px; }
+  #listeFichiers td { padding: 3px 10px 3px 0; }
+  #listeFichiers button { padding: 2px 8px; font-size: 13px; }
+  input[type=number], input:not([type]) { background: #0c0c16; color: #e8e8ff; border: 1px solid #44446a; border-radius: 3px; padding: 3px 5px; font: inherit; }
+  #voile { position: fixed; inset: 0; background: rgba(0,0,0,.75); display: flex; align-items: center; justify-content: center; cursor: pointer; z-index: 10; }
+  #voile[hidden] { display: none; }
+  #voile div { color: #fff; font-size: 26px; letter-spacing: .05em; }
+  body.oeuvre main { max-width: none; padding: 0; }
+  body.oeuvre h1, body.oeuvre .sous-titre, body.oeuvre .barre, body.oeuvre .aide, body.oeuvre .panneau { display: none; }
+  body.oeuvre #cadre { height: 100vh; display: flex; align-items: center; justify-content: center; }
+  body.oeuvre #ecran { width: auto; height: 100vh; max-width: 100vw; }
+  body.oeuvre { background: #000; }
+  kbd { background: #24243a; border: 1px solid #3a3a5a; border-radius: 3px; padding: 0 4px; font-size: 12px; }
+</style>
+</head>
+<body>
+<main>
+  <h1>REBOOT 65</h1>
+  <p class="sous-titre">Ordinateur virtuel 8 bits entièrement libre, dans le navigateur. <span class="version">Version {{VERSION}}</span> · <a href="manuel.html">Manuel</a></p>
+  <div id="cadre"><canvas id="ecran" width="320" height="240"></canvas><textarea id="saisie" autocomplete="off" autocapitalize="off" spellcheck="false"></textarea></div>
+  <div class="barre">
+    <button id="reinit">Réinitialiser</button>
+    <button id="coller">Coller un programme</button>
+    <select id="exemples"><option value="">Exemples…</option></select>
+    <button id="son">Son : activé</button>
+    <span style="flex:1"></span>
+    <button class="onglet" data-panneau="pMoniteur">Moniteur</button>
+    <button class="onglet" data-panneau="pAssembleur">Assembleur</button>
+    <button class="onglet" data-panneau="pFichiers">Fichiers</button>
+    <button id="publier">Publier…</button>
+  </div>
+  <section id="pMoniteur" class="panneau" hidden>
+    <pre id="monSortie" class="sortie">Moniteur de REBOOT 65 — tapez h pour l'aide.</pre>
+    <input id="monCmd" class="commande" autocomplete="off" spellcheck="false" placeholder="commande (h pour l'aide), puis Entrée">
+  </section>
+  <section id="pAssembleur" class="panneau" hidden>
+    <textarea id="asmSource" rows="16" spellcheck="false" autocomplete="off"></textarea>
+    <div class="barre">
+      <button id="asmCharger" class="principal">Assembler et charger</button>
+      <label>Banque pour $8000-$9FFF : <input id="asmBanque" type="number" min="0" max="255" value="255" style="width:5em"></label>
+      <span style="flex:1"></span>
+      <button id="asmOuvrir">Ouvrir…</button>
+      <button id="asmEnregistrer">Enregistrer la source</button>
+    </div>
+    <pre id="asmSortie" class="sortie"></pre>
+  </section>
+  <section id="pFichiers" class="panneau" hidden>
+    <p class="aide">Fichiers gardés dans ce navigateur : programmes (<code>LOAD "NOM"</code>, <code>SAVE "NOM"</code>) et fichiers de données (<code>OPEN</code>, <code>PRINT#</code>, <code>INPUT#</code>, <code>CLOSE</code>).
+    Déposez sur la page un fichier <code>.prg</code> (programme, y compris du C64), <code>.seq</code> (données), <code>.bas</code>/<code>.txt</code> (programme en texte),
+    <code>.s</code> (source assembleur), une image (<code>.png</code>, <code>.jpg</code>…), un son (<code>.wav</code>, <code>.mp3</code>, <code>.ogg</code>) ou tout autre fichier (chargé en mémoire étendue).</p>
+    <div class="barre"><button id="importer">Importer un fichier…</button></div>
+    <table id="listeFichiers"></table>
+  </section>
+  <p class="aide">
+    Cliquez sur l'écran puis tapez. <kbd>Échap</kbd> STOP ·
+    <kbd>Entrée</kbd> RETURN · <kbd>Retour arrière</kbd> DEL · <kbd>Inser</kbd> INST ·
+    <kbd>↖</kbd> HOME · <kbd>Maj</kbd>+<kbd>↖</kbd> effacer l'écran ·
+    <kbd>Ctrl</kbd>+<kbd>V</kbd> sur l'écran colle aussi un programme.
+    Les mots-clés peuvent être tapés en minuscules.
+    <code>SAVE "NOM"</code> et <code>LOAD "NOM"</code> gardent les programmes dans ce navigateur.
+  </p>
+</main>
+<input type="file" id="fichierImport" hidden>
+<input type="file" id="fichierAsm" accept=".s,.asm,.txt" hidden>
+<dialog id="fenEtendue">
+  <h2>Charger en mémoire étendue</h2>
+  <p id="etNom" class="aide"></p>
+  <label>Adresse de début (0 à 2097151) : <input id="etAdresse" type="number" min="0" max="2097151" value="0" style="width:9em"></label>
+  <p id="etSon"><label>Fréquence d'échantillonnage :
+    <select id="etFreq"><option>8000</option><option selected>11025</option><option>16000</option><option>22050</option><option>32000</option></select> Hz
+    (le son est converti en mono, 8 bits)</label></p>
+  <p id="etResultat" class="aide"></p>
+  <div class="barre"><span style="flex:1"></span><button id="etFermer">Fermer</button><button id="etCharger" class="principal">Charger</button></div>
+</dialog>
+<dialog id="fenImage">
+  <h2>Charger une image</h2>
+  <p id="imNom" class="aide"></p>
+  <p><label>Emplacement (0 à 24) : <input id="imNum" type="number" min="0" max="24" value="0" style="width:5em"></label>
+    <span class="aide">— l'image est rangée en mémoire étendue et s'affiche par <code>SHOW</code> suivi de ce numéro.</span></p>
+  <p><label><input type="radio" name="imCadre" value="remplir" checked> Remplir l'écran (recadrer)</label>
+     <label><input type="radio" name="imCadre" value="entiere"> Image entière (bandes noires)</label><br>
+     <label><input type="checkbox" id="imTrame"> Tramage (dégradés plus doux, grain visible)</label></p>
+  <canvas id="imApercu" width="320" height="240" style="width:480px;max-width:100%;image-rendering:pixelated;background:#000"></canvas>
+  <p id="imResultat" class="aide"></p>
+  <div class="barre"><span style="flex:1"></span><button id="imFermer">Fermer</button><button id="imCharger" class="principal">Convertir et charger</button></div>
+</dialog>
+<dialog id="fenPublier">
+  <h2>Publier une œuvre</h2>
+  <p class="aide">Crée une page HTML autonome qui contient la machine et le programme BASIC actuellement en mémoire. Il suffit de la déposer sur un site.</p>
+  <p><label>Titre : <input id="pubTitre" value="REBOOT 65" style="width:24em"></label></p>
+  <label><input type="checkbox" id="pubLancer" checked> Lancer le programme au premier clic (le clic autorise aussi le son)</label><br>
+  <label><input type="checkbox" id="pubSeul" checked> Écran seul (sans boutons ni aide)</label><br>
+  <label><input type="checkbox" id="pubEtendue"> Inclure la mémoire étendue de l'adresse
+    <input id="pubEtDebut" type="number" value="0" min="0" style="width:8em"> sur
+    <input id="pubEtLong" type="number" value="8192" min="0" style="width:8em"> octets</label>
+  <p id="pubInfo" class="aide"></p>
+  <div class="barre"><span style="flex:1"></span><button id="pubAnnuler">Annuler</button><button id="pubCreer" class="principal">Créer la page</button></div>
+</dialog>
+<div id="voile" hidden><div>▶ Cliquez pour commencer</div></div>
+<dialog id="fenetre">
+  <h2>Coller un programme BASIC</h2>
+  <p class="aide">Collez le programme ici (Ctrl+V), ou ouvrez un fichier <code>.bas</code> ou <code>.txt</code>. Les lignes seront tapées une à une, comme au clavier.</p>
+  <textarea id="programme" rows="18" spellcheck="false" autocomplete="off" placeholder="10 print &quot;bonjour&quot;&#10;20 goto 10"></textarea>
+  <p id="avert"></p>
+  <label><input type="checkbox" id="effacer" checked> Redémarrer la machine avant (efface le programme en mémoire)</label><br>
+  <label><input type="checkbox" id="lancer"> Lancer le programme ensuite (RUN)</label>
+  <div class="barre">
+    <button id="ouvrir">Ouvrir un fichier…</button>
+    <span style="flex:1"></span>
+    <button id="annuler">Annuler</button>
+    <button id="taper" class="principal">Taper le programme</button>
+  </div>
+  <input type="file" id="fichier" accept=".bas,.txt,text/plain" hidden>
+</dialog>
+<!--SCRIPTS-->
+</body>
+</html>

@@ -1,0 +1,1094 @@
+;============================================================
+; REBOOT 65 — GRAPHISME
+; Instructions graphiques du BASIC et routines de dessin.
+; © 2026 ENTROPIE, licence MIT.
+;
+; L'image fait 320 × 240 pixels, un octet par pixel (numéro de
+; couleur 0-255), comme en mode 13h. Le dessin se fait sur la page
+; choisie par PAGE (registre $FE31), avec le circuit de remplissage
+; et de copie pour les rectangles pleins, CLS et COPY.
+;
+; Nouvelles instructions : CLS [fond]   PSET x,y,c   LINE x1,y1,x2,y2,c
+;   BOX x1,y1,x2,y2,c[,plein]   CIRCLE x,y,r,c   PALETTE n,r,v,b
+;   PAGE vue[,dessin]   COPY source,destination   BANK n
+;   COLOR encre[,fond]   LOCATE colonne,rangée   WAIT VBL
+; Nouvelle fonction : POINT(x,y)
+;
+; Routines utilisables en assembleur (table de sauts en $FFA0) :
+;   $FFA0 GPLOT   pixel (GX,GY) en GCOUL
+;   $FFA3 GLINE   segment (GX1,GY1)-(GX2,GY2) en GCOUL
+;   $FFA6 GBOX    rectangle (GX1,GY1)-(GX2,GY2) en GCOUL, plein si GPLEIN<>0
+;   $FFA9 GCERCLE cercle de centre (GCX,GCY), de rayon GR, en GCOUL
+;   $FFAC GLIRE   couleur du pixel (GX,GY) dans A (C=1 si hors de l'écran)
+; Les coordonnées sont des entiers signés sur 16 bits (octet bas
+; d'abord), de -8192 à 8191 ; ce qui sort de l'écran n'est pas dessiné.
+;============================================================
+
+VADR0    = IO+$32       ; adresse en mémoire vidéo (3 octets)
+VDONNEE  = IO+$35       ; donnée en mémoire vidéo (l'adresse avance)
+PALIDX   = IO+$36       ; numéro de couleur de la palette
+PALDON   = IO+$37       ; rouge, vert, bleu (0-255)
+DMADST   = IO+$50       ; circuit de copie : destination (3 octets)
+DMASRC   = IO+$53       ; source (3 octets)
+DMALEN   = IO+$56       ; longueur (3 octets)
+DMAVAL   = IO+$59       ; valeur de remplissage
+DMACMD   = IO+$5A       ; 1 remplir vidéo, 2 copier vidéo->vidéo, 3 étendue->vidéo,
+                        ; 4 vidéo->étendue, 5 remplir étendue, 6 étendue->étendue
+
+; ---- variables (page 3)
+GX       = $0310        ; pixel courant
+GY       = $0312
+GCOUL    = $0314        ; couleur
+GPLEIN   = $0315        ; BOX : 0 contour, autre plein
+GX1      = $0316        ; segment, rectangle (GX1 GY1 GX2 GY2 se suivent)
+GY1      = $0318
+GX2      = $031A
+GY2      = $031C
+GDX      = $031E
+GDY      = $0320
+GSX      = $0322
+GSY      = $0323
+GERR     = $0324
+GE2      = $0326
+GCX      = $0328        ; cercle
+GCY      = $032A
+GR       = $032C
+GV       = $0330        ; x, -x, y, -y (cercle)
+CXV      = GV
+CYV      = GV+4
+KT0      = $0338        ; adresse calculée par GADR (3 octets)
+KT1      = $0339
+KT2      = $033A
+GK       = $033B
+BX1      = $033C        ; copie du rectangle (BX1 BY1 BX2 BY2)
+BY1      = $033E
+BX2      = $0340
+BY2      = $0342
+GLEN     = $0344
+GYL      = $0346
+GTMP     = $0347
+CT0      = $0348
+CT1      = $0349
+OX1      = $0350        ; coins du contour de BOX (8 octets)
+
+	* = $EA00
+
+;------------------------------------------------------------
+; Aiguillage des instructions ajoutées (jetons $CC à $DD)
+;------------------------------------------------------------
+NXSTM = 19
+XSTDSP:
+	.word XCLS-1, XPSET-1, XLINE-1, XBOX-1, XCIRCLE-1, XPALETTE-1
+	.word XPAGE-1, XCOPY-1, XBANK-1, XCOLOR-1, XLOCATE-1
+	.word XSNERR-1, XSNERR-1                ; VBL et POINT ne sont pas des instructions
+	.word XSOUND-1, XENVELOPE-1, XWAVE-1, XVOLUME-1, XSAMPLE-1   ; src/son.s
+	.word XSHOW-1
+XDERNIER = $DE                              ; dernier jeton
+
+; appelé par NEWSTT : A = jeton - ENDTK, C = 1
+XSTMT:
+	SBC #GOTK-ENDTK+1
+	CMP #NXSTM
+	BCS XSNERR
+	ASL A
+	TAY
+	LDA XSTDSP+1,Y
+	PHA
+	LDA XSTDSP,Y
+	PHA
+	JMP CHRGET
+XSNERR:
+	JMP SNERR
+
+; appelé par EVAL pour un jeton ajouté utilisé comme fonction
+XFONC:
+	CMP #POINTK
+	BNE XSNERR
+	JMP XPOINT
+
+;------------------------------------------------------------
+; Seconde table des mots-clés (jetons $CC et suivants), même format
+; que RESLST : dernier caractère avec le bit 7 à 1, 0 à la fin.
+; Les instructions d'abord, dans l'ordre de XSTDSP.
+;------------------------------------------------------------
+XRESLST:
+	.shift "CLS"            ; $CC
+	.shift "PSET"           ; $CD
+	.shift "LINE"           ; $CE
+	.shift "BOX"            ; $CF
+	.shift "CIRCLE"         ; $D0
+	.shift "PALETTE"        ; $D1
+	.shift "PAGE"           ; $D2
+	.shift "COPY"           ; $D3
+	.shift "BANK"           ; $D4
+	.shift "COLOR"          ; $D5
+	.shift "LOCATE"         ; $D6
+	.shift "VBL"            ; $D7
+	.shift "POINT"          ; $D8
+	.shift "SOUND"          ; $D9
+	.shift "ENVELOPE"       ; $DA
+	.shift "WAVE"           ; $DB
+	.shift "VOLUME"         ; $DC
+	.shift "SAMPLE"         ; $DD
+	.shift "SHOW"           ; $DE
+	.byte 0
+
+; CRUNCH a parcouru RESLST sans rien trouver : X = début du mot,
+; COUNT = nombre de mots déjà essayés (76), BUFPTR = position de sortie.
+XCRUNCH:
+	LDY #0
+XCR1:
+	LDA $0200,X
+	JSR UPCASE
+	SEC
+	SBC XRESLST,Y
+	BEQ XCR2
+	CMP #128
+	BNE XCR3
+	ORA COUNT               ; dernier caractère : jeton = $80 + COUNT
+	JMP GETBPT
+XCR2:
+	INY
+	INX
+	BNE XCR1
+XCR3:
+	LDX TXTPTR              ; mot suivant
+	INC COUNT
+XCR4:
+	INY
+	LDA XRESLST-1,Y
+	BPL XCR4
+	LDA XRESLST,Y
+	BNE XCR1
+	LDA $0200,X             ; pas un mot-clé : garder le caractère
+	JSR UPCASE
+	JMP GETBPT
+
+; LIST : écrit le mot du jeton A (>= $CC), Y = position dans la ligne
+XLIST:
+	CMP #XDERNIER+1
+	BCS XLST5               ; jeton inconnu
+	SEC
+	SBC #CLSTK-1
+	TAX
+	STY LSTPNT
+	LDY #255
+XLST1:
+	DEX
+	BEQ XLST3
+XLST2:
+	INY
+	LDA XRESLST,Y
+	BPL XLST2
+	BMI XLST1
+XLST3:
+	INY
+	LDA XRESLST,Y
+	BMI XLST4
+	JSR OUTDO
+	BNE XLST3
+XLST4:
+	JMP PRIT4
+XLST5:
+	LDA #'?'
+	JMP PLOOP
+
+;------------------------------------------------------------
+; Lecture des arguments
+;------------------------------------------------------------
+; entier signé : A = octet bas, Y = octet haut
+ARGENT:
+	JSR FRMNUM
+	JSR AYINT
+	LDA FACLO
+	LDY FACMO
+	RTS
+; coordonnée : entier de -8192 à 8191
+ARGCOORD:
+	JSR ARGENT
+	PHA
+	TYA
+	CLC
+	ADC #$20
+	CMP #$40
+	BCS ARGERR
+	PLA
+	RTS
+ARGERR:
+	JMP FCERR               ; ?ILLEGAL QUANTITY ERROR
+VCOORD:
+	JSR CHKCOM
+	JMP ARGCOORD
+; quatre coordonnées -> GX1 GY1 GX2 GY2
+LIRE4:
+	JSR ARGCOORD
+	STA GX1
+	STY GX1+1
+	JSR VCOORD
+	STA GY1
+	STY GY1+1
+	JSR VCOORD
+	STA GX2
+	STY GX2+1
+	JSR VCOORD
+	STA GY2
+	STY GY2+1
+	RTS
+; numéro de page 0-2 -> X
+ARGPAGE:
+	JSR GETBYT
+	CPX #3
+	BCS ARGERR
+	RTS
+
+;------------------------------------------------------------
+; CLS [fond]
+;------------------------------------------------------------
+XCLS:
+	BEQ XCLS1
+	JSR GETBYT
+	STX CONFOND
+XCLS1:
+	LDA #147
+	JMP KCHROUT
+
+;------------------------------------------------------------
+; PSET x,y,couleur
+;------------------------------------------------------------
+XPSET:
+	JSR ARGCOORD
+	STA GX
+	STY GX+1
+	JSR VCOORD
+	STA GY
+	STY GY+1
+	JSR COMBYT
+	STX GCOUL
+	JMP GPLOT
+
+;------------------------------------------------------------
+; LINE x1,y1,x2,y2,couleur
+;------------------------------------------------------------
+XLINE:
+	JSR LIRE4
+	JSR COMBYT
+	STX GCOUL
+	JMP GLINE
+
+;------------------------------------------------------------
+; BOX x1,y1,x2,y2,couleur[,plein]
+;------------------------------------------------------------
+XBOX:
+	JSR LIRE4
+	JSR COMBYT
+	STX GCOUL
+	LDA #0
+	STA GPLEIN
+	JSR CHRGOT
+	CMP #','
+	BNE XBOX1
+	JSR COMBYT
+	STX GPLEIN
+XBOX1:
+	JMP GBOX
+
+;------------------------------------------------------------
+; CIRCLE x,y,rayon,couleur
+;------------------------------------------------------------
+XCIRCLE:
+	JSR ARGCOORD
+	STA GCX
+	STY GCX+1
+	JSR VCOORD
+	STA GCY
+	STY GCY+1
+	JSR VCOORD
+	STA GR
+	STY GR+1
+	TYA
+	BPL XCIR1
+	JMP ARGERR              ; rayon négatif
+XCIR1:
+	JSR COMBYT
+	STX GCOUL
+	JMP GCERCLE
+
+;------------------------------------------------------------
+; PALETTE numéro,rouge,vert,bleu   (0-255 chacun)
+;------------------------------------------------------------
+XPALETTE:
+	JSR GETBYT
+	STX PALIDX
+	JSR COMBYT
+	STX PALDON
+	JSR COMBYT
+	STX PALDON
+	JSR COMBYT
+	STX PALDON
+	RTS
+
+;------------------------------------------------------------
+; PAGE vue[,dessin]
+;------------------------------------------------------------
+XPAGE:
+	JSR ARGPAGE
+	STX VPAGEVUE
+	JSR CHRGOT
+	CMP #','
+	BNE XPAGE1
+	JSR CHKCOM
+	JSR ARGPAGE
+	STX VPAGEDES
+XPAGE1:
+	RTS
+
+;------------------------------------------------------------
+; COPY source,destination   (pages 0-2, par le circuit de copie)
+;------------------------------------------------------------
+XCOPY:
+	JSR ARGPAGE
+	STX GK
+	JSR CHKCOM
+	JSR ARGPAGE
+	LDA PBASE0,X
+	STA DMADST
+	LDA PBASE1,X
+	STA DMADST+1
+	LDA PBASE2,X
+	STA DMADST+2
+	LDX GK
+	LDA PBASE0,X
+	STA DMASRC
+	LDA PBASE1,X
+	STA DMASRC+1
+	LDA PBASE2,X
+	STA DMASRC+2
+	LDA #$00                ; 76 800 octets = $012C00
+	STA DMALEN
+	LDA #$2C
+	STA DMALEN+1
+	LDA #$01
+	STA DMALEN+2
+	LDA #2
+	STA DMACMD
+	RTS
+
+;------------------------------------------------------------
+; BANK n   (banque de mémoire étendue visible en $8000-$9FFF)
+;------------------------------------------------------------
+XBANK:
+	JSR GETBYT
+	STX BANQUE
+	RTS
+
+;------------------------------------------------------------
+; COLOR encre[,fond]   (couleurs du texte)
+;------------------------------------------------------------
+XCOLOR:
+	JSR GETBYT
+	STX CONENC
+	JSR CHRGOT
+	CMP #','
+	BNE XCOL1
+	JSR COMBYT
+	STX CONFOND
+	JSR CHRGOT              ; troisième nombre : 1 = texte sans fond
+	CMP #','
+	BNE XCOL1
+	JSR COMBYT
+	LDA CONCTRL
+	AND #$FB
+	CPX #0
+	BEQ XCOL0
+	ORA #4
+XCOL0:
+	STA CONCTRL
+XCOL1:
+	RTS
+
+;------------------------------------------------------------
+; SHOW n[,page[,palette]] : affiche l'image n (0-24) rangée en mémoire
+; étendue à l'adresse n × 81920 : 768 octets de palette (rouge, vert,
+; bleu), puis 76 800 pixels. palette 0 : garder la palette actuelle.
+;------------------------------------------------------------
+XSHERR:
+	JMP FCERR
+XSHOW:
+	JSR GETBYT
+	CPX #25
+	BCS XSHERR
+	STX GK
+	LDA VPAGEDES
+	STA GTMP
+	LDA #1
+	STA GPLEIN
+	JSR CHRGOT
+	CMP #','
+	BNE XSH1
+	JSR CHKCOM
+	JSR ARGPAGE
+	STX GTMP
+	JSR CHRGOT
+	CMP #','
+	BNE XSH1
+	JSR COMBYT
+	STX GPLEIN
+XSH1:
+	LDA GK                  ; n × $14000 -> KT1 (milieu), KT2 (haut)
+	AND #3
+	LSR A
+	ROR A
+	ROR A
+	STA KT1
+	LDA GK
+	LSR A
+	LSR A
+	CLC
+	ADC GK
+	STA KT2
+	LDA #0
+	STA DMASRC
+	STA DMALEN+2
+	LDA GPLEIN
+	BEQ XSH2
+	LDA KT1                 ; palette : 768 octets vers les couleurs 0-255
+	STA DMASRC+1
+	LDA KT2
+	STA DMASRC+2
+	LDA #0
+	STA DMADST
+	STA DMADST+1
+	STA DMADST+2
+	STA DMALEN
+	LDA #3
+	STA DMALEN+1
+	LDA #7
+	STA DMACMD
+XSH2:
+	CLC                     ; pixels : 76 800 octets vers la page
+	LDA KT1
+	ADC #3
+	STA DMASRC+1
+	LDA KT2
+	ADC #0
+	STA DMASRC+2
+	LDX GTMP
+	LDA PBASE0,X
+	STA DMADST
+	LDA PBASE1,X
+	STA DMADST+1
+	LDA PBASE2,X
+	STA DMADST+2
+	LDA #$00
+	STA DMALEN
+	LDA #$2C
+	STA DMALEN+1
+	LDA #$01
+	STA DMALEN+2
+	LDA #3
+	STA DMACMD
+	RTS
+
+;------------------------------------------------------------
+; LOCATE colonne,rangée   (0-39, 0-23)
+;------------------------------------------------------------
+XLOCATE:
+	JSR GETBYT
+	CPX #40
+	BCS ARGER2
+	STX CONCOL
+	STX TRMPOS
+	JSR COMBYT
+	CPX #24
+	BCS ARGER2
+	STX CONROW
+	RTS
+ARGER2:
+	JMP FCERR
+
+;------------------------------------------------------------
+; WAIT VBL : attend le début de l'image suivante (50 par seconde)
+;------------------------------------------------------------
+KWAITVBL:
+	LDA KIMAGE
+KWV1:
+	WAI
+	CMP KIMAGE
+	BEQ KWV1
+	RTS
+
+;------------------------------------------------------------
+; POINT(x,y) : couleur du pixel, -1 hors de l'écran
+;------------------------------------------------------------
+XPOINT:
+	JSR CHRGET
+	JSR CHKOPN
+	JSR ARGENT
+	STA GX
+	STY GX+1
+	JSR CHKCOM
+	JSR ARGENT
+	STA GY
+	STY GY+1
+	JSR CHKCLS
+	JSR GLIRE
+	BCS XPT1
+	TAY
+	JMP SNGFLT
+XPT1:
+	LDA #$FF
+	TAY
+	JMP GIVAYF
+
+;============================================================
+; Routines de dessin
+;============================================================
+
+; C = 0 si (GX,GY) est dans l'écran
+GDEDANS:
+	LDA GY+1
+	BNE GOUT
+	LDA GY
+	CMP #240
+	BCS GOUT
+	LDA GX+1
+	BEQ GIN
+	CMP #1
+	BNE GOUT
+	LDA GX
+	CMP #64
+	BCS GOUT
+GIN:
+	CLC
+	RTS
+GOUT:
+	SEC
+	RTS
+
+; adresse du pixel (GX,GY) sur la page de dessin :
+; page × 76800 + GY × 320 + GX, dans KT0-KT2 et dans les registres VADR
+GADR:
+	LDA GY                  ; (GY & 3) × 64
+	AND #3
+	LSR A
+	ROR A
+	ROR A
+	STA KT0
+	LDA GY                  ; GY + GY/4 (octet du milieu de GY × 320)
+	LSR A
+	LSR A
+	CLC
+	ADC GY
+	STA KT1
+	LDA #0
+	ROL A
+	STA KT2
+	CLC                     ; + GX
+	LDA KT0
+	ADC GX
+	STA KT0
+	LDA KT1
+	ADC GX+1
+	STA KT1
+	BCC GADR1
+	INC KT2
+GADR1:
+	LDX VPAGEDES            ; + début de la page
+	CLC
+	LDA KT0
+	ADC PBASE0,X
+	STA KT0
+	STA VADR0
+	LDA KT1
+	ADC PBASE1,X
+	STA KT1
+	STA VADR0+1
+	LDA KT2
+	ADC PBASE2,X
+	STA KT2
+	STA VADR0+2
+	RTS
+PBASE0:	.byte $00, $00, $00     ; 0, 76800, 153600
+PBASE1:	.byte $00, $2C, $58
+PBASE2:	.byte $00, $01, $02
+
+; pixel (GX,GY) en GCOUL
+GPLOT:
+	JSR GDEDANS
+	BCS GPRTS
+	JSR GADR
+	LDA GCOUL
+	STA VDONNEE
+GPRTS:
+	RTS
+
+; couleur du pixel (GX,GY) dans A ; C = 1 si hors de l'écran
+GLIRE:
+	JSR GDEDANS
+	BCS GLIR1
+	JSR GADR
+	LDA VDONNEE
+	CLC
+	RTS
+GLIR1:
+	LDA #0
+	RTS
+
+;------------------------------------------------------------
+; GLINE : segment (GX1,GY1)-(GX2,GY2), algorithme de Bresenham
+;------------------------------------------------------------
+GLINE:
+	LDA GY1                 ; segment horizontal : circuit de remplissage
+	CMP GY2
+	BNE GLN1
+	LDA GY1+1
+	CMP GY2+1
+	BNE GLN1
+	LDX #7
+GLN0:
+	LDA GX1,X
+	STA BX1,X
+	DEX
+	BPL GLN0
+	JMP GBOXP
+GLN1:
+	SEC                     ; dx = |x2 - x1|, sx = signe
+	LDA GX2
+	SBC GX1
+	STA GDX
+	LDA GX2+1
+	SBC GX1+1
+	STA GDX+1
+	BMI GL1
+	LDA #1
+	STA GSX
+	JMP GL2
+GL1:
+	LDA #$FF
+	STA GSX
+	SEC
+	LDA #0
+	SBC GDX
+	STA GDX
+	LDA #0
+	SBC GDX+1
+	STA GDX+1
+GL2:
+	SEC                     ; dy = -|y2 - y1|, sy = signe
+	LDA GY2
+	SBC GY1
+	STA GDY
+	LDA GY2+1
+	SBC GY1+1
+	STA GDY+1
+	BMI GL3
+	LDA #1
+	STA GSY
+	SEC
+	LDA #0
+	SBC GDY
+	STA GDY
+	LDA #0
+	SBC GDY+1
+	STA GDY+1
+	JMP GL4
+GL3:
+	LDA #$FF
+	STA GSY
+GL4:
+	CLC                     ; err = dx + dy
+	LDA GDX
+	ADC GDY
+	STA GERR
+	LDA GDX+1
+	ADC GDY+1
+	STA GERR+1
+	LDA GX1                 ; point de départ
+	STA GX
+	LDA GX1+1
+	STA GX+1
+	LDA GY1
+	STA GY
+	LDA GY1+1
+	STA GY+1
+GLBOU:
+	JSR GPLOT
+	LDA GX                  ; arrivé ?
+	CMP GX2
+	BNE GL5
+	LDA GX+1
+	CMP GX2+1
+	BNE GL5
+	LDA GY
+	CMP GY2
+	BNE GL5
+	LDA GY+1
+	CMP GY2+1
+	BNE GL5
+	RTS
+GL5:
+	LDA GERR                ; e2 = 2 × err
+	ASL A
+	STA GE2
+	LDA GERR+1
+	ROL A
+	STA GE2+1
+	SEC                     ; si e2 >= dy : err += dy, x += sx
+	LDA GE2
+	SBC GDY
+	LDA GE2+1
+	SBC GDY+1
+	BVC GL6
+	EOR #$80
+GL6:
+	BMI GL8
+	CLC
+	LDA GERR
+	ADC GDY
+	STA GERR
+	LDA GERR+1
+	ADC GDY+1
+	STA GERR+1
+	LDA GSX
+	BMI GL7
+	INC GX
+	BNE GL8
+	INC GX+1
+	JMP GL8
+GL7:
+	LDA GX
+	BNE GL7A
+	DEC GX+1
+GL7A:
+	DEC GX
+GL8:
+	SEC                     ; si e2 <= dx : err += dx, y += sy
+	LDA GDX
+	SBC GE2
+	LDA GDX+1
+	SBC GE2+1
+	BVC GL9
+	EOR #$80
+GL9:
+	BPL GL9A
+	JMP GLBOU
+GL9A:
+	CLC
+	LDA GERR
+	ADC GDX
+	STA GERR
+	LDA GERR+1
+	ADC GDX+1
+	STA GERR+1
+	LDA GSY
+	BMI GL10
+	INC GY
+	BNE GL9B
+	INC GY+1
+GL9B:
+	JMP GLBOU
+GL10:
+	LDA GY
+	BNE GL10A
+	DEC GY+1
+GL10A:
+	DEC GY
+	JMP GLBOU
+
+;------------------------------------------------------------
+; GBOX : rectangle (GX1,GY1)-(GX2,GY2)
+;------------------------------------------------------------
+GBOX:
+	LDX #7
+GB0:
+	LDA GX1,X
+	STA BX1,X
+	STA OX1,X
+	DEX
+	BPL GB0
+	LDA GPLEIN
+	BNE GBOXP
+	LDA #0                  ; contour : quatre segments
+	STA GK
+GBL:
+	LDY #0
+GBL1:
+	LDX GK
+	LDA SEGS,X
+	TAX
+	LDA OX1,X
+	STA GX1,Y
+	LDA OX1+1,X
+	STA GX1+1,Y
+	INC GK
+	INY
+	INY
+	CPY #8
+	BNE GBL1
+	JSR GLINE
+	LDA GK
+	CMP #16
+	BNE GBL
+	RTS
+SEGS:	.byte 0,2,4,2, 4,2,4,6, 4,6,0,6, 0,6,0,2
+GBRT0:
+	RTS
+
+; rectangle plein : une ligne du circuit de remplissage par rangée
+GBOXP:
+	LDX #0                  ; mettre x et y dans l'ordre
+	JSR ORDONNER
+	LDX #2
+	JSR ORDONNER
+	LDA BX2+1               ; entièrement hors de l'écran ?
+	BMI GBRT0
+	LDA BY2+1
+	BMI GBRT0
+	LDA BY1+1
+	BMI GBY1
+	BNE GBRT0
+	LDA BY1
+	CMP #240
+	BCS GBRT0
+GBY1:
+	LDA BX1+1
+	BMI GBP0
+	BEQ GBP0
+	CMP #1
+	BNE GBRT0
+	LDA BX1
+	CMP #64
+	BCS GBRT0
+GBP0:
+	LDX #0                  ; ramener dans l'écran
+	JSR CLIPX
+	LDX #4
+	JSR CLIPX
+	LDX #2
+	JSR CLIPY
+	LDX #6
+	JSR CLIPY
+	SEC                     ; longueur = x2 - x1 + 1
+	LDA BX2
+	SBC BX1
+	STA GLEN
+	LDA BX2+1
+	SBC BX1+1
+	STA GLEN+1
+	INC GLEN
+	BNE GBP1
+	INC GLEN+1
+GBP1:
+	LDA BY1
+	STA GYL
+GBP2:
+	LDA BX1
+	STA GX
+	LDA BX1+1
+	STA GX+1
+	LDA GYL
+	STA GY
+	LDA #0
+	STA GY+1
+	JSR GADR
+	LDA KT0
+	STA DMADST
+	LDA KT1
+	STA DMADST+1
+	LDA KT2
+	STA DMADST+2
+	LDA GLEN
+	STA DMALEN
+	LDA GLEN+1
+	STA DMALEN+1
+	LDA #0
+	STA DMALEN+2
+	LDA GCOUL
+	STA DMAVAL
+	LDA #1
+	STA DMACMD
+	LDA GYL
+	CMP BY2
+	BEQ GBRTS
+	INC GYL
+	JMP GBP2
+GBRTS:
+	RTS
+
+; échange BX1+X et BX2+X si BX1+X > BX2+X (signé)
+ORDONNER:
+	SEC
+	LDA BX2,X
+	SBC BX1,X
+	LDA BX2+1,X
+	SBC BX1+1,X
+	BVC ORD1
+	EOR #$80
+ORD1:
+	BPL ORD2
+	LDA BX1,X
+	LDY BX2,X
+	STA BX2,X
+	TYA
+	STA BX1,X
+	LDA BX1+1,X
+	LDY BX2+1,X
+	STA BX2+1,X
+	TYA
+	STA BX1+1,X
+ORD2:
+	RTS
+
+; borne BX1+X dans 0-319
+CLIPX:
+	LDA BX1+1,X
+	BMI CLZ
+	BEQ CLRTS
+	CMP #1
+	BNE CLMX
+	LDA BX1,X
+	CMP #64
+	BCC CLRTS
+CLMX:
+	LDA #<319
+	STA BX1,X
+	LDA #>319
+	STA BX1+1,X
+	RTS
+CLZ:
+	LDA #0
+	STA BX1,X
+	STA BX1+1,X
+CLRTS:
+	RTS
+; borne BX1+X dans 0-239
+CLIPY:
+	LDA BX1+1,X
+	BMI CLZ
+	BNE CLMY
+	LDA BX1,X
+	CMP #240
+	BCC CLRTS
+CLMY:
+	LDA #239
+	STA BX1,X
+	LDA #0
+	STA BX1+1,X
+	RTS
+
+;------------------------------------------------------------
+; GCERCLE : cercle de centre (GCX,GCY) et de rayon GR
+; (algorithme du point milieu, huit points symétriques)
+;------------------------------------------------------------
+GCERCLE:
+	LDA GR                  ; x = r, y = 0, err = 1 - r
+	STA CXV
+	LDA GR+1
+	STA CXV+1
+	LDA #0
+	STA CYV
+	STA CYV+1
+	SEC
+	LDA #1
+	SBC GR
+	STA GERR
+	LDA #0
+	SBC GR+1
+	STA GERR+1
+GCL:
+	LDA CXV+1               ; tant que x >= y
+	CMP CYV+1
+	BCC GCFIN
+	BNE GC1
+	LDA CXV
+	CMP CYV
+	BCC GCFIN
+GC1:
+	JSR PLOT8
+	INC CYV                 ; y = y + 1
+	BNE GC2
+	INC CYV+1
+GC2:
+	LDA GERR+1
+	BPL GC3
+	LDA CYV                 ; err < 0 : err += 2y + 1
+	ASL A
+	STA CT0
+	LDA CYV+1
+	ROL A
+	STA CT1
+	SEC
+	LDA GERR
+	ADC CT0
+	STA GERR
+	LDA GERR+1
+	ADC CT1
+	STA GERR+1
+	JMP GCL
+GC3:
+	LDA CXV                 ; sinon x = x - 1 ; err += 2(y - x) + 1
+	BNE GC4
+	DEC CXV+1
+GC4:
+	DEC CXV
+	SEC
+	LDA CYV
+	SBC CXV
+	STA CT0
+	LDA CYV+1
+	SBC CXV+1
+	STA CT1
+	ASL CT0
+	ROL CT1
+	SEC
+	LDA GERR
+	ADC CT0
+	STA GERR
+	LDA GERR+1
+	ADC CT1
+	STA GERR+1
+	JMP GCL
+GCFIN:
+	RTS
+
+PLOT8:
+	SEC                     ; -x et -y
+	LDA #0
+	SBC CXV
+	STA GV+2
+	LDA #0
+	SBC CXV+1
+	STA GV+3
+	SEC
+	LDA #0
+	SBC CYV
+	STA GV+6
+	LDA #0
+	SBC CYV+1
+	STA GV+7
+	LDX #7
+P8L:
+	STX GK
+	LDY COMBX,X
+	CLC
+	LDA GCX
+	ADC GV,Y
+	STA GX
+	LDA GCX+1
+	ADC GV+1,Y
+	STA GX+1
+	LDY COMBY,X
+	CLC
+	LDA GCY
+	ADC GV,Y
+	STA GY
+	LDA GCY+1
+	ADC GV+1,Y
+	STA GY+1
+	JSR GPLOT
+	LDX GK
+	DEX
+	BPL P8L
+	RTS
+COMBX:	.byte 0,2,0,2,4,6,4,6
+COMBY:	.byte 4,4,6,6,0,0,2,2

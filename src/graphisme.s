@@ -91,8 +91,10 @@ BLCMD    = IO+$CF       ; 1 : copier
 ; circuit des polygones
 POLX     = IO+$D0       ; x du sommet (2 octets, signé)
 POLYY    = IO+$D2       ; y du sommet (2 octets, signé)
-POLCMD   = IO+$D4       ; 1 ajouter, 2 remplir, 3 contour, 4 vider
+POLCMD   = IO+$D4       ; 1 ajouter, 2 remplir, 3 contour, 4 vider, 5 peindre, 6 cercle, 7 disque, 8 segment
 POLCOUL  = IO+$D5       ; couleur
+POLRAY   = IO+$D7       ; rayon d'un cercle (2 octets, signé)
+POLX2    = IO+$D9       ; extrémité d'un segment : x (2 octets), puis y (2 octets)
 ; circuit du texte au pixel près
 TXX      = IO+$E0       ; x (2 octets, signé ; avance après chaque caractère)
 TXY      = IO+$E2       ; y (2 octets, signé)
@@ -1036,162 +1038,21 @@ GLIR1:
 ; GLINE : segment (GX1,GY1)-(GX2,GY2), algorithme de Bresenham
 ;------------------------------------------------------------
 GLINE:
-	LDA GY1                 ; segment horizontal : circuit de remplissage
-	CMP GY2
-	BNE GLN1
-	LDA GY1+1
-	CMP GY2+1
-	BNE GLN1
-	LDX #7
+	; confié au circuit des polygones (commande 8), qui suit le même algorithme
+	; de Bresenham : err = dx + dy, e2 = 2 err, pas en x si e2 >= dy, en y si e2 <= dx
+	LDX #3
 GLN0:
-	LDA GX1,X
-	STA BX1,X
+	LDA GX1,X               ; GX1, GY1 -> POLX, POLYY
+	STA POLX,X
+	LDA GX2,X               ; GX2, GY2 -> POLX2, POLY2
+	STA POLX2,X
 	DEX
 	BPL GLN0
-	JMP GBOXP
-GLN1:
-	SEC                     ; dx = |x2 - x1|, sx = signe
-	LDA GX2
-	SBC GX1
-	STA GDX
-	LDA GX2+1
-	SBC GX1+1
-	STA GDX+1
-	BMI GL1
-	LDA #1
-	STA GSX
-	JMP GL2
-GL1:
-	LDA #$FF
-	STA GSX
-	SEC
-	LDA #0
-	SBC GDX
-	STA GDX
-	LDA #0
-	SBC GDX+1
-	STA GDX+1
-GL2:
-	SEC                     ; dy = -|y2 - y1|, sy = signe
-	LDA GY2
-	SBC GY1
-	STA GDY
-	LDA GY2+1
-	SBC GY1+1
-	STA GDY+1
-	BMI GL3
-	LDA #1
-	STA GSY
-	SEC
-	LDA #0
-	SBC GDY
-	STA GDY
-	LDA #0
-	SBC GDY+1
-	STA GDY+1
-	JMP GL4
-GL3:
-	LDA #$FF
-	STA GSY
-GL4:
-	CLC                     ; err = dx + dy
-	LDA GDX
-	ADC GDY
-	STA GERR
-	LDA GDX+1
-	ADC GDY+1
-	STA GERR+1
-	LDA GX1                 ; point de départ
-	STA GX
-	LDA GX1+1
-	STA GX+1
-	LDA GY1
-	STA GY
-	LDA GY1+1
-	STA GY+1
-GLBOU:
-	JSR GPLOT
-	LDA GX                  ; arrivé ?
-	CMP GX2
-	BNE GL5
-	LDA GX+1
-	CMP GX2+1
-	BNE GL5
-	LDA GY
-	CMP GY2
-	BNE GL5
-	LDA GY+1
-	CMP GY2+1
-	BNE GL5
+	LDA GCOUL
+	STA POLCOUL
+	LDA #8
+	STA POLCMD
 	RTS
-GL5:
-	LDA GERR                ; e2 = 2 × err
-	ASL A
-	STA GE2
-	LDA GERR+1
-	ROL A
-	STA GE2+1
-	SEC                     ; si e2 >= dy : err += dy, x += sx
-	LDA GE2
-	SBC GDY
-	LDA GE2+1
-	SBC GDY+1
-	BVC GL6
-	EOR #$80
-GL6:
-	BMI GL8
-	CLC
-	LDA GERR
-	ADC GDY
-	STA GERR
-	LDA GERR+1
-	ADC GDY+1
-	STA GERR+1
-	LDA GSX
-	BMI GL7
-	INC GX
-	BNE GL8
-	INC GX+1
-	JMP GL8
-GL7:
-	LDA GX
-	BNE GL7A
-	DEC GX+1
-GL7A:
-	DEC GX
-GL8:
-	SEC                     ; si e2 <= dx : err += dx, y += sy
-	LDA GDX
-	SBC GE2
-	LDA GDX+1
-	SBC GE2+1
-	BVC GL9
-	EOR #$80
-GL9:
-	BPL GL9A
-	JMP GLBOU
-GL9A:
-	CLC
-	LDA GERR
-	ADC GDX
-	STA GERR
-	LDA GERR+1
-	ADC GDX+1
-	STA GERR+1
-	LDA GSY
-	BMI GL10
-	INC GY
-	BNE GL9B
-	INC GY+1
-GL9B:
-	JMP GLBOU
-GL10:
-	LDA GY
-	BNE GL10A
-	DEC GY+1
-GL10A:
-	DEC GY
-	JMP GLBOU
 
 ;------------------------------------------------------------
 ; GBOX : rectangle (GX1,GY1)-(GX2,GY2)
@@ -1380,187 +1241,28 @@ CLMY:
 ; Les pixels sont carrés (320 × 200 en 16/10) : le cercle est rond.
 ;------------------------------------------------------------
 GCERCLE:
-	LDA GR+1                ; rayon négatif : rien ; rayon 0 : le centre seul
-	BMI GCRTS
-	ORA GR
-	BNE GCR1
+	; confié au circuit des polygones (commandes 6 cercle et 7 disque),
+	; qui suit le même algorithme du point milieu : x = r, y = 0, err = 1 - r
 	LDA GCX
-	STA GX
+	STA POLX
 	LDA GCX+1
-	STA GX+1
+	STA POLX+1
 	LDA GCY
-	STA GY
+	STA POLYY
 	LDA GCY+1
-	STA GY+1
-	JMP GPLOT
-GCRTS:
-	RTS
-GCR1:
-	LDA GR                  ; x = r, y = 0, err = 1 - r
-	STA CXV
+	STA POLYY+1
+	LDA GR
+	STA POLRAY
 	LDA GR+1
-	STA CXV+1
-	LDA #0
-	STA CYV
-	STA CYV+1
-	SEC
+	STA POLRAY+1
+	LDA GCOUL
+	STA POLCOUL
+	LDA GPLEIN
+	BEQ GCR1
 	LDA #1
-	SBC GR
-	STA GERR
-	LDA #0
-	SBC GR+1
-	STA GERR+1
-GCL:
-	LDA CXV+1               ; tant que x >= y
-	CMP CYV+1
-	BCC GCFIN
-	BNE GC1
-	LDA CXV
-	CMP CYV
-	BCC GCFIN
-GC1:
-	JSR PLOT8
-	INC CYV                 ; y = y + 1
-	BNE GC2
-	INC CYV+1
-GC2:
-	LDA GERR+1
-	BPL GC3
-	LDA CYV                 ; err < 0 : err += 2y + 1
-	ASL A
-	STA CT0
-	LDA CYV+1
-	ROL A
-	STA CT1
-	SEC
-	LDA GERR
-	ADC CT0
-	STA GERR
-	LDA GERR+1
-	ADC CT1
-	STA GERR+1
-	JMP GCL
-GC3:
-	LDA CXV                 ; sinon x = x - 1 ; err += 2(y - x) + 1
-	BNE GC4
-	DEC CXV+1
-GC4:
-	DEC CXV
-	SEC
-	LDA CYV
-	SBC CXV
-	STA CT0
-	LDA CYV+1
-	SBC CXV+1
-	STA CT1
-	ASL CT0
-	ROL CT1
-	SEC
-	LDA GERR
-	ADC CT0
-	STA GERR
-	LDA GERR+1
-	ADC CT1
-	STA GERR+1
-	JMP GCL
-GCFIN:
-	RTS
-
-PLOT8:
-	SEC                     ; -x et -y
-	LDA #0
-	SBC CXV
-	STA GV+2
-	LDA #0
-	SBC CXV+1
-	STA GV+3
-	SEC
-	LDA #0
-	SBC CYV
-	STA GV+6
-	LDA #0
-	SBC CYV+1
-	STA GV+7
-	LDA GPLEIN              ; disque : quatre rangées au lieu de huit points
-	BEQ P8P
-	JMP PLOT8F
-P8P:
-	LDX #7
-P8L:
-	STX GK
-	LDY COMBX,X
+GCR1:
 	CLC
-	LDA GCX
-	ADC GV,Y
-	STA GX
-	LDA GCX+1
-	ADC GV+1,Y
-	STA GX+1
-	LDY COMBY,X
-	CLC
-	LDA GCY
-	ADC GV,Y
-	STA GY
-	LDA GCY+1
-	ADC GV+1,Y
-	STA GY+1
-	JSR GPLOT
-	LDX GK
-	DEX
-	BPL P8L
+	ADC #6                  ; 6 cercle, 7 disque
+	STA POLCMD
 	RTS
-COMBX:	.byte 0,2,0,2,4,6,4,6
-COMBY:	.byte 4,4,6,6,0,0,2,2
-
-; disque : rangées GCY ± y de GCX - x à GCX + x, et GCY ± x de
-; GCX - y à GCX + y, tracées par le circuit de remplissage (GBOXP)
-PLOT8F:
-	LDA #0
-	STA GK
-P8F1:
-	LDX GK
-	LDY FILDX,X
-	SEC
-	LDA GCX
-	SBC GV,Y
-	STA BX1
-	LDA GCX+1
-	SBC GV+1,Y
-	STA BX1+1
-	CLC
-	LDA GCX
-	ADC GV,Y
-	STA BX2
-	LDA GCX+1
-	ADC GV+1,Y
-	STA BX2+1
-	LDY FILDY,X
-	CLC
-	LDA GCY
-	ADC GV,Y
-	STA BY1
-	STA BY2
-	LDA GCY+1
-	ADC GV+1,Y
-	STA BY1+1
-	STA BY2+1
-	JSR GBOXP
-	INC GK
-	LDA GK
-	CMP #2                  ; les rangées GCY ± x ne changent qu'avec x :
-	BNE P8F2                ; on ne les trace qu'au dernier pas de chaque x
-	LDA GERR+1              ; err >= 0 : x va diminuer
-	BPL P8F1
-	LDA CYV                 ; ou dernier tour de la boucle (y >= x)
-	CMP CXV
-	LDA CYV+1
-	SBC CXV+1
-	BCS P8F1
-	RTS
-P8F2:
-	CMP #4
-	BNE P8F1
-	RTS
-FILDX:	.byte 0,0,4,4
-FILDY:	.byte 4,6,0,2
 

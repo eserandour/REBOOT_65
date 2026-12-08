@@ -367,5 +367,40 @@ essai('LIST des mots du son', '10 sound 0,440,5:envelope 0,1,2,3,4\n20 wave 0,2,
   verif('RAMP, WIPE, PAINT, MOUSE dans .bas', m.programmeEnTexte() === '10 RAMP 1,2,3,4,5,6,7,8:WIPE 1,2,3:PAINT 1,2,3:PRINTMOUSE(0)\n', m);
 }
 
+{
+  // CIRCLE et CIRCLE plein, faits par le circuit : exactement les pixels de l'ancienne
+  // routine en ROM (empreintes relevées avec elle, page 1, après chaque cercle)
+  const crypto = require('crypto');
+  const m = demarrer(), cas = [];
+  for (const [x, y, r] of [[160,100,0],[160,100,1],[160,100,2],[160,100,3],[100,80,7],[160,100,50],[160,100,99],[160,100,200],[0,0,40],[319,199,33],[-20,50,30],[150,-30,45],[160,100,400],[5,190,12],[200,20,17]])
+    for (const f of [0, 1]) cas.push([x, y, r, f]);
+  let prog = '10 page 0,1\n', n = 20;
+  cas.forEach(([x, y, r, f], i) => { prog += `${n} cls 0:circle ${x},${y},${r},${(i % 250) + 1}${f ? ',1' : ''}:gosub 900\n`; n += 10; });
+  prog += '890 page 0,0:end\n900 k=k+1:poke 896,k:wait vbl:wait vbl:return\nrun\n';
+  const sommes = []; let der = 0;
+  m.surImage = () => { const k = m.ram[896]; if (k !== der) { der = k; sommes.push(crypto.createHash('md5').update(m.vram.subarray(65536, 65536 + 64000)).digest('hex').slice(0, 8)); } };
+  m.taper(prog, 0.05); m.executer(8000000 * 3);
+  verif('CIRCLE : mêmes pixels que la routine d\'origine', sommes.join(' ') === 'ab9f5390 355fd8c4 a05993ac d54a6d11 dc0f76f4 931ee1db aa420434 59d6a523 869b4963 35a1e4e7 c22cee64 2dfe90f3 8f71c05e ee8d2dd0 cf7cf997 3ed392a7 1c59273f ccd5188b 81fea630 d314bfa4 2539a8ee 3c87bfb7 4d077b5d d891b763 cf7cf997 0daf7ad5 2551553c f532e92e 2f91429a e4b7ce00', m);
+}
+
+{
+  // LINE et BOX, faits par le circuit : exactement les pixels de l'ancienne routine
+  // en ROM (empreintes relevées avec elle) ; un segment très long ne bloque plus
+  const crypto = require('crypto');
+  const m = demarrer();
+  const cas = [[0,0,319,199],[319,0,0,199],[10,10,10,10],[5,100,300,100],[300,50,5,50],[160,-50,160,250],[-100,-30,400,260],[50,180,60,20],[200,10,13,17],[0,0,1,199],[0,199,319,198],[100,100,103,180],[310,5,-20,40],[17,33,250,170]];
+  let prog = '10 page 0,1\n', n = 20;
+  cas.forEach(([a, b, c, d], i) => { prog += `${n} cls 0:line ${a},${b},${c},${d},${i + 1}:gosub 900\n`; n += 10; });
+  cas.forEach(([a, b, c, d], i) => { prog += `${n} cls 0:box ${a},${b},${c},${d},${i + 1}:gosub 900\n`; n += 10; });
+  prog += '890 page 0,0:end\n900 k=k+1:poke 896,k:wait vbl:wait vbl:return\nrun\n';
+  const sommes = []; let der = 0;
+  m.surImage = () => { const k = m.ram[896]; if (k !== der) { der = k; sommes.push(crypto.createHash('md5').update(m.vram.subarray(65536, 65536 + 64000)).digest('hex').slice(0, 8)); } };
+  m.taper(prog, 0.05); m.executer(8000000 * 3);
+  verif('LINE, BOX : mêmes pixels que la routine d\'origine', sommes.join(' ') === '8bb42424 bf98985b bac1ad6f 4f49dcec 4e5a18b7 a63900b0 20f234b3 3e983dbb 99173b01 934f4ed0 12b99748 23e50ba8 774c7ce7 123451f6 6044ac3c b675d404 bac1ad6f 4f49dcec 4e5a18b7 a63900b0 cf7cf997 4e50f259 25011050 a61ee1ae 80ab1e8e 515dc052 73bd51fa b520779f', m);
+  m.surImage = null;
+  m.taper('new\nline -8000,100,8000,101,3:print "fini"\n', 0.5);
+  verif('LINE : segment très long', m.ecran().includes('\nfini\n'), m);
+}
+
 console.log(ok + ' vérifications réussies, ' + ko + ' échec(s).');
 process.exit(ko ? 1 : 0);

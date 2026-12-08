@@ -18,7 +18,7 @@ let m = demarrer(); enregistrer(m, 'demarrage');
 m = demarrer(); m.taper('10 print "Bonjour, ÉLÈVE !"\n20 goto 10\nrun\n', 0.3); m.appuyerStop(); m.attendre(0.2); enregistrer(m, 'bonjour');
 m = demarrer(); m.taper('10 cls 0\n20 for i=0 to 35\n30 a=i*3.14159/18\n40 circle 160+45*cos(a),100+45*sin(a),45,32+i*6\n50 next\nrun\n', 3); enregistrer(m, 'rosace');
 m = demarrer(); m.taper(lire('cycle.bas') + 'run\n', 6); enregistrer(m, 'cycle');
-m = demarrer(); m.taper(lire('primitives.bas') + 'run\n', 0.05); m.executer(8000000 * 30); enregistrer(m, 'primitives');
+m = demarrer(); m.taper(lire('primitives.bas') + 'run\n', 0.05); m.executer(8000000 * 27.5); enregistrer(m, 'primitives');
 m = demarrer(); m.taper(lire('sprites.bas') + 'run\n', 0.05); m.executer(8000000 * 4); enregistrer(m, 'sprites');
 m = demarrer(); m.taper(lire('police.bas') + 'run\n', 0.05); m.executer(8000000 * 29); enregistrer(m, 'police');
 m = demarrer(); m.taper(lire('transitions.bas') + 'run\n', 0.05); m.executer(8000000 * 12); enregistrer(m, 'transitions');

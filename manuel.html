@@ -37,7 +37,7 @@
 <main>
 <header class="entete">
   <h1><a href="index.html" title="Lancer la machine">REBOOT 65</a></h1>
-  <p class="sous-titre">Ordinateur virtuel 8 bits entièrement libre, dans le navigateur. Version 2026.12.08zc · <span class="ici" aria-current="page">Manuel</span> · <a href="doc/assembleur/programmer-en-assembleur.pdf" target="_blank" rel="noopener">Programmer en assembleur</a> (PDF)</p>
+  <p class="sous-titre">Ordinateur virtuel 8 bits entièrement libre, dans le navigateur. Version 2026.12.08zg · <span class="ici" aria-current="page">Manuel</span> · <a href="doc/assembleur/programmer-en-assembleur.pdf" target="_blank" rel="noopener">Programmer en assembleur</a> (PDF)</p>
 </header>
 <p class="lancer"><a href="index.html">▶ Lancer la machine</a></p>
 <p class="sommaire"><a href="#la-machine-en-bref">La machine en bref</a> <a href="#premiers-pas">Premiers pas</a> <a href="#le-basic">Le BASIC</a> <a href="#dessiner">Dessiner</a> <a href="#images">Images</a> <a href="#son">Son</a> <a href="#fichiers-de-donnees">Fichiers de données</a> <a href="#assembleur">Assembleur</a> <a href="#publier-une-uvre">Publier une œuvre</a> <a href="#memento-des-instructions-ajoutees">Mémento des instructions ajoutées</a> <a href="#licences">Licences</a></p>
@@ -116,6 +116,10 @@ RUN</code></pre>
 40 FOR T=0 TO 255 STEP 5:WAIT VBL:FADE 0,T:NEXT</code></pre>
 <p>Ce programme garde la palette actuelle en A, met une palette toute noire en B, et fond l'écran au noir en une seconde. L'exemple <code>cycle</code> reprend ainsi la scène 4 du moteur DOS : cycle à droite, cycle à gauche, puis fondu vers une palette rouge.</p>
 <p>L'exemple <code>primitives</code> du menu <strong>Exemples</strong> mêle tout cela en mouvement, en cinq tableaux : une spirale de lignes, un « qix » (une ligne qui rebondit en laissant une traîne qu'elle efface derrière elle), des polygones qui tournent en rétrécissant, un tunnel de disques pleins, des ronds dans l'eau avec des points qui scintillent. Chaque image n'ajoute que quelques traits ; <code>ROTATE</code> fait couler les couleurs et <code>FADE</code> fait les fondus entre les tableaux. C'est la bonne manière d'animer en BASIC : redessiner tout l'écran à chaque image serait trop lent pour un BASIC de 1978, même à 8 MHz.</p>
+<p>Pour un mouvement régulier, chaque pas doit durer exactement le même nombre d'images. <code>WAIT VBL</code> seul ne suffit pas : un pas un peu trop long en rate une, et l'animation saute. L'exemple tient le rythme avec le compteur d'images, à l'adresse 769, qui augmente de 1 cinquante fois par seconde : il attend que <code>NI</code> images soient passées depuis le pas précédent (une pour la spirale, trois pour les polygones, plus longs à calculer), et il ne prend jamais de retard.</p>
+<pre><code>170 WV=(WV+NI) AND 255
+172 DV=(PEEK(769)-WV) AND 255:IF DV&gt;127 THEN WAIT VBL:GOTO 172
+174 IF DV THEN WV=PEEK(769)</code></pre>
 <figure><img src="doc/images/primitives.png" alt="Primitives : des polygones pleins qui tournent"></figure>
 <h3 id="animer-sans-scintillement">Animer sans scintillement</h3>
 <p>La machine a quatre pages d'écran (0 à 3). <code>PAGE vue,dessin</code> choisit celle que l'on voit et celle où l'on dessine. On dessine sur la page cachée, puis on la montre d'un coup, au début d'une image (<code>WAIT VBL</code> attend l'image suivante, cinquante fois par seconde) :</p>

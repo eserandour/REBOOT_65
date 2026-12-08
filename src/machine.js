@@ -404,7 +404,7 @@ class Machine {
     this.hasard = 0x2F6B;
     this.dma = {dst: 0, src: 0, n: 0, val: 0};
     this.blit = {src: 0, mode: 0, pas: 0, l: 0, h: 0, x: 0, y: 0, cle: 0};
-    this.poly = {x: 0, y: 0, coul: 0, pts: []};
+    this.poly = {x: 0, y: 0, coul: 0, pts: [], rayon: 0, x2: 0, y2: 0};
     this.txt = {x: 0, y: 0, encre: 1, fond: 0, mode: 1, taille: 1};
     this.rampe = {de: 0, a: 0, c1: [0, 0, 0], c2: [0, 0, 0]};
     this.volet = {actif: false, vers: 0, effet: 0, duree: 0, t: 0, de: 0};
@@ -557,6 +557,9 @@ class Machine {
       case 0xD0: case 0xD1: this.poly.x = octet2(this.poly.x, r - 0xD0, v); return;
       case 0xD2: case 0xD3: this.poly.y = octet2(this.poly.y, r - 0xD2, v); return;
       case 0xD5: this.poly.coul = v; return;
+      case 0xD7: case 0xD8: this.poly.rayon = octet2(this.poly.rayon, r - 0xD7, v); return;
+      case 0xD9: case 0xDA: this.poly.x2 = octet2(this.poly.x2, r - 0xD9, v); return;
+      case 0xDB: case 0xDC: this.poly.y2 = octet2(this.poly.y2, r - 0xDB, v); return;
       case 0xD4: this.commandePolygone(v); return;
       // texte au pixel près
       case 0xE0: case 0xE1: this.txt.x = octet2(this.txt.x, r - 0xE0, v); return;
@@ -738,6 +741,13 @@ class Machine {
     if (c === 1) { if (p.pts.length < 256) p.pts.push([(p.x << 16) >> 16, (p.y << 16) >> 16]); return; }
     if (c === 4) { p.pts = []; return; }
     if (c === 5) { this.cpu.cycles += this.peindre((p.x << 16) >> 16, (p.y << 16) >> 16, p.coul) + 16; return; }
+    if (c === 8) {
+      // segment de (x, y) à (x2, y2) : algorithme de Bresenham, le même que l'ancienne routine en ROM
+      const P = (this.pageDessin & 3) * ECART_PAGE, s16 = v => (v << 16) >> 16;
+      this.cpu.cycles += this.segment(s16(p.x), s16(p.y), s16(p.x2), s16(p.y2), p.coul, P) + 16;
+      return;
+    }
+    if (c === 6 || c === 7) { this.cpu.cycles += this.cercle((p.x << 16) >> 16, (p.y << 16) >> 16, (p.rayon << 16) >> 16, p.coul, c === 7) + 16; return; }
     const pts = p.pts, n = pts.length, V = this.vram, P = (this.pageDessin & 3) * ECART_PAGE;
     let cout = 0;
     if (c === 2 && n >= 3) {
@@ -773,6 +783,35 @@ class Machine {
       p.pts = [];
     } else if (c === 2 || c === 3) p.pts = [];
     this.cpu.cycles += cout + 16;
+  }
+  // ---- cercle (algorithme du point milieu, le même que l'ancienne routine en ROM :
+  // mêmes pixels) ; plein : rangées horizontales. Renvoie le coût en cycles.
+  cercle(cx, cy, r, c, plein) {
+    if (r < 0) return 0;
+    const V = this.vram, P = (this.pageDessin & 3) * ECART_PAGE;
+    let n = 0;
+    const point = (x, y) => { if (x >= 0 && x < L && y >= 0 && y < H) V[P + y * L + x] = c; n++; };
+    const rangee = (x1, x2, y) => {
+      if (y < 0 || y >= H) return;
+      if (x1 < 0) x1 = 0;
+      if (x2 > L - 1) x2 = L - 1;
+      if (x2 >= x1) { V.fill(c, P + y * L + x1, P + y * L + x2 + 1); n += x2 - x1 + 1; }
+    };
+    let x = r, y = 0, err = 1 - r;
+    while (x >= y) {
+      if (plein) {
+        rangee(cx - x, cx + x, cy + y); rangee(cx - x, cx + x, cy - y);
+        if (err >= 0 || y >= x) { rangee(cx - y, cx + y, cy + x); rangee(cx - y, cx + y, cy - x); }
+      } else {
+        point(cx + x, cy + y); point(cx - x, cy + y); point(cx + x, cy - y); point(cx - x, cy - y);
+        point(cx + y, cy + x); point(cx - y, cy + x); point(cx + y, cy - x); point(cx - y, cy - x);
+      }
+      n += 4;
+      y++;
+      if (err < 0) err += 2 * y + 1;
+      else { x--; err += 2 * (y - x) + 1; }
+    }
+    return n;
   }
   segment(x0, y0, x1, y1, c, P) {
     const dx = Math.abs(x1 - x0), dy = -Math.abs(y1 - y0), sx = x0 < x1 ? 1 : -1, sy = y0 < y1 ? 1 : -1;

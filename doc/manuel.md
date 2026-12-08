@@ -180,6 +180,14 @@ Ce programme garde la palette actuelle en A, met une palette toute noire en B, e
 
 L'exemple `primitives` du menu **Exemples** mêle tout cela en mouvement, en cinq tableaux : une spirale de lignes, un « qix » (une ligne qui rebondit en laissant une traîne qu'elle efface derrière elle), des polygones qui tournent en rétrécissant, un tunnel de disques pleins, des ronds dans l'eau avec des points qui scintillent. Chaque image n'ajoute que quelques traits ; `ROTATE` fait couler les couleurs et `FADE` fait les fondus entre les tableaux. C'est la bonne manière d'animer en BASIC : redessiner tout l'écran à chaque image serait trop lent pour un BASIC de 1978, même à 8 MHz.
 
+Pour un mouvement régulier, chaque pas doit durer exactement le même nombre d'images. `WAIT VBL` seul ne suffit pas : un pas un peu trop long en rate une, et l'animation saute. L'exemple tient le rythme avec le compteur d'images, à l'adresse 769, qui augmente de 1 cinquante fois par seconde : il attend que `NI` images soient passées depuis le pas précédent (une pour la spirale, trois pour les polygones, plus longs à calculer), et il ne prend jamais de retard.
+
+```
+170 WV=(WV+NI) AND 255
+172 DV=(PEEK(769)-WV) AND 255:IF DV>127 THEN WAIT VBL:GOTO 172
+174 IF DV THEN WV=PEEK(769)
+```
+
 ![Primitives : des polygones pleins qui tournent](doc/images/primitives.png)
 
 ### Animer sans scintillement

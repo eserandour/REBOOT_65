@@ -1,6 +1,6 @@
 # REBOOT 65
 
-Version 2026.12.08zc. Le numéro de version est dans le fichier `VERSION` : la date, puis une lettre qui avance à chaque nouvelle version du même jour (a, b, c…). Il s'affiche sous le titre de la page ; `node outils/construire.js` le recopie aussi ici.
+Version 2026.12.08zg. Le numéro de version est dans le fichier `VERSION` : la date, puis une lettre qui avance à chaque nouvelle version du même jour (a, b, c…). Il s'affiche sous le titre de la page ; `node outils/construire.js` le recopie aussi ici.
 
 Ordinateur virtuel 8 bits entièrement libre, dans le navigateur.
 Processeur 65C02 à 8 MHz, BASIC Microsoft 6502 1.1 (licence MIT), tout le reste écrit pour REBOOT 65.
@@ -40,9 +40,9 @@ L'image est affichée en 16/10, avec des pixels carrés, comme sur un écran pla
 |---|---|
 | `CLS` ou `CLS fond` | efface la page de dessin (avec la couleur `fond`, qui devient le fond du texte) et ramène le curseur en haut |
 | `PSET x,y,c` | allume le pixel (x,y) en couleur c |
-| `LINE x1,y1,x2,y2,c` | trace un segment |
-| `BOX x1,y1,x2,y2,c` | trace un rectangle ; `BOX x1,y1,x2,y2,c,1` le remplit (par le circuit de remplissage, très rapide) |
-| `CIRCLE x,y,r,c` | trace un cercle de centre (x,y) et de rayon r (en pixels de largeur), rond à l'écran ; `CIRCLE x,y,r,c,1` trace un disque plein (rangée par rangée, par le circuit de remplissage) |
+| `LINE x1,y1,x2,y2,c` | trace un segment (algorithme de Bresenham, fait d'un coup par le circuit des polygones : 1 cycle par pixel) |
+| `BOX x1,y1,x2,y2,c` | trace un rectangle (quatre segments) ; `BOX x1,y1,x2,y2,c,1` le remplit (par le circuit de remplissage, très rapide) |
+| `CIRCLE x,y,r,c` | trace un cercle de centre (x,y) et de rayon r (en pixels de largeur), rond à l'écran ; `CIRCLE x,y,r,c,1` trace un disque plein. Fait d'un coup par le circuit des polygones (1 cycle par pixel posé, plus 4 par pas de l'algorithme : un disque qui couvre l'écran prend 8 ms) : on ne voit jamais un cercle à moitié tracé |
 | `AREA x,y` | ajoute un sommet au polygone en cours (256 au plus) |
 | `AREAFILL c` ou `AREAFILL c,1` | remplit le polygone de la couleur c (règle du centre des pixels, pair-impair : deux polygones voisins se touchent sans couture et sans recouvrement), ou en trace seulement le contour avec `,1` ; la liste des sommets est ensuite vidée. Comme dans l'AmigaBASIC |
 | `PAINT x,y,c` | **pot de peinture** : remplit de la couleur c la zone de même couleur qui entoure (x,y) (voisins haut, bas, gauche et droite) sur la page de dessin |
@@ -202,7 +202,9 @@ Format : les 4 octets `R65E`, la longueur de l'en-tête sur 4 octets (octet bas 
 
 ## Enregistrer une vidéo
 
-**Enregistrer une vidéo** filme l'écran et le son de la machine en **1280 × 800** (16/10, pixels carrés : chaque pixel de la machine devient un carré net de 4 × 4), à 8 Mbit/s, environ 60 Mo la minute ; le même bouton arrête l'enregistrement et télécharge le fichier `reboot65-video-AAAAMMJJ-HHMMSS`. Le format est MP4 (H.264) quand le navigateur sait le produire (Chrome, Edge, Safari récents), sinon WebM. Le son est enregistré tel qu'on l'entend : coupé par le bouton **Son**, il est coupé dans la vidéo. L'onglet doit rester visible pendant l'enregistrement.
+**Enregistrer une vidéo** filme l'écran et le son de la machine en **1280 × 800** (16/10, pixels carrés : chaque pixel de la machine devient un carré net de 4 × 4), à **50 images par seconde** (une image de la vidéo pour chaque image de la machine, même si l'écran de l'ordinateur tourne à 60 Hz), à 8 Mbit/s, environ 60 Mo la minute ; le même bouton arrête l'enregistrement et télécharge le fichier `reboot65-video-AAAAMMJJ-HHMMSS`. Le format est MP4 (H.264) quand le navigateur sait le produire (Chrome, Edge, Safari récents), sinon WebM. Le son est enregistré tel qu'on l'entend : coupé par le bouton **Son**, il est coupé dans la vidéo. L'onglet doit rester visible pendant l'enregistrement.
+
+**Affichage :** l'image montrée (à l'écran comme dans la vidéo) est celle de la machine au début de chaque image, comme sur un vrai écran au retour de trame : on ne voit jamais un dessin à moitié fait. Un écran d'ordinateur à 60 Hz montre 60 images par seconde pour 50 images de la machine : une image sur cinq y reste affichée deux fois, ce qui peut se sentir dans un défilement rapide (comme un jeu PAL sur un écran 60 Hz) ; la vidéo, elle, est régulière.
 
 ## Publier une œuvre
 
@@ -240,8 +242,8 @@ Le bouton **« Coller un programme »** ouvre une fenêtre : on y colle ou on y 
 | `$A000-$BFFF` | fenêtre de 8 Ko sur la mémoire vidéo (256 Ko = 32 tranches) |
 | `$C000-$E237` | BASIC (ROM) |
 | `$E300-$E800` | KERNAL (ROM) |
-| `$EA00-$F58C` | graphisme (ROM) |
-| `$F58D-$F7FF` | libre |
+| `$EA00-$F2C5` | graphisme (ROM) |
+| `$F2C6-$F7FF` | libre |
 | `$F800-$F9F1` | son (ROM) ; le reste jusqu'à `$FDFF` est libre pour la suite |
 | `$FE00-$FEFF` | registres des circuits |
 | `$FFC0-$FFFF` | table de sauts du KERNAL et vecteurs |
@@ -296,8 +298,10 @@ Mémoire vidéo : quatre pages de 64 Ko, la page n commence à l'adresse n × 65
 | `$FECE` | couleur transparente |
 | `$FECF` | écrire 1 : copier (1 cycle par pixel) |
 | `$FED0/$FED1`, `$FED2/$FED3` | polygone : x et y du sommet (signés) |
-| `$FED4` | polygone : 1 ajouter le sommet, 2 remplir, 3 tracer le contour, 4 vider la liste, 5 pot de peinture (voir plus bas) |
+| `$FED4` | polygone : 1 ajouter le sommet, 2 remplir, 3 tracer le contour, 4 vider la liste, 5 pot de peinture (voir plus bas), 6 cercle, 7 disque plein (centre `$FED0-$FED3`, rayon `$FED7/$FED8`, couleur `$FED5` ; algorithme du point milieu, celui de `CIRCLE` et de GCERCLE), 8 segment de `$FED0-$FED3` à `$FED9-$FEDC` (Bresenham, celui de `LINE` et de GLINE) |
 | `$FED5` | polygone : couleur ; `$FED6` (lecture) : nombre de sommets |
+| `$FED7/$FED8` | rayon d'un cercle (signé ; négatif : rien n'est tracé) |
+| `$FED9/$FEDA`, `$FEDB/$FEDC` | x et y de l'autre extrémité d'un segment (signés) |
 | `$FEE0/$FEE1`, `$FEE2/$FEE3` | texte : x et y (signés ; x avance après chaque caractère) |
 | `$FEE4` / `$FEE5` | texte : encre / fond |
 | `$FEE6` / `$FEE7` | texte : mode (bit 0 sans fond) / taille (1 à 8) |
@@ -383,7 +387,7 @@ Il faut Node.js (version 18 ou plus) :
 
 ```
 node outils/construire.js      assemble la ROM (rom/) et écrit index.html
-node outils/tests.js           lance les 156 vérifications automatiques
+node outils/tests.js           lance les 159 vérifications automatiques
 node outils/illustrations.js   refait les images du manuel (doc/images)
 ```
 

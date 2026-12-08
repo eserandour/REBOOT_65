@@ -287,7 +287,12 @@ boutonVideo.addEventListener('click', () => {
   // est recopiée agrandie exactement 4 fois (voir dessiner)
   const toile = document.createElement('canvas'); toile.width = L * 4; toile.height = H * 4;
   toileVideo = toile;
+  // la toile reçoit une image de la machine toutes les 20 ms (voir imageVideo) ;
+  // le navigateur la filme à chaque changement, jusqu'à 50 fois par seconde.
+  // (captureStream(0) avec requestFrame ne marche pas partout : Firefox ne
+  // filme pas une toile qui n'est pas dans la page.)
   const flux = toile.captureStream(50);
+  fileVideo.length = 0; derniereV = null;
   let sortieSon = null;
   if (audio && procSon) {
     sortieSon = audio.createMediaStreamDestination();
@@ -299,7 +304,7 @@ boutonVideo.addEventListener('click', () => {
   const morceaux = [], debut = performance.now();
   rec.ondataavailable = e => { if (e.data.size) morceaux.push(e.data); };
   rec.onstop = () => {
-    clearInterval(video.minuteur);
+    clearInterval(video.minuteur); clearInterval(video.cadence);
     if (sortieSon) try { procSon.disconnect(sortieSon); } catch (x) {}
     flux.getTracks().forEach(p => p.stop());
     const t = rec.mimeType || type || 'video/webm';
@@ -313,7 +318,7 @@ boutonVideo.addEventListener('click', () => {
     video = null;
   };
   rec.start(1000);
-  video = {rec, minuteur: setInterval(() => {
+  video = {rec, cadence: setInterval(imageVideo, 20), minuteur: setInterval(() => {
     const s = Math.floor((performance.now() - debut) / 1000);
     boutonVideo.textContent = '■ Arrêter la vidéo (' + Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0') + ')';
   }, 250)};
@@ -724,29 +729,53 @@ ecran.addEventListener('contextmenu', e => e.preventDefault());
 ecran.style.touchAction = 'none';
 
 // ---- affichage
-function dessiner() {
-  const p = m.palette;
-  for (let i = 0; i < 256; i++) pal32[i] = 0xFF000000 | (p[i*3+2] << 16) | (p[i*3+1] << 8) | p[i*3];
-  const v = m.imageAffichee();            // la page vue, ou le mélange d'une transition
-  for (let i = 0; i < PAGE; i++) pixels[i] = pal32[v[i]];
+// L'image est prise au début de chaque image de la machine (50 par seconde),
+// comme le ferait un vrai écran au retour de trame : on ne montre jamais un
+// dessin à moitié fait, et chaque image de la machine compte une fois.
+const vue = {img: new Uint8Array(PAGE), pal: new Uint8Array(768), n: 0};
+const fileVideo = [];                         // images en attente pour la vidéo
+m.surImage = () => {
+  vue.img.set(m.imageAffichee()); vue.pal.set(m.palette); vue.n++;
+  if (toileVideo) {
+    if (fileVideo.length > 5) fileVideo.shift();   // retard trop grand : on rattrape
+    fileVideo.push({img: vue.img.slice(), pal: vue.pal.slice()});
+  }
+};
+// convertit une image (numéros de couleur + palette) en pixels, avec le curseur
+function rendre(img, pal, dest, curseur) {
+  for (let i = 0; i < 256; i++) pal32[i] = 0xFF000000 | (pal[i*3+2] << 16) | (pal[i*3+1] << 8) | pal[i*3];
+  for (let i = 0; i < PAGE; i++) dest[i] = pal32[img[i]];
   const con = m.con;
-  if (!m.volet.actif && (con.edition || con.curseurVisible) && (Math.floor(performance.now() / 400) & 1) === 0 && m.pageVue === m.pageDessin) {
+  if (curseur && !m.volet.actif && (con.edition || con.curseurVisible) && (Math.floor(performance.now() / 400) & 1) === 0 && m.pageVue === m.pageDessin) {
     const k = con.row * COLS + con.col, code = con.ch[k];
     const f = pal32[con.bg[k]], b = pal32[con.fg[k]];
     for (let y = 0; y < 10; y++) {
       const bits = m.police[code * 10 + y];
       const o = (con.row * 10 + y) * L + con.col * 8;
-      for (let x = 0; x < 8; x++) pixels[o + x] = (bits & (0x80 >> x)) ? f : b;
+      for (let x = 0; x < 8; x++) dest[o + x] = (bits & (0x80 >> x)) ? f : b;
     }
   }
+}
+function dessiner() {
+  rendre(vue.img, vue.pal, pixels, true);
   ctxT.putImageData(image, 0, 0);
   ctx.imageSmoothingEnabled = false;
   ctx.drawImage(tampon, 0, 0, ecran.width, ecran.height);
-  if (toileVideo) {
-    const cv = toileVideo.getContext('2d');
-    cv.imageSmoothingEnabled = false;
-    cv.drawImage(tampon, 0, 0, toileVideo.width, toileVideo.height);
-  }
+}
+// vidéo : une image de la vidéo par image de la machine, à intervalles réguliers
+// de 20 ms (et non au rythme de l'écran de l'ordinateur, souvent 60 Hz)
+const tamponV = document.createElement('canvas'); tamponV.width = L; tamponV.height = H;
+const ctxTV = tamponV.getContext('2d'), imageV = ctxTV.createImageData(L, H), pixelsV = new Uint32Array(imageV.data.buffer);
+let derniereV = null;
+function imageVideo() {
+  const f = fileVideo.shift() || derniereV;   // rien de neuf : on répète la précédente
+  if (!f) return;
+  derniereV = f;
+  rendre(f.img, f.pal, pixelsV, true);
+  ctxTV.putImageData(imageV, 0, 0);
+  const cv = toileVideo.getContext('2d');
+  cv.imageSmoothingEnabled = false;
+  cv.drawImage(tamponV, 0, 0, toileVideo.width, toileVideo.height);
 }
 
 let avant = performance.now();

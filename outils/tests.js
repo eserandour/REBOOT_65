@@ -216,5 +216,21 @@ essai('LIST des mots du son', '10 sound 0,440,5:envelope 0,1,2,3,4\n20 wave 0,2,
   verif('état : fichier étranger refusé', refus);
 }
 
+{
+  // programme en texte (.bas) : relu et retapé, il redonne exactement les mêmes octets
+  const m = demarrer();
+  m.taper('10 rem À éTÉ : print "x"\n20 print "Hé, ÉCOLE €":for i=1 to 3:next i\n30 data un,"de:ux":print π\n40 cls 0:circle 1,2,3,4:sound 0,440,10:show 0:wait vbl:?point(1,2)\n50 if a>=1 and b<>2 then goto 10\n', 0.8);
+  const t = m.programmeEnTexte();
+  verif('.bas : mots-clés et accents', t.startsWith('10 REM À éTÉ : print "x"\n20 PRINT "Hé, ÉCOLE €":FOR I=1 TO 3:NEXT I\n30 DATA un,"de:ux":PRINT π\n40 CLS 0:CIRCLE 1,2,3,4:SOUND 0,440,10:SHOW 0:WAIT VBL:PRINTPOINT(1,2)\n50 IF A>=1 AND B<>2 THEN GOTO 10\n'), m);
+  const prog = m.ram.slice(0x401, m.ram[0x2A] | m.ram[0x2B] << 8);
+  const m2 = demarrer();
+  m2.taper(t, 0.8);
+  const prog2 = m2.ram.slice(0x401, m2.ram[0x2A] | m2.ram[0x2B] << 8);
+  verif('.bas : retapé, programme identique', prog.length === prog2.length && prog.every((v, i) => v === prog2[i]), m2);
+  m.taper('save "essai"\n', 0.3);
+  verif('.bas : depuis un .prg', m.listerBASIC(m.fichiers['prg:essai'].subarray(2)) === t);
+  verif('.bas : programme vide', demarrer().programmeEnTexte() === '');
+}
+
 console.log(ok + ' vérifications réussies, ' + ko + ' échec(s).');
 process.exit(ko ? 1 : 0);

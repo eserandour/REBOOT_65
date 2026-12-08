@@ -1,0 +1,182 @@
+// tests.js — REBOOT 65 : vérifications automatiques, sans navigateur.
+// Usage : node outils/construire.js && node outils/tests.js
+const {demarrer} = require('./tester.js');
+const K = (...c) => String.fromCharCode(...c);
+let ok = 0, ko = 0;
+
+function essai(nom, saisie, attendu, secondes, prep) {
+  const m = demarrer();
+  if (prep) prep(m);
+  m.taper(K(147) + saisie, secondes || 0.4);
+  const e = m.ecran();
+  const bon = attendu instanceof RegExp ? attendu.test(e) : e.includes(attendu);
+  if (bon) ok++; else { ko++; console.log('ÉCHEC : ' + nom + '\n' + e + '\n'); }
+  return m;
+}
+
+const m0 = demarrer();
+if (/REBOOT 65 BASIC/.test(m0.ecran()) && /31743 BYTES FREE/.test(m0.ecran()) && /READY\./.test(m0.ecran())) ok++;
+else { ko++; console.log('ÉCHEC : démarrage\n' + m0.ecran()); }
+
+essai('calcul', '?2+2*3;2^10;-7/2;int(-3.5);abs(-4)\n', ' 8  1024 -3.5 -4  4');
+essai('précision', '?1/3;sqr(2);exp(1)\n', ' .333333333  1.41421356  2.71828183');
+essai('trigonométrie', '?sin(1);cos(1);atn(1)*4\n', ' .841470985  .540302306  3.14159266');
+essai('chaînes', 'a$="bonjour":?mid$(a$,2,3);left$(a$,2);right$(a$,3);len(a$)\n', 'onjboour 7');
+essai('accents dans les chaînes', '?"Élève à l\'école : ÇA, Œ, €"\n', "Élève à l'école : ÇA, Œ, €");
+essai('mots-clés en minuscules', '10 for i=1 to 3:print i;:next\nlist\nrun\n', /10 FOR I=1 TO 3:PRINT I;:NEXT[\s\S]* 1  2  3/, 0.8);
+essai('erreur longue', 'prnt 1\n', '?SYNTAX ERROR');
+essai('division par zéro', '?1/0\n', '?DIVISION BY ZERO ERROR');
+essai('entiers et tableaux', 'dim a%(5):a%(2)=-3:?a%(2)*2\n', '-6');
+essai('GOSUB', '10 gosub 30:?"b":end\n30 ?"a":return\nrun\n', /a\nb/, 0.8);
+essai('INPUT', '10 input "nom";n$:?"salut ";n$\nrun\nGérard\n', 'salut Gérard', 1);
+essai('GET', '10 get k$:if k$="" then 10\n20 ?asc(k$)\nrun\nz', ' 122', 1);
+essai('TI$', '?len(ti$);ti>0\n', ' 6 -1');
+essai('PEEK de la ROM et vecteurs', '?peek(65532);peek(65533)\n', ' 0  227');
+essai('SYS', 'poke 30000,169:poke 30001,42:poke 30002,133:poke 30003,251:poke 30004,96\nsys 30000:?peek(251)\n', ' 42');
+essai('BRK', 'poke 30000,0:sys 30000\n', 'BRK $7530');
+essai('OPEN fichier absent', 'open 1,8,2,"absent"\n', '?FILE NOT FOUND ERROR');
+essai('défilement', 'for i=1 to 40:?i:next\n', /39\n 40\n\nREADY\./, 1);
+essai('TAB et SPC', '?"a";tab(10);"b";spc(3);"c"\n', 'a         b   c');
+essai('lignes de 80 caractères', '?"' + '1234567890'.repeat(7) + '"\n', '1234567890'.repeat(4));
+{
+  const m = essai('SAVE', '10 ?"sauvé"\nsave "essai"\n', 'READY.', 0.6);
+  m.taper('new\nload "essai"\nlist\n', 0.6);
+  if (/10 PRINT"sauvé"/.test(m.ecran())) ok++; else { ko++; console.log('ÉCHEC : LOAD\n' + m.ecran()); }
+  m.taper('verify "essai"\n', 0.4);
+  if (/OK/.test(m.ecran())) ok++; else { ko++; console.log('ÉCHEC : VERIFY\n' + m.ecran()); }
+  m.taper('load "absent"\n', 0.4);
+  if (/FILE NOT FOUND ERROR/.test(m.ecran())) ok++; else { ko++; console.log('ÉCHEC : fichier absent\n' + m.ecran()); }
+}
+{
+  const m = essai('STOP', '10 goto 10\nrun\n', 'run', 0.4);
+  m.appuyerStop(); m.attendre(0.2);
+  if (/BREAK IN  10/.test(m.ecran())) ok++; else { ko++; console.log('ÉCHEC : STOP\n' + m.ecran()); }
+}
+{ // éditeur plein écran : corriger une ligne listée
+  const m = essai('éditeur', '10 print "a"\nlist\n', 'READY.', 0.5);
+  m.taper(K(145, 145) + K(29).repeat(10) + 'X"\nlist\n', 0.5);
+  if (/10 PRINT X""/.test(m.ecran())) ok++; else { ko++; console.log('ÉCHEC : éditeur\n' + m.ecran()); }
+}
+
+// ---- graphisme (étape 2)
+essai('PSET et POINT', 'pset 10,20,77:?point(10,20);point(-1,0);point(320,0)\n', ' 77 -1 -1');
+essai('LINE', 'cls 0:line 0,0,99,99,5:?point(50,50);point(99,99);point(50,51)\n', ' 5  5  0');
+essai('LINE horizontale', 'cls 0:line 300,5,-10,5,9:?point(0,5);point(300,5);point(301,5)\n', ' 9  9  0');
+essai('BOX plein et découpage', 'cls 0:box -5,-5,10,10,3,1:?point(0,0);point(10,10);point(11,10)\n', ' 3  3  0');
+essai('BOX contour', 'cls 0:box 10,10,20,20,4:?point(10,15);point(15,15);point(20,20)\n', ' 4  0  4');
+essai('CIRCLE', 'cls 0:circle 100,100,10,6:?point(110,100);point(100,90);point(100,100)\n', ' 6  6  0');
+essai('CLS couleur', 'cls 2:?point(319,239)\n', ' 2');
+essai('PAGE et COPY', 'page 0,1:pset 5,5,77:page 0,0:?point(5,5);\ncopy 1,2:page 0,2:?point(5,5):page 0,0\n', /0\n[\s\S]* 77/, 0.6);
+essai('PALETTE', 'palette 200,10,20,30\n', 'READY.', 0.3, null);
+essai('BANK', 'bank 3:poke 32768,42:bank 4:?peek(32768);:bank 3:?peek(32768)\n', ' 0  42');
+essai('WAIT VBL', 't=ti:for i=1 to 50:wait vbl:next:?ti-t\n', / 6[01]\n/, 1.5);
+essai('LOCATE et COLOR', 'color 1,0:locate 5,3:?"ici"\n', /\n\n\n     ici/);
+essai('LIST des nouveaux mots', '10 cls:pset 1,1,1:line 1,1,2,2,3:box 1,1,2,2,3,1:circle 1,1,1,1\n20 palette 1,1,1,1:page 0:copy 0,1:bank 0\n30 color 1:locate 0,0:wait vbl:?point(1,1)\nlist\n',
+  /10 CLS:PSET 1,1,1:LINE 1,1,2,2,3:BOX 1,\n1,2,2,3,1:CIRCLE 1,1,1,1\n 20 PALETTE 1,1,1,1:PAGE 0:COPY 0,1:BANK\n 0\n 30 COLOR 1:LOCATE 0,0:WAIT VBL:PRINTPOI\nNT\(1,1\)/, 0.8);
+essai('coordonnées trop grandes', 'line 0,0,9000,0,1\n', '?ILLEGAL QUANTITY ERROR');
+essai('page inexistante', 'page 3\n', '?ILLEGAL QUANTITY ERROR');
+{
+  const m = demarrer();
+  m.taper('palette 200,10,20,30\n', 0.3);
+  const p = m.palette.slice(600, 603).join(',');
+  if (p === '10,20,30') ok++; else { ko++; console.log('ÉCHEC : PALETTE ' + p); }
+}
+
+// ---- son (étape 3)
+function energie(m) {
+  const L = new Float32Array(4410), R = new Float32Array(4410);
+  m.son.generer(L, R, 4410, 44100);
+  let e = 0; for (let i = 0; i < 4410; i++) e += L[i] * L[i] + R[i] * R[i];
+  return e;
+}
+function verif(nom, cond, m) { if (cond) ok++; else { ko++; console.log('ÉCHEC : ' + nom + (m ? '\n' + m.ecran() : '')); } }
+{
+  const m = demarrer();
+  verif('silence au démarrage', energie(m) === 0);
+  m.taper('sound 0,440\n', 0.3);
+  verif('SOUND règle la fréquence', m.son.r[0] === 0xE0 && m.son.r[1] === 6 && (m.son.r[2] & 0x80), m);
+  verif('SOUND produit un son', energie(m) > 1, m);
+  m.taper('sound 0,0\n', 0.3);
+  verif('SOUND v,0 relâche la note', !(m.son.r[2] & 0x80), m);
+  m.taper('sound 1,262,25\n', 0.1);
+  verif('note tenue', m.son.r[10] & 0x80, m);
+  m.attendre(0.6);
+  verif('durée en images', !(m.son.r[10] & 0x80), m);
+  m.taper('envelope 2,1,2,3,4:wave 2,3,99:volume 2,77,11\n', 0.3);
+  verif('ENVELOPE WAVE VOLUME', m.son.r[20] === 0x12 && m.son.r[21] === 0x34 && (m.son.r[18] & 3) === 3 && m.son.r[19] === 99 && m.son.r[22] === 77 && m.son.r[23] === 11, m);
+  m.taper('10 bank 0:for i=0 to 63:poke 32768+i,128+100*sin(i/32*3.14159):next\n20 sample 0,64,28160,1\nrun\n', 2);
+  verif('SAMPLE en boucle', m.son.ech.actif, m);
+  const L = new Float32Array(4410), R = new Float32Array(4410); m.son.generer(L, R, 4410, 44100);
+  let z = 0; for (let i = 1; i < 4410; i++) if (L[i - 1] < 0 && L[i] >= 0) z++;
+  verif('échantillon à 440 Hz (' + z + ' périodes en 0,1 s)', z >= 43 && z <= 45);
+  m.taper('sample 0,0,0\n', 0.3);
+  verif('SAMPLE 0,0,0 arrête', !m.son.ech.actif, m);
+}
+essai('voix inexistante', 'sound 8,100\n', '?ILLEGAL QUANTITY ERROR');
+essai('enveloppe hors limites', 'envelope 0,16,0,0,0\n', '?ILLEGAL QUANTITY ERROR');
+essai('fréquence trop haute', 'sound 0,20000\n', '?ILLEGAL QUANTITY ERROR');
+essai('LIST des mots du son', '10 sound 0,440,5:envelope 0,1,2,3,4\n20 wave 0,2,64:volume 0,9:sample 0,1,2\nlist\n',
+  / 10 SOUND 0,440,5:ENVELOPE 0,1,2,3,4\n 20 WAVE 0,2,64:VOLUME 0,9:SAMPLE 0,1,2/, 0.6);
+
+// ---- moniteur et assembleur (étape 4)
+{
+  const {Moniteur} = require('../src/moniteur.js');
+  const m = demarrer(), mo = new Moniteur(m);
+  verif('désassembleur', /\$E300  78         SEI\n\$E301  D8         CLD\n\$E302  A2 FF      LDX #\$FF/.test(mo.commande('d e300 e302')));
+  verif('mémoire', mo.commande('m fffc fffc').startsWith('$FFFC  00 E3'));
+  verif('registres non lus', mo.commande('m fe00 fe07').includes('-- -- -- -- -- -- -- --'));
+  mo.commande('a 0380 LDA #$41'); mo.commande('a 0382 JSR $FFD2'); mo.commande(': 0385 60');
+  verif('assembleur ligne à ligne', /LDA #\$41[\s\S]*JSR \$FFD2[\s\S]*RTS/.test(mo.commande('d 0380 0385')));
+  m.taper('sys 896\n', 0.3);
+  verif('SYS du code assemblé', /sys 896\nA\n/.test(m.ecran()), m);
+  verif('pas d\'écriture en ROM', mo.commande('a c000 NOP').startsWith('?'));
+  const r = mo.charger('* = $8000\n LDX #0\nB: LDA M,X\n BEQ F\n JSR $FFD2\n INX\n BNE B\nF: RTS\nM: .text "ÇA MARCHE"\n .byte 13,0', 255);
+  verif('assembleur complet', r.n === 25 && r.min === 0x8000, null);
+  m.taper('bank 255:sys 32768\n', 0.3);
+  verif('code en banque 255', /ÇA MARCHE/.test(m.ecran()), m);
+  verif('erreur d\'assemblage', mo.charger(' LDA #300', 0).erreurs[0].includes('ligne 1'));
+}
+
+// ---- fichiers de données, images, texte sans fond
+{
+  const m = demarrer();
+  m.taper('10 open 2,8,2,"notes,w"\n20 for i=1 to 3:print#2,"ligne";i:next\n30 print#2,"élève"\n40 close 2\nrun\n', 1);
+  verif('PRINT# écrit un fichier de données', m.fichiers['seq:notes'] && m.fichiers['seq:notes'].length > 20, m);
+  m.taper('new\n10 open 1,8,2,"notes"\n20 input#1,a$:print a$;st\n30 if st=0 then 20\n40 close 1\nrun\n', 1);
+  verif('INPUT# relit le fichier et ST signale la fin', /ligne 1  0\nligne 2  0\nligne 3  0\nélève 64/.test(m.ecran()), m);
+  m.taper('new\n10 open 3,8,2,"notes,a":print#3,"suite":close 3\n20 open 3,8,2,"notes"\n30 get#3,a$:n=n+1:if st=0 then 30\n40 close 3:print n\nrun\n', 1);
+  verif('ajout (,A) et GET#', / 39\n/.test(m.ecran()), m);
+  m.taper('open 4,3:print#4,"vers l\'écran":close 4\n', 0.4);
+  verif('OPEN sur l\'écran (périphérique 3)', /vers l'écran\n/.test(m.ecran()), m);
+  m.taper('open 1,8,2,"x,w":open 1\n', 0.4);
+  verif('?FILE OPEN ERROR', m.ecran().includes('?FILE OPEN ERROR'), m);
+  m.taper('close 1:open 1,9\n', 0.4);
+  verif('?DEVICE NOT PRESENT ERROR', m.ecran().includes('?DEVICE NOT PRESENT ERROR'), m);
+  m.taper('input#9,a\n', 0.4);
+  verif('?FILE NOT OPEN ERROR', m.ecran().includes('?FILE NOT OPEN ERROR'), m);
+  m.taper('print "encore"\n', 0.4);
+  verif('retour à l\'écran après une erreur', /encore\n/.test(m.ecran()), m);
+}
+{
+  const m = demarrer();
+  const a = 3 * 81920;
+  for (let i = 0; i < 768; i++) m.xram[a + i] = i & 255;
+  for (let i = 0; i < 76800; i++) m.xram[a + 768 + i] = (i * 7) & 255;
+  m.taper('show 3:?point(0,1)\n', 0.4);
+  verif('SHOW copie les pixels', m.ecran().includes(' ' + ((320 * 7) & 255)), m);
+  verif('SHOW charge la palette', m.palette[5] === 5 && m.palette[600] === (600 & 255));
+  m.taper('show 3,2,0:page 0,2:?point(1,0):page 0,0\n', 0.4);
+  verif('SHOW vers une autre page', m.ecran().includes(' 7\n'), m);
+  m.taper('show 25\n', 0.3);
+  verif('SHOW 25 refusé', m.ecran().includes('?ILLEGAL QUANTITY ERROR'), m);
+}
+{
+  const m = demarrer();
+  m.taper('cls 9:color 1,0,1:locate 0,5:print "M";:?:?point(0,50);point(2,52);point(1,52)\n', 0.4);
+  verif('texte sans fond', / 9  9  1\n/.test(m.ecran()), m);
+  m.taper('cls 9:color 1,0,0:locate 0,5:print "M";:?:?point(0,50);point(1,52)\n', 0.4);
+  verif('texte avec fond', / 0  1\n/.test(m.ecran()), m);
+}
+
+console.log(ok + ' vérifications réussies, ' + ko + ' échec(s).');
+process.exit(ko ? 1 : 0);

@@ -1,6 +1,6 @@
 # REBOOT 65
 
-Version 2026.12.08g. Le numéro de version est dans le fichier `VERSION` : la date, puis une lettre qui avance à chaque nouvelle version du même jour (a, b, c…). Il s'affiche sous le titre de la page.
+Version 2026.12.08h. Le numéro de version est dans le fichier `VERSION` : la date, puis une lettre qui avance à chaque nouvelle version du même jour (a, b, c…). Il s'affiche sous le titre de la page.
 
 Ordinateur virtuel 8 bits entièrement libre, dans le navigateur.
 Processeur 65C02 à 8 MHz, BASIC Microsoft 6502 1.1 (licence MIT), tout le reste écrit pour REBOOT 65.
@@ -119,7 +119,9 @@ La syntaxe est celle de `outils/asm65.js` : étiquettes suivies de `:`, constant
 
 ## Fichiers
 
-Le bouton **Fichiers** liste les fichiers gardés dans le navigateur, avec pour chacun : LOAD (tape `LOAD "NOM"`), Télécharger `.prg`, Supprimer. `LOAD` ne tient pas compte des majuscules dans le nom.
+Le bouton **Fichiers** liste les fichiers gardés dans le navigateur, avec pour chacun : LOAD (tape `LOAD "NOM"`), Télécharger `.prg`, Télécharger `.bas` (programmes BASIC), Supprimer. `LOAD` ne tient pas compte des majuscules dans le nom.
+
+Le bouton **Télécharger .bas** (sous l'écran) enregistre sur l'ordinateur le programme en mémoire, sans passer par `SAVE` : un fichier texte en UTF-8, une ligne par ligne de programme, mots-clés en majuscules comme dans `LIST`, accents et `π` compris. Les mots-clés sont lus dans les tables de la ROM (`RESLST`, puis `XRESLST`) ; après `REM` et `DATA`, le texte est recopié tel quel, comme le BASIC l'a rangé. Ce fichier se relit par « Coller un programme » ou en le déposant sur la page, et redonne exactement le même programme. En JavaScript : `m.programmeEnTexte()` et `m.listerBASIC(octets)`.
 
 On peut **déposer un fichier sur la page** (ou utiliser « Importer un fichier… ») :
 
@@ -293,7 +295,7 @@ Il faut Node.js (version 18 ou plus) :
 
 ```
 node outils/construire.js      assemble la ROM (rom/) et écrit index.html
-node outils/tests.js           lance les 97 vérifications automatiques
+node outils/tests.js           lance les 101 vérifications automatiques
 node outils/illustrations.js   refait les images du manuel (doc/images)
 ```
 

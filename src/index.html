@@ -14,7 +14,9 @@
   #ecran { display: block; width: 100%; aspect-ratio: 4 / 3; outline: none; }
   #cadre { position: relative; }
   #saisie { position: absolute; left: 0; top: 0; width: 1px; height: 1px; opacity: 0; border: 0; padding: 0; resize: none; }
-  .barre { display: flex; gap: 8px; margin: 10px 0; flex-wrap: wrap; }
+  .barre { display: flex; gap: 8px; margin: 10px 0; flex-wrap: wrap; align-items: center; }
+  .info { color: #9a9ab8; font-size: 13px; }
+  button.enregistre { background: #8a2a3a; border-color: #c04a5a; }
   button { background: #2a2a44; color: #e8e8ff; border: 1px solid #44446a; border-radius: 4px; padding: 6px 12px; font: inherit; cursor: pointer; }
   button:hover, select:hover { background: #36365a; }
   select { background: #2a2a44; color: #e8e8ff; border: 1px solid #44446a; border-radius: 4px; padding: 6px 8px; font: inherit; }
@@ -62,6 +64,12 @@
     <button class="onglet" data-panneau="pFichiers">Fichiers</button>
     <button id="publier">Publier…</button>
   </div>
+  <div class="barre">
+    <button id="sauverEtat" title="Enregistre tout l'état de la machine (mémoires, programme en cours, écran, son) dans un fichier .r65">Sauver l'état</button>
+    <button id="reprendreEtat" title="Reprend un état enregistré (fichier .r65), exactement où il en était">Reprendre un état</button>
+    <button id="video" title="Enregistre l'écran et le son dans une vidéo">Enregistrer une vidéo</button>
+    <span id="infoEtat" class="info"></span>
+  </div>
   <section id="pMoniteur" class="panneau" hidden>
     <pre id="monSortie" class="sortie">Moniteur de REBOOT 65 — tapez h pour l'aide.</pre>
     <input id="monCmd" class="commande" autocomplete="off" spellcheck="false" placeholder="commande (h pour l'aide), puis Entrée">
@@ -94,6 +102,7 @@
   </p>
 </main>
 <input type="file" id="fichierImport" hidden>
+<input type="file" id="fichierEtat" accept=".r65" hidden>
 <input type="file" id="fichierAsm" accept=".s,.asm,.txt" hidden>
 <dialog id="fenEtendue">
   <h2>Charger en mémoire étendue</h2>

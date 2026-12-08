@@ -326,6 +326,60 @@ class Son {
   }
 }
 
+// ------------------------------------------------------------------ état
+// Sauvegarde de l'état complet de la machine : processeur, mémoires,
+// circuits, console, son, fichiers ouverts. Format : « R65E », longueur
+// de l'en-tête JSON sur 4 octets, en-tête JSON (UTF-8), puis la mémoire
+// vive (32 Ko), la mémoire étendue (2 Mo) et la mémoire vidéo (256 Ko).
+const B64 = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/';
+function enBase64(o) {
+  let t = '';
+  for (let i = 0; i < o.length; i += 3) {
+    const a = o[i], b = i + 1 < o.length ? o[i + 1] : 0, c = i + 2 < o.length ? o[i + 2] : 0;
+    t += B64[a >> 2] + B64[((a & 3) << 4) | (b >> 4)] + (i + 1 < o.length ? B64[((b & 15) << 2) | (c >> 6)] : '=') + (i + 2 < o.length ? B64[c & 63] : '=');
+  }
+  return t;
+}
+function deBase64(t) {
+  const n = t.replace(/=+$/, '').length, o = new Uint8Array(Math.floor(n * 3 / 4));
+  let j = 0, acc = 0, bits = 0;
+  for (let i = 0; i < n; i++) {
+    acc = (acc << 6) | B64.indexOf(t[i]); bits += 6;
+    if (bits >= 8) { bits -= 8; o[j++] = (acc >> bits) & 255; }
+  }
+  return o;
+}
+function versJSON(v, sauf) {
+  if (v instanceof Uint8Array) return {$u8: enBase64(v)};
+  if (v instanceof Map) return {$map: Array.from(v.entries()).map(([k, x]) => [k, versJSON(x)])};
+  if (Array.isArray(v)) return v.map(x => versJSON(x));
+  if (v && typeof v === 'object') {
+    const o = {};
+    for (const k of Object.keys(v)) if (!(sauf && sauf.includes(k)) && typeof v[k] !== 'function') o[k] = versJSON(v[k]);
+    return o;
+  }
+  return v;
+}
+function deJSON(v) {
+  if (Array.isArray(v)) return v.map(deJSON);
+  if (v && typeof v === 'object') {
+    if (v.$u8 !== undefined) return deBase64(v.$u8);
+    if (v.$map) return new Map(v.$map.map(([k, x]) => [k, deJSON(x)]));
+    const o = {};
+    for (const k of Object.keys(v)) o[k] = deJSON(v[k]);
+    return o;
+  }
+  return v;
+}
+const CHAMPS_MACHINE = ['banque', 'tranche', 'pageVue', 'pageDessin', 'irqEtat', 'irqMasque', 'vadr', 'palIndex', 'palComp',
+  'touches', 'stop', 'nom', 'fichier', 'hasard', 'dma', 'canaux', 'canal', 'etatCanal', 'prochainJiffy', 'prochaineImage', 'images', 'palette'];
+const CHAMPS_CPU = ['a', 'x', 'y', 's', 'p', 'pc', 'cycles', 'irqLine', 'nmiPending', 'waiting', 'stopped'];
+function signatureROM(rom) {
+  let h = 0x811C9DC5;
+  for (let i = 0; i < rom.length; i++) h = Math.imul(h ^ rom[i], 0x01000193) >>> 0;
+  return h.toString(16);
+}
+
 // ------------------------------------------------------------------ machine
 class Machine {
   constructor(rom, police) {
@@ -569,6 +623,46 @@ class Machine {
     if (this.touches.length < 65536) this.touches.push(code);
   }
   appuyerStop() { this.stop = true; this.touches = []; }
+  // ---- état complet (Uint8Array) ; voir plus haut le format
+  sauverEtat(info) {
+    const m = {}, c = {};
+    for (const k of CHAMPS_MACHINE) m[k] = versJSON(this[k]);
+    for (const k of CHAMPS_CPU) c[k] = this.cpu[k];
+    const entete = {format: 'REBOOT 65 état', version: 1, rom: signatureROM(this.rom), info: info || {},
+      machine: m, cpu: c, con: versJSON(this.con, ['m']), son: versJSON(this.son, ['m'])};
+    const j = new TextEncoder().encode(JSON.stringify(entete));
+    const o = new Uint8Array(8 + j.length + this.ram.length + this.xram.length + this.vram.length);
+    o.set([0x52, 0x36, 0x35, 0x45], 0);                     // « R65E »
+    new DataView(o.buffer).setUint32(4, j.length, true);
+    let p = 8;
+    o.set(j, p); p += j.length;
+    o.set(this.ram, p); p += this.ram.length;
+    o.set(this.xram, p); p += this.xram.length;
+    o.set(this.vram, p);
+    return o;
+  }
+  // lit l'en-tête d'un état (null si ce n'est pas un état de REBOOT 65)
+  static enteteEtat(o) {
+    if (!o || o.length < 8 || o[0] !== 0x52 || o[1] !== 0x36 || o[2] !== 0x35 || o[3] !== 0x45) return null;
+    const n = new DataView(o.buffer, o.byteOffset, o.byteLength).getUint32(4, true);
+    try { return JSON.parse(new TextDecoder().decode(o.subarray(8, 8 + n))); } catch (e) { return null; }
+  }
+  memeROM(entete) { return entete && entete.rom === signatureROM(this.rom); }
+  chargerEtat(o) {
+    const e = Machine.enteteEtat(o);
+    if (!e || e.version !== 1) throw new Error('Ce fichier n\'est pas un état de REBOOT 65.');
+    const n = new DataView(o.buffer, o.byteOffset, o.byteLength).getUint32(4, true);
+    let p = 8 + n;
+    if (o.length < p + this.ram.length + this.xram.length + this.vram.length) throw new Error('État incomplet.');
+    this.ram.set(o.subarray(p, p + this.ram.length)); p += this.ram.length;
+    this.xram.set(o.subarray(p, p + this.xram.length)); p += this.xram.length;
+    this.vram.set(o.subarray(p, p + this.vram.length));
+    for (const k of CHAMPS_MACHINE) if (e.machine[k] !== undefined) this[k] = deJSON(e.machine[k]);
+    for (const k of CHAMPS_CPU) if (e.cpu[k] !== undefined) this.cpu[k] = e.cpu[k];
+    this.con = new Console(this); Object.assign(this.con, deJSON(e.con));
+    this.son = new Son(this); Object.assign(this.son, deJSON(e.son));
+    return e;
+  }
   // fait tourner la machine pendant « cycles » cycles
   executer(cycles) {
     const cpu = this.cpu, fin = cpu.cycles + cycles;

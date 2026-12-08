@@ -981,6 +981,22 @@ CLMY:
 ; Le rayon se compte en pixels, dans le sens horizontal.
 ;------------------------------------------------------------
 GCERCLE:
+	LDA GR+1                ; rayon négatif : rien ; rayon 0 : le centre seul
+	BMI GCRTS
+	ORA GR
+	BNE GCR1
+	LDA GCX
+	STA GX
+	LDA GCX+1
+	STA GX+1
+	LDA GCY
+	STA GY
+	LDA GCY+1
+	STA GY+1
+	JMP GPLOT
+GCRTS:
+	RTS
+GCR1:
 	LDA GR                  ; x = r, y = 0, err = 1 - r
 	STA CXV
 	LDA GR+1

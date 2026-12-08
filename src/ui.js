@@ -186,7 +186,7 @@ choix.addEventListener('change', () => {
 });
 
 // ---- son : le navigateur n'autorise le son qu'après un geste (clic, touche)
-let audio = null, sonCoupe = false;
+let audio = null, sonCoupe = false, procSon = null;
 const boutonSon = document.getElementById('son');
 function demarrerSon() {
   if (audio) { if (audio.state === 'suspended') audio.resume(); return; }
@@ -200,6 +200,7 @@ function demarrerSon() {
     m.son.generer(g, d, g.length, audio.sampleRate);
   };
   proc.connect(audio.destination);
+  procSon = proc;
 }
 window.addEventListener('mousedown', demarrerSon, true);
 window.addEventListener('keydown', demarrerSon, true);
@@ -209,6 +210,95 @@ boutonSon.addEventListener('click', () => {
   saisie.focus();
 });
 
+
+// ---- état de la machine : sauver, reprendre
+const infoEtat = document.getElementById('infoEtat');
+function horodatage() {
+  const d = new Date(), z = n => String(n).padStart(2, '0');
+  return d.getFullYear() + z(d.getMonth() + 1) + z(d.getDate()) + '-' + z(d.getHours()) + z(d.getMinutes()) + z(d.getSeconds());
+}
+function informer(t) { infoEtat.textContent = t; clearTimeout(informer.m); informer.m = setTimeout(() => { infoEtat.textContent = ''; }, 6000); }
+async function compresser(o) {
+  if (!window.CompressionStream) return o;
+  const flux = new Blob([o]).stream().pipeThrough(new CompressionStream('gzip'));
+  return new Uint8Array(await new Response(flux).arrayBuffer());
+}
+async function decompresser(o) {
+  if (o[0] !== 0x1F || o[1] !== 0x8B) return o;
+  if (!window.DecompressionStream) throw new Error('Ce navigateur ne sait pas décompresser cet état.');
+  const flux = new Blob([o]).stream().pipeThrough(new DecompressionStream('gzip'));
+  return new Uint8Array(await new Response(flux).arrayBuffer());
+}
+document.getElementById('sauverEtat').addEventListener('click', async () => {
+  const brut = m.sauverEtat({version: (document.querySelector('.version') || {textContent: ''}).textContent.replace('Version ', ''), date: new Date().toISOString()});
+  const o = await compresser(brut);
+  telecharger('reboot65-etat-' + horodatage() + '.r65', o);
+  informer('État enregistré (' + Math.round(o.length / 1024) + ' Ko).');
+  saisie.focus();
+});
+async function reprendreEtat(f) {
+  try {
+    const o = await decompresser(new Uint8Array(await f.arrayBuffer()));
+    const e = window.Reboot65.Machine.enteteEtat(o);
+    if (!e) throw new Error('« ' + f.name + ' » n\'est pas un état de REBOOT 65.');
+    if (!m.memeROM(e) && !confirm('Cet état a été enregistré avec une autre version de REBOOT 65' +
+        (e.info && e.info.version ? ' (' + e.info.version + ')' : '') + '. La ROM a changé : le programme en cours peut ne pas reprendre correctement. Continuer ?')) return;
+    m.chargerEtat(o);
+    informer('État repris : ' + f.name);
+  } catch (x) { alert(x.message); }
+  saisie.focus();
+}
+const fichierEtat = document.getElementById('fichierEtat');
+document.getElementById('reprendreEtat').addEventListener('click', () => fichierEtat.click());
+fichierEtat.addEventListener('change', () => { if (fichierEtat.files[0]) reprendreEtat(fichierEtat.files[0]); fichierEtat.value = ''; });
+
+// ---- vidéo : l'écran (1600 × 1200, 50 images par seconde) et le son
+const boutonVideo = document.getElementById('video');
+let video = null;
+function formatVideo() {
+  // MP4 (H.264 + AAC) si le navigateur sait le faire : il se lit partout ; sinon WebM
+  const essais = ['video/mp4;codecs=avc1.640033,mp4a.40.2', 'video/mp4;codecs=avc1.640033,opus', 'video/mp4;codecs=avc1',
+    'video/webm;codecs=vp9,opus', 'video/webm;codecs=vp8,opus', 'video/webm', 'video/mp4'];
+  return essais.find(t => window.MediaRecorder && MediaRecorder.isTypeSupported(t)) || '';
+}
+function arreterVideo() { if (video && video.rec.state !== 'inactive') video.rec.stop(); }
+boutonVideo.addEventListener('click', () => {
+  if (video) { arreterVideo(); saisie.focus(); return; }
+  if (!window.MediaRecorder || !ecran.captureStream) { alert('Ce navigateur ne sait pas enregistrer de vidéo.'); return; }
+  demarrerSon();
+  const flux = ecran.captureStream(50);
+  let sortieSon = null;
+  if (audio && procSon) {
+    sortieSon = audio.createMediaStreamDestination();
+    procSon.connect(sortieSon);
+    for (const p of sortieSon.stream.getAudioTracks()) flux.addTrack(p);
+  }
+  const type = formatVideo();
+  const rec = new MediaRecorder(flux, Object.assign({videoBitsPerSecond: 12000000, audioBitsPerSecond: 192000}, type ? {mimeType: type} : {}));
+  const morceaux = [], debut = performance.now();
+  rec.ondataavailable = e => { if (e.data.size) morceaux.push(e.data); };
+  rec.onstop = () => {
+    clearInterval(video.minuteur);
+    if (sortieSon) try { procSon.disconnect(sortieSon); } catch (x) {}
+    flux.getTracks().forEach(p => p.stop());
+    const t = rec.mimeType || type || 'video/webm';
+    const ext = /mp4/.test(t) ? 'mp4' : 'webm';
+    const blob = new Blob(morceaux, {type: t});
+    telecharger('reboot65-video-' + horodatage() + '.' + ext, blob, t);
+    informer('Vidéo enregistrée (' + ext.toUpperCase() + ', ' + Math.round(blob.size / 1048576 * 10) / 10 + ' Mo).');
+    boutonVideo.textContent = 'Enregistrer une vidéo';
+    boutonVideo.classList.remove('enregistre');
+    video = null;
+  };
+  rec.start(1000);
+  video = {rec, minuteur: setInterval(() => {
+    const s = Math.floor((performance.now() - debut) / 1000);
+    boutonVideo.textContent = '■ Arrêter la vidéo (' + Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0') + ')';
+  }, 250)};
+  boutonVideo.textContent = '■ Arrêter la vidéo (0:00)';
+  boutonVideo.classList.add('enregistre');
+  saisie.focus();
+});
 
 // ---- panneaux (moniteur, assembleur, fichiers)
 const mon = new window.Moniteur(m);
@@ -341,6 +431,7 @@ function lireTexte(f, suite) {
 function recevoirFichier(f) {
   const ext = (f.name.match(/\.([^.]+)$/) || ['', ''])[1].toLowerCase();
   const base = f.name.replace(/\.[^.]+$/, '');
+  if (ext === 'r65') { reprendreEtat(f); return; }
   if (ext === 'prg') {
     const r = new FileReader();
     r.onload = () => {

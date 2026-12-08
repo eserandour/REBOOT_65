@@ -63,6 +63,8 @@ Le bouton **Coller un programme** ouvre une fenêtre où l'on colle (ou tape) un
 
 `SAVE "NOM"` enregistre le programme dans le navigateur, `LOAD "NOM"` le recharge, `VERIFY "NOM"` vérifie qu'il est identique. Le bouton **Fichiers** les liste ; chacun peut être téléchargé en `.prg` (le format du C64) et un `.prg` déposé sur la page se charge directement, y compris un programme BASIC du C64.
 
+Pour garder un programme sur votre ordinateur, le plus simple est le bouton **Télécharger .bas** : il enregistre le programme en mémoire dans un fichier texte (par exemple `jeu.bas`), lisible et modifiable dans n'importe quel éditeur. Pour le reprendre, déposez ce fichier sur la page, ou ouvrez-le dans **Coller un programme**. Le panneau **Fichiers** propose aussi **Télécharger .bas** pour chaque programme rangé par `SAVE`.
+
 ### Sauver l'état, enregistrer une vidéo
 
 **Sauver l'état** fige toute la machine dans un fichier `.r65` : le programme, ses variables, l'écran, les images, le son, même un programme en train de tourner. **Reprendre un état** (ou ce fichier déposé sur la page) la remet exactement au même point, et le programme continue comme s'il ne s'était pas arrêté. C'est utile pour reprendre un travail le lendemain, ou pour garder un moment précis d'une œuvre générative.

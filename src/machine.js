@@ -670,7 +670,7 @@ class Machine {
   // ---- transitions : on montre peu à peu la page « vers » à la place de la
   // page affichée, en « duree » images ; à la fin, elle devient la page affichée.
   // Effets : 0 fondu par pixels, 1 volet vers la droite, 2 volet vers le bas,
-  // 3 iris, 4 stores, 5 damier, 6 rideau qui s'ouvre, 7 coulure.
+  // 3 iris, 4 rideau qui s'ouvre du centre.
   lancerVolet() {
     const v = this.volet;
     v.de = this.pageVue;
@@ -698,23 +698,7 @@ class Machine {
           case 1: neuf = x < p * L; break;
           case 2: neuf = y < p * H; break;
           case 3: { const dx = x - L / 2 + 0.5, dy = y - H / 2 + 0.5; neuf = dx * dx + dy * dy < (p * 189) * (p * 189); break; }
-          case 4: neuf = (y % 20) < p * 20; break;
-          case 5: neuf = ((((x / 20) | 0) + ((y / 20) | 0)) & 1) ? p > 0.5 && (y % 20) < (p - 0.5) * 40 : (y % 20) < p * 40; break;
-          case 6: neuf = Math.abs(x - L / 2 + 0.5) < p * L / 2; break;
-          case 7: {
-            // coulure : chaque colonne de l'ancienne image glisse vers le bas
-            if (!this._retards) {
-              // retard de chaque colonne : une marche au hasard, pour des coulées irrégulières mais liées
-              this._retards = new Float32Array(L);
-              let r = 0.2;
-              for (let k = 0; k < L; k++) { r = Math.min(0.4, Math.max(0, r + (seuil[k * 7] - 0.5) * 0.05)); this._retards[k] = r; }
-            }
-            const retard = this._retards[x], q = Math.max(0, (p - retard) / (1 - retard));
-            const dec = Math.floor(q * q * H);
-            if (y < dec) neuf = true;
-            else { o[i] = V[A + (y - dec) * L + x]; continue; }
-            break;
-          }
+          case 4: neuf = Math.abs(x - L / 2 + 0.5) < p * L / 2; break;
           default: neuf = seuil[i] < p;
         }
         o[i] = neuf ? V[B + i] : V[A + i];

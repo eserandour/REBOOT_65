@@ -1,11 +1,11 @@
 10 rem transitions entre pages (WIPE), dégradés (RAMP), pot de peinture
 20 rem (PAINT) : chaque écran se prépare sur une page cachée ; Échap
-30 dim n$(7):for i=0 to 7:read n$(i):next
+30 dim n$(4):for i=0 to 4:read n$(i):next
 40 data "0 fondu par pixels","1 volet latéral","2 volet du haut"
-50 data "3 iris","4 stores","5 damier","6 rideau","7 coulure"
+50 data "3 iris","4 rideau"
 60 palette 255,255,255,255:v=0:p=1:cls 0
 70 t$="Transitions, dégradés, pot de peinture":text 160-len(t$)*4,95,t$,255
-80 for e=0 to 7:b=16+(p-1)*112:page v,p
+80 for e=0 to 4:b=16+(p-1)*112:page v,p
 90 if e and 1 then gosub 300:goto 110
 100 gosub 200
 110 t$=n$(e):x=160-len(t$)*8:text x+3,181,t$,b+111,2:text x,178,t$,255,2

@@ -253,7 +253,7 @@ Avec `ROTATE`, les couleurs d'un dégradé se mettent à couler.
 
 ### Transitions : WIPE
 
-`WIPE page,effet,durée` montre peu à peu une autre page à la place de celle qu'on voit, en `durée` images (50 par seconde). Le programme continue pendant la transition : il peut préparer l'écran suivant ou jouer de la musique. Les effets : 0 fondu par pixels, 1 volet vers la droite, 2 volet vers le bas, 3 iris (un cercle qui grandit), 4 stores, 5 damier, 6 rideau qui s'ouvre du centre, 7 coulure (l'ancienne image coule vers le bas).
+`WIPE page,effet,durée` montre peu à peu une autre page à la place de celle qu'on voit, en `durée` images (50 par seconde). Le programme continue pendant la transition : il peut préparer l'écran suivant ou jouer de la musique. Les effets : 0 fondu par pixels, 1 volet vers la droite, 2 volet vers le bas, 3 iris (un cercle qui grandit), 4 rideau qui s'ouvre du centre.
 
 ```
 10 PAGE 0,1:CLS 2:TEXT 104,90,"BONJOUR",7,2
@@ -263,9 +263,9 @@ Avec `ROTATE`, les couleurs d'un dégradé se mettent à couler.
 50 GOTO 50
 ```
 
-![La coulure : l'ancien paysage coule et découvre un vitrail rempli par PAINT](doc/images/transitions.png)
+![L'iris : un vitrail rempli par PAINT apparaît dans un paysage](doc/images/transitions.png)
 
-L'exemple `transitions` montre les huit effets. La ligne 40 attend la fin de la transition (le registre vaut 1 tant qu'elle dure). En mode direct, BASIC remontre sa page dès qu'il attend une ligne : `WIPE` sert dans les programmes.
+L'exemple `transitions` montre les cinq effets. La ligne 40 attend la fin de la transition (le registre vaut 1 tant qu'elle dure). En mode direct, BASIC remontre sa page dès qu'il attend une ligne : `WIPE` sert dans les programmes.
 
 ### La souris : MOUSE
 
@@ -397,7 +397,7 @@ Il suffit de déposer ce fichier sur un site : il ne dépend d'aucun autre fichi
 | `TEXT x,y,t$,c[,taille[,fond]]` | écrit au pixel près, agrandi |
 | `RAMP a,b,r1,v1,b1,r2,v2,b2` | dégradé de palette |
 | `PAINT x,y,c` | remplit une zone (pot de peinture) |
-| `WIPE page,effet,durée` | transition vers une autre page (effets 0 à 7) |
+| `WIPE page,effet,durée` | transition vers une autre page (effets 0 à 4) |
 | `MOUSE(n)` | souris : 0 x, 1 y, 2 boutons |
 | `PALETTE n,r,v,b` | change une couleur |
 | `PAGE vue[,dessin]` | pages affichée et dessinée (0-3) |

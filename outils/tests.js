@@ -353,7 +353,7 @@ essai('LIST des mots du son', '10 sound 0,440,5:envelope 0,1,2,3,4\n20 wave 0,2,
   verif('WIPE : iris à mi-chemin', img[100 * 320 + 160] === 0 && img[0] === 6, m);
   m.executer(8000000 * 0.4);
   verif('WIPE : page montrée à la fin', !m.volet.actif && m.pageVue === 1, m);
-  for (let e = 0; e < 7; e++) {
+  for (let e = 0; e < 5; e++) {
     Object.assign(m.volet, { de: 0, vers: 1, effet: e, duree: 10, t: 5, actif: true });
     let n = 0; for (const v of m.imageAffichee()) if (v === 0) n++;
     verif('WIPE : effet ' + e + ' à moitié', n > 25000 && n < 39000);
@@ -361,8 +361,8 @@ essai('LIST des mots du son', '10 sound 0,440,5:envelope 0,1,2,3,4\n20 wave 0,2,
 }
 {
   const m = demarrer();
-  m.taper('wipe 0,8,10\n', 0.3);
-  verif('WIPE : effet 8 refusé', m.ecran().includes('?ILLEGAL QUANTITY ERROR'), m);
+  m.taper('wipe 0,5,10\n', 0.3);
+  verif('WIPE : effet 5 refusé', m.ecran().includes('?ILLEGAL QUANTITY ERROR'), m);
   m.taper('new\n10 ramp 1,2,3,4,5,6,7,8:wipe 1,2,3:paint 1,2,3:?mouse(0)\n', 0.4);
   verif('RAMP, WIPE, PAINT, MOUSE dans .bas', m.programmeEnTexte() === '10 RAMP 1,2,3,4,5,6,7,8:WIPE 1,2,3:PAINT 1,2,3:PRINTMOUSE(0)\n', m);
 }

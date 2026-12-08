@@ -103,7 +103,7 @@ TXTAI    = IO+$E7       ; taille (1 à 8)
 TXCAR    = IO+$E8       ; écrire un caractère
 ; transitions entre pages
 WPVERS   = IO+$E9       ; page à montrer
-WPEFFET  = IO+$EA       ; effet (0-7)
+WPEFFET  = IO+$EA       ; effet (0-4)
 WPDUREE  = IO+$EB       ; durée en images (2 octets)
 WPCMD    = IO+$ED       ; 1 : lancer ; lecture : 1 pendant la transition
 ; souris
@@ -672,13 +672,13 @@ XRP1:
 ; WIPE page,effet,durée : montre peu à peu la page à la place de la page
 ; affichée, en « durée » images (50 par seconde) ; le programme continue
 ; pendant ce temps. Effets : 0 fondu par pixels, 1 volet vers la droite,
-; 2 volet vers le bas, 3 iris, 4 stores, 5 damier, 6 rideau, 7 coulure.
+; 2 volet vers le bas, 3 iris, 4 rideau.
 ;------------------------------------------------------------
 XWIPE:
 	JSR ARGPAGE
 	STX WPVERS
 	JSR COMBYT
-	CPX #8
+	CPX #5
 	BCS XWPERR
 	STX WPEFFET
 	JSR VCOORD              ; durée (0 à 8191)

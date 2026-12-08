@@ -12,8 +12,8 @@ La machine est pensée pour la création : images en 256 couleurs, animation san
 |---|---|
 | Processeur | 65C02 à 8 MHz (huit fois un Commodore 64) |
 | Mémoire | 32 Ko pour le BASIC (31 743 octets libres), 2 Mo de mémoire étendue en 256 banques |
-| Écran | 320 × 240 pixels, 256 couleurs choisies parmi 16,7 millions, trois pages |
-| Texte | 40 colonnes × 24 lignes, caractères de 8 × 10 pixels, accents français |
+| Écran | 320 × 200 pixels (format 4/3, comme le mode 13h du PC), 256 couleurs choisies parmi 16,7 millions, quatre pages |
+| Texte | 40 colonnes × 20 lignes, caractères de 8 × 10 pixels, accents français |
 | Son | 8 voix (triangle, dent de scie, impulsion, bruit) avec enveloppe, et un canal d'échantillons |
 | BASIC | Microsoft BASIC 6502 1.1 (1978), avec 17 instructions et une fonction ajoutées |
 
@@ -86,7 +86,9 @@ Les messages d'erreur sont en anglais, comme sur le C64 : `?SYNTAX ERROR`, `?ILL
 
 ## Dessiner
 
-L'écran est une image de 320 × 240 pixels ; le point (0,0) est en haut à gauche. Chaque pixel prend une couleur de 0 à 255.
+L'écran est une image de 320 × 200 pixels ; le point (0,0) est en haut à gauche, le point (319,199) en bas à droite. Chaque pixel prend une couleur de 0 à 255.
+
+Comme sur un PC en mode 13h ou sur un C64, l'image est affichée en 4/3 : un pixel est 1,2 fois plus haut que large. Un carré de 60 pixels de large doit donc faire 50 pixels de haut. `CIRCLE` en tient compte et trace des cercles ronds : le rayon se compte en pixels de largeur.
 
 | Instruction | Effet |
 |---|---|
@@ -105,7 +107,7 @@ Ce qui sort de l'écran n'est simplement pas dessiné : on peut tracer un cercle
 10 CLS 0
 20 FOR I=0 TO 35
 30 A=I*3.14159/18
-40 CIRCLE 160+60*COS(A),120+60*SIN(A),60,32+I*6
+40 CIRCLE 160+60*COS(A),100+50*SIN(A),50,32+I*6
 50 NEXT
 ```
 
@@ -119,7 +121,7 @@ Au démarrage, les couleurs 0 à 15 sont celles du C64 (0 noir, 1 blanc, 2 rouge
 
 ```
 10 CLS 0
-20 FOR Y=0 TO 239:LINE 0,Y,319,Y,100+(Y AND 31):NEXT
+20 FOR Y=0 TO 199:LINE 0,Y,319,Y,100+(Y AND 31):NEXT
 30 FOR C=0 TO 31:V=128+127*SIN((C+T)/5)
 40 PALETTE 100+C,V,V/2,255-V:NEXT
 50 WAIT VBL:T=T+1:GOTO 30
@@ -129,20 +131,20 @@ Au démarrage, les couleurs 0 à 15 sont celles du C64 (0 noir, 1 blanc, 2 rouge
 
 ### Animer sans scintillement
 
-La machine a trois pages d'écran. `PAGE vue,dessin` choisit celle que l'on voit et celle où l'on dessine. On dessine sur la page cachée, puis on la montre d'un coup, au début d'une image (`WAIT VBL` attend l'image suivante, cinquante fois par seconde) :
+La machine a quatre pages d'écran (0 à 3). `PAGE vue,dessin` choisit celle que l'on voit et celle où l'on dessine. On dessine sur la page cachée, puis on la montre d'un coup, au début d'une image (`WAIT VBL` attend l'image suivante, cinquante fois par seconde) :
 
 ```
 10 CLS 0:D=1
-20 PAGE 1-D,D:BOX 0,0,319,239,0,1
-30 CIRCLE 160,120,RND(1)*100,RND(1)*255
+20 PAGE 1-D,D:BOX 0,0,319,199,0,1
+30 CIRCLE 160,100,RND(1)*100,RND(1)*255
 40 WAIT VBL:PAGE D:D=1-D:GOTO 20
 ```
 
-`COPY source,destination` recopie une page entière en un centième de seconde.
+`COPY source,destination` recopie une page entière en 8 millièmes de seconde.
 
 ## Images
 
-Déposez une photo (PNG, JPG…) sur la page : une fenêtre la convertit en 320 × 240 pixels et 256 couleurs, et la range dans l'un des 25 emplacements (0 à 24) de la mémoire étendue. Elle s'affiche ensuite par :
+Déposez une photo (PNG, JPG…) sur la page : une fenêtre la convertit en 320 × 200 pixels et 256 couleurs, en gardant ses proportions à l'écran, et la range dans l'un des 32 emplacements (0 à 31) de la mémoire étendue. Elle s'affiche ensuite par :
 
 ```
 SHOW 0
@@ -158,7 +160,7 @@ On choisit de remplir l'écran (l'image est recadrée) ou de la garder entière 
 
 ```
 10 SHOW 0:COLOR 1,0,1
-20 LOCATE 2,21:PRINT "Un texte posé sur l'image"
+20 LOCATE 2,17:PRINT "Un texte posé sur l'image"
 30 GOTO 30
 ```
 
@@ -233,7 +235,7 @@ Le code va de préférence dans une banque de mémoire étendue que le BASIC n'u
 
 Le bouton **Moniteur** ouvre une ligne de commande pour regarder la mémoire (`m c000`), désassembler (`d e300`), assembler une instruction (`a 0380 lda #$41`) ou écrire des octets.
 
-Les routines du système sont aux mêmes adresses que sur le C64 : `$FFD2` écrit un caractère, `$FFCF` lit une ligne, `$FFE4` lit une touche. Les routines graphiques sont en `$FFA0` (pixel), `$FFA3` (segment), `$FFA6` (rectangle), `$FFA9` (cercle), `$FFAC` (lecture d'un pixel). Le fichier LISEZMOI du projet donne la carte de la mémoire et tous les registres.
+Les routines du système sont aux mêmes adresses que sur le C64 : `$FFD2` écrit un caractère, `$FFCF` lit une ligne, `$FFE4` lit une touche. Les routines graphiques sont en `$FFA0` (pixel), `$FFA3` (segment), `$FFA6` (rectangle), `$FFA9` (cercle), `$FFAC` (lecture d'un pixel). Le fichier README.md du projet donne la carte de la mémoire et tous les registres.
 
 ## Publier une œuvre
 
@@ -249,10 +251,10 @@ Il suffit de déposer ce fichier sur un site : il ne dépend d'aucun autre fichi
 | `PSET x,y,c` | pixel |
 | `LINE x1,y1,x2,y2,c` | segment |
 | `BOX x1,y1,x2,y2,c[,1]` | rectangle, plein avec `,1` |
-| `CIRCLE x,y,r,c` | cercle |
+| `CIRCLE x,y,r,c` | cercle (rond à l'écran) |
 | `POINT(x,y)` | couleur d'un pixel (-1 hors de l'écran) |
 | `PALETTE n,r,v,b` | change une couleur |
-| `PAGE vue[,dessin]` | pages affichée et dessinée (0-2) |
+| `PAGE vue[,dessin]` | pages affichée et dessinée (0-3) |
 | `COPY source,destination` | copie une page |
 | `SHOW n[,page[,palette]]` | affiche une image rangée en mémoire étendue |
 | `COLOR encre[,fond[,sans fond]]` | couleurs du texte |

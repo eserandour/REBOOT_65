@@ -252,6 +252,22 @@ const fichierEtat = document.getElementById('fichierEtat');
 document.getElementById('reprendreEtat').addEventListener('click', () => fichierEtat.click());
 fichierEtat.addEventListener('change', () => { if (fichierEtat.files[0]) reprendreEtat(fichierEtat.files[0]); fichierEtat.value = ''; });
 
+// ---- programme en mémoire -> fichier texte .bas (UTF-8)
+function nomPropre(t) { return t.normalize('NFC').replace(/[^\p{L}\p{N} ._-]/gu, '').trim(); }
+function telechargerBas(texte, nom) {
+  telecharger(nom + '.bas', new TextEncoder().encode(texte.replace(/\n/g, '\r\n')), 'text/plain;charset=utf-8');
+}
+document.getElementById('telechargerBas').addEventListener('click', () => {
+  const texte = m.programmeEnTexte();
+  if (!texte) { informer('Il n\'y a pas de programme en mémoire.'); saisie.focus(); return; }
+  const n = prompt('Nom du fichier (sans .bas) :', nomPropre(m.nomFichier().replace(/,.*$/, '')).toLowerCase() || 'programme');
+  if (n !== null && nomPropre(n)) {
+    telechargerBas(texte, nomPropre(n));
+    informer(texte.split('\n').length - 1 + ' lignes enregistrées dans ' + nomPropre(n) + '.bas');
+  }
+  saisie.focus();
+});
+
 // ---- vidéo : l'écran (1600 × 1200, 50 images par seconde) et le son
 const boutonVideo = document.getElementById('video');
 let video = null;
@@ -407,7 +423,16 @@ function listerFichiers() {
     bDl.onclick = () => telecharger(n + ext, m.stockage.lire(n, type));
     const bSup = document.createElement('button'); bSup.textContent = 'Supprimer';
     bSup.onclick = () => { if (confirm('Supprimer « ' + n + ' » ?')) { try { localStorage.removeItem(cle(n, type)); } catch (e) {} listerFichiers(); } };
-    boutons.push(bDl, ' ', bSup);
+    boutons.push(bDl, ' ');
+    if (type === 'prg') {
+      const d = m.stockage.lire(n, type);
+      if (d && d.length > 2 && [0x0401, 0x0801].includes(d[0] | d[1] << 8)) {   // programme BASIC (REBOOT 65 ou C64)
+        const bBas = document.createElement('button'); bBas.textContent = 'Télécharger .bas';
+        bBas.onclick = () => telechargerBas(m.listerBASIC(m.stockage.lire(n, type).subarray(2)), nomPropre(n) || 'programme');
+        boutons.push(bBas, ' ');
+      }
+    }
+    boutons.push(bSup);
     tr.children[2].append(...boutons);
     t.appendChild(tr);
   }

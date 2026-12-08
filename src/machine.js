@@ -40,6 +40,9 @@ function palettePrincipale() {
   return p;
 }
 
+// caractères de l'ISO-8859-15 qui diffèrent du Latin-1
+const ISO15_INV = {0xA4:'€', 0xA6:'Š', 0xA8:'š', 0xB4:'Ž', 0xB8:'ž', 0xBC:'Œ', 0xBD:'œ', 0xBE:'Ÿ'};
+
 // codes couleur du C64 (CHR$) -> numéro de couleur 0-15
 const CODES_COULEUR = {144:0, 5:1, 28:2, 159:3, 156:4, 30:5, 31:6, 158:7, 129:8, 149:9, 150:10, 151:11, 152:12, 153:13, 154:14, 155:15};
 
@@ -623,6 +626,62 @@ class Machine {
     if (this.touches.length < 65536) this.touches.push(code);
   }
   appuyerStop() { this.stop = true; this.touches = []; }
+  // ---- listing d'un programme BASIC en texte (pour un fichier .bas)
+  // Les mots-clés sont lus dans les tables de la ROM (RESLST puis XRESLST).
+  motsCles() {
+    if (this._mots) return this._mots;
+    const r = this.rom, chercher = (motif) => {
+      for (let a = 0xC000; a < 0x10000 - motif.length; a++) {
+        let ok = true;
+        for (let i = 0; i < motif.length && ok; i++) if (r[a + i] !== motif[i]) ok = false;
+        if (ok) return a;
+      }
+      return -1;
+    };
+    const code = t => Array.from(t).map((c, i, a) => c.charCodeAt(0) | (i === a.length - 1 ? 0x80 : 0));
+    const mots = [];
+    for (const debut of [code('END').concat(code('FOR')), code('CLS').concat(code('PSET'))]) {
+      let a = chercher(debut), mot = '';
+      if (a < 0) continue;
+      while (r[a]) { mot += String.fromCharCode(r[a] & 0x7F); if (r[a] & 0x80) { mots.push(mot); mot = ''; } a++; }
+    }
+    return (this._mots = mots);           // mots[0] = jeton $80
+  }
+  // octets : Uint8Array du programme (sans l'adresse de chargement) ; texte UTF-8
+  listerBASIC(octets) {
+    const mots = this.motsCles(), lignes = [];
+    const car = c => c === 0xFF ? 'π' : (ISO15_INV[c] || String.fromCharCode(c));
+    let p = 0;
+    while (p + 4 <= octets.length) {
+      if (!(octets[p] | octets[p + 1])) break;
+      let t = String(octets[p + 2] | (octets[p + 3] << 8)) + ' ';
+      p += 4;
+      let guillemets = false, rem = false, data = false;
+      while (p < octets.length && octets[p] !== 0) {
+        const c = octets[p++];
+        if (c === 34) guillemets = !guillemets;
+        if (guillemets || rem || c < 0x80 || c === 0xFF || (data && c !== 58)) {
+          if (data && !guillemets && c === 58) data = false;
+          t += car(c);
+          continue;
+        }
+        if (data && c === 58) { data = false; t += ':'; continue; }
+        const mot = mots[c - 0x80];
+        if (mot === undefined) { t += car(c); continue; }
+        t += mot;
+        if (mot === 'REM') rem = true;
+        if (mot === 'DATA') data = true;
+      }
+      p++;
+      lignes.push(t);
+    }
+    return lignes.length ? lignes.join('\n') + '\n' : '';
+  }
+  // le programme en mémoire, en texte
+  programmeEnTexte() {
+    const debut = this.ram[0x28] | (this.ram[0x29] << 8), fin = this.ram[0x2A] | (this.ram[0x2B] << 8);
+    return this.listerBASIC(this.ram.subarray(debut, Math.max(debut, fin)));
+  }
   // ---- état complet (Uint8Array) ; voir plus haut le format
   sauverEtat(info) {
     const m = {}, c = {};

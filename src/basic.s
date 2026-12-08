@@ -1776,7 +1776,7 @@ TSTDUN:
 	BCS GRODY                      ;IF LINE IS GR THAN LAST, THEN DUNE.
 TYPLIN:
 	STY LSTPNT
-	JSR LINPRT                     ;PRINT AS INT WITHOUT LEADING SPACE.
+	JSR XLINPRT                    ;REBOOT 65 : nouvelle ligne, pas encore de REM
 	LDA #' '                       ;ALWAYS PRINT SPACE AFTER NUMBER.
 PRIT4:
 	LDY LSTPNT                     ;GET POINTER TO LINE BACK.
@@ -1813,9 +1813,7 @@ QPLOP:
 	BEQ PLOOP
 	BIT DORES                      ;INSIDE QUOTE MARKS?
 	BMI PLOOP                      ;YES, JUST TYPE THE CHARACTER.
-	CMP #CLSTK                     ;REBOOT 65 : mot de la seconde table ?
-	BCC QPLOP1
-	JMP XLIST
+	JMP XLSTOK                     ;REBOOT 65 : REM et seconde table (graphisme.s)
 QPLOP1:
 	SEC
 	SBC #127                       ;GET RID OF SIGN BIT AND ADD 1.

@@ -533,7 +533,9 @@ class Machine {
   }
   // Circuit de remplissage et de copie : un octet par cycle.
   // 1 remplir la mémoire vidéo, 2 copier vidéo -> vidéo, 3 copier étendue -> vidéo,
-  // 4 copier vidéo -> étendue, 5 remplir la mémoire étendue, 6 copier étendue -> étendue.
+  // 4 copier vidéo -> étendue, 5 remplir la mémoire étendue, 6 copier étendue -> étendue,
+  // 7 copier étendue -> palette, 8 faire tourner des couleurs de la palette,
+  // 9 fondu entre deux palettes de la mémoire étendue.
   commandeDMA(cmd) {
     const d = this.dma, n = d.n;
     if (!n) return;
@@ -550,6 +552,30 @@ class Machine {
       case 5: for (let i = 0; i < n; i++) X[(d.dst + i) & 0x1FFFFF] = d.val; break;
       case 6: copier(X, d.src & 0x1FFFFF, X, d.dst & 0x1FFFFF); break;
       case 7: for (let i = 0; i < n && (d.dst + i) < 768; i++) this.palette[d.dst + i] = X[(d.src + i) & 0x1FFFFF]; break;
+      case 8: {   // rotation des couleurs dst..src de la palette, de « n » crans (signé sur 16 bits)
+        const a = d.dst & 255, b = d.src & 255, k = b - a + 1;
+        if (k < 2) return;
+        const s = ((((n << 16) >> 16) % k) + k) % k;
+        if (s) {
+          const avant = this.palette.slice(a * 3, (b + 1) * 3);
+          for (let i = 0; i < k; i++) {
+            const j = (i + s) % k;
+            this.palette[(a + j) * 3] = avant[i * 3];
+            this.palette[(a + j) * 3 + 1] = avant[i * 3 + 1];
+            this.palette[(a + j) * 3 + 2] = avant[i * 3 + 2];
+          }
+        }
+        this.cpu.cycles += 3 * k;
+        return;
+      }
+      case 9: {   // fondu : palette = A + (B - A) × val / 255, A en src, B en src + 768
+        for (let i = 0; i < n && (d.dst + i) < 768; i++) {
+          const a = X[(d.src + i) & 0x1FFFFF], b = X[(d.src + 768 + i) & 0x1FFFFF];
+          this.palette[d.dst + i] = a + Math.round((b - a) * d.val / 255);
+        }
+        this.cpu.cycles += 2 * n;
+        return;
+      }
       default: return;
     }
     this.cpu.cycles += n;

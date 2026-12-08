@@ -7,10 +7,9 @@ const SOURCE_PAGE = '<!DOCTYPE html>\n' + document.documentElement.outerHTML;
 const {Machine, L, H, PAGE, ECART_PAGE, COLS} = window.Reboot65;
 
 const ecran = document.getElementById('ecran');
-// L'image de 320 × 200 est agrandie 5 fois en largeur et 6 fois en hauteur
-// (1600 × 1200) : l'écran garde les proportions 4/3 d'un moniteur de l'époque
-// (pixels 1,2 fois plus hauts que larges, comme en mode 13h) et toutes les
-// lignes de pixels ont la même épaisseur.
+// L'image de 320 × 200 (16/10, pixels carrés, comme sur un écran plat
+// d'aujourd'hui) est agrandie 6 fois (1920 × 1200), puis mise à la taille
+// de la fenêtre : toutes les lignes de pixels gardent la même épaisseur.
 const ctx = ecran.getContext('2d');
 const tampon = document.createElement('canvas'); tampon.width = L; tampon.height = H;
 const ctxT = tampon.getContext('2d');
@@ -268,9 +267,9 @@ document.getElementById('telechargerBas').addEventListener('click', () => {
   saisie.focus();
 });
 
-// ---- vidéo : l'écran (1600 × 1200, 50 images par seconde) et le son
+// ---- vidéo : l'écran (1280 × 800, 16/10, 50 images par seconde) et le son
 const boutonVideo = document.getElementById('video');
-let video = null;
+let video = null, toileVideo = null;
 function formatVideo() {
   // MP4 (H.264 + AAC) si le navigateur sait le faire : il se lit partout ; sinon WebM
   const essais = ['video/mp4;codecs=avc1.640033,mp4a.40.2', 'video/mp4;codecs=avc1.640033,opus', 'video/mp4;codecs=avc1',
@@ -282,7 +281,11 @@ boutonVideo.addEventListener('click', () => {
   if (video) { arreterVideo(); saisie.focus(); return; }
   if (!window.MediaRecorder || !ecran.captureStream) { alert('Ce navigateur ne sait pas enregistrer de vidéo.'); return; }
   demarrerSon();
-  const flux = ecran.captureStream(50);
+  // la vidéo est filmée sur une toile à part de 1280 × 800, où chaque image
+  // est recopiée agrandie exactement 4 fois (voir dessiner)
+  const toile = document.createElement('canvas'); toile.width = L * 4; toile.height = H * 4;
+  toileVideo = toile;
+  const flux = toile.captureStream(50);
   let sortieSon = null;
   if (audio && procSon) {
     sortieSon = audio.createMediaStreamDestination();
@@ -290,7 +293,7 @@ boutonVideo.addEventListener('click', () => {
     for (const p of sortieSon.stream.getAudioTracks()) flux.addTrack(p);
   }
   const type = formatVideo();
-  const rec = new MediaRecorder(flux, Object.assign({videoBitsPerSecond: 12000000, audioBitsPerSecond: 192000}, type ? {mimeType: type} : {}));
+  const rec = new MediaRecorder(flux, Object.assign({videoBitsPerSecond: 8000000, audioBitsPerSecond: 192000}, type ? {mimeType: type} : {}));
   const morceaux = [], debut = performance.now();
   rec.ondataavailable = e => { if (e.data.size) morceaux.push(e.data); };
   rec.onstop = () => {
@@ -303,6 +306,7 @@ boutonVideo.addEventListener('click', () => {
     telecharger('reboot65-video-' + horodatage() + '.' + ext, blob, t);
     informer('Vidéo enregistrée (' + ext.toUpperCase() + ', ' + Math.round(blob.size / 1048576 * 10) / 10 + ' Mo).');
     boutonVideo.textContent = 'Enregistrer une vidéo';
+    toileVideo = null;
     boutonVideo.classList.remove('enregistre');
     video = null;
   };
@@ -503,10 +507,9 @@ function imageRVBA() {
   g.imageSmoothingQuality = 'high';
   const w = imageSource.naturalWidth, h = imageSource.naturalHeight;
   const remplir = document.querySelector('input[name=imCadre]:checked').value === 'remplir';
-  // l'écran est en 4/3 : on cadre dans 320 × 240 pixels carrés, puis on
-  // ramène la hauteur à 200 lignes (chaque ligne est 1,2 fois plus haute)
-  const k = remplir ? Math.max(320 / w, 240 / h) : Math.min(320 / w, 240 / h);
-  const dw = w * k, dh = h * k * 200 / 240;
+  // pixels carrés : l'image garde ses proportions dans le cadre 320 × 200 (16/10)
+  const k = remplir ? Math.max(320 / w, 200 / h) : Math.min(320 / w, 200 / h);
+  const dw = w * k, dh = h * k;
   g.drawImage(imageSource, (320 - dw) / 2, (200 - dh) / 2, dw, dh);
   return g.getImageData(0, 0, 320, 200).data;
 }
@@ -635,6 +638,11 @@ function dessiner() {
   ctxT.putImageData(image, 0, 0);
   ctx.imageSmoothingEnabled = false;
   ctx.drawImage(tampon, 0, 0, ecran.width, ecran.height);
+  if (toileVideo) {
+    const cv = toileVideo.getContext('2d');
+    cv.imageSmoothingEnabled = false;
+    cv.drawImage(tampon, 0, 0, toileVideo.width, toileVideo.height);
+  }
 }
 
 let avant = performance.now();

@@ -64,8 +64,10 @@ essai('LINE', 'cls 0:line 0,0,99,99,5:?point(50,50);point(99,99);point(50,51)\n'
 essai('LINE horizontale', 'cls 0:line 300,5,-10,5,9:?point(0,5);point(300,5);point(301,5)\n', ' 9  9  0');
 essai('BOX plein et découpage', 'cls 0:box -5,-5,10,10,3,1:?point(0,0);point(10,10);point(11,10)\n', ' 3  3  0');
 essai('BOX contour', 'cls 0:box 10,10,20,20,4:?point(10,15);point(15,15);point(20,20)\n', ' 4  0  4');
-essai('CIRCLE', 'cls 0:circle 100,100,10,6:?point(110,100);point(100,92);point(100,100)\n', ' 6  6  0');
-essai('CIRCLE rond en 4/3 (hauteur 5/6)', 'cls 0:circle 100,100,60,6:?point(100,50);point(100,49);point(40,100)\n', ' 6  0  6');
+essai('CIRCLE', 'cls 0:circle 100,100,10,6:?point(110,100);point(100,90);point(100,100)\n', ' 6  6  0');
+essai('CIRCLE rond (pixels carrés)', 'cls 0:circle 100,100,60,6:?point(100,40);point(100,39);point(40,100)\n', ' 6  0  6');
+essai('CIRCLE plein', 'cls 0:circle 100,100,60,5,1:?point(41,100);point(39,100);point(100,41)\n', ' 5  0  5');
+essai('CIRCLE plein : bord haut', 'cls 0:circle 100,100,60,5,1:?point(100,100);point(100,39)\n', ' 5  0');
 essai('CIRCLE de rayon 0 : un point', 'cls 0:circle 1,79,0,4:?point(1,79);point(2,79)\n', ' 4  0');
 essai('bas de l\'écran : ligne 199', 'cls 0:pset 319,199,5:?point(319,199);point(319,200)\n', ' 5 -1');
 essai('CLS couleur', 'cls 2:?point(319,199)\n', ' 2');
@@ -230,6 +232,69 @@ essai('LIST des mots du son', '10 sound 0,440,5:envelope 0,1,2,3,4\n20 wave 0,2,
   m.taper('save "essai"\n', 0.3);
   verif('.bas : depuis un .prg', m.listerBASIC(m.fichiers['prg:essai'].subarray(2)) === t);
   verif('.bas : programme vide', demarrer().programmeEnTexte() === '');
+}
+
+{
+  // ROTATE : cycle de palette
+  const m = demarrer();
+  const coul = i => [m.palette[i * 3], m.palette[i * 3 + 1], m.palette[i * 3 + 2]].join(',');
+  m.taper('palette 10,1,2,3:palette 11,4,5,6:palette 12,7,8,9:rotate 10,12\n', 0.3);
+  verif('ROTATE vers la droite', coul(10) === '7,8,9' && coul(11) === '1,2,3' && coul(12) === '4,5,6', m);
+  m.taper('rotate 10,12,-1\n', 0.3);
+  verif('ROTATE vers la gauche', coul(10) === '1,2,3' && coul(12) === '7,8,9', m);
+  m.taper('rotate 10,12,-5:rotate 10,12,5\n', 0.3);
+  verif('ROTATE de plusieurs crans', coul(10) === '1,2,3' && coul(11) === '4,5,6', m);
+  const avant = coul(9) + '|' + coul(13), c0 = coul(0), c20 = coul(20);
+  m.taper('rotate 0,255,300\n', 0.3);
+  verif('ROTATE modulo la plage (300 = 44 crans)', coul(44) === c0, m);
+  m.taper('rotate 0,255,-300:rotate 30,40\n', 0.3);
+  verif('ROTATE ne touche que la plage', coul(20) === c20, m);
+  m.taper('rotate 30,40,-1\n', 0.3);
+  verif('ROTATE aller-retour', coul(9) + '|' + coul(13) === avant, m);
+  m.taper('rotate 10,9\n', 0.3);
+  verif('ROTATE plage vide sans erreur', !m.ecran().includes('ERROR'), m);
+  m.taper('rotate 0,256\n', 0.3);
+  verif('ROTATE 256 refusé', m.ecran().includes('?ILLEGAL QUANTITY ERROR'), m);
+  m.taper('new\n10 rotate 32,255,-2\nlist\n', 0.4);
+  verif('ROTATE dans LIST', /10 ROTATE 32,255,-2/.test(m.ecran()), m);
+  verif('ROTATE dans .bas', m.programmeEnTexte() === '10 ROTATE 32,255,-2\n', m);
+}
+
+{
+  // LIST après REM : les lettres accentuées restent des lettres
+  const m = demarrer();
+  m.taper('10 rem Échap, À, É, ÿ et "guillemets" puis print\n20 print "fin":rem à\nlist\n', 0.5);
+  verif('LIST : REM avec accents', m.ecran().includes('10 REM Échap, À, É, π et "guillemets" p\nuis print\n 20 PRINT "fin":REM à'), m);
+  m.taper('list\n', 0.4);
+  verif('LIST : deux fois de suite, mots-clés toujours écrits', /20 PRINT "fin":REM à\n[\s\S]*20 PRINT "fin":REM à/.test(m.ecran()), m);
+}
+{
+  // tous les exemples tournent sans erreur
+  const fs = require('fs'), path = require('path');
+  const dossier = path.join(__dirname, '..', 'exemples');
+  for (const f of fs.readdirSync(dossier).filter(f => f.endsWith('.bas'))) {
+    const m = demarrer();
+    m.taper(fs.readFileSync(path.join(dossier, f), 'utf8') + 'run\n', 0.1);
+    m.executer(8000000 * 8);
+    verif('exemple ' + f + ' sans erreur', !/ERROR/.test(m.ecran()), m);
+  }
+}
+
+{
+  // FADE : fondu entre deux palettes de la mémoire étendue
+  const m = demarrer();
+  const coul = i => [m.palette[i * 3], m.palette[i * 3 + 1], m.palette[i * 3 + 2]].join(',');
+  m.taper('bank 1:for i=0 to 767:poke 32768+i,0:poke 33536+i,200:next\n', 4);
+  m.taper('fade 8192,0:?"a"\n', 0.3);
+  verif('FADE t=0 : palette A', coul(5) === '0,0,0' && coul(255) === '0,0,0', m);
+  m.taper('fade 8192,255\n', 0.3);
+  verif('FADE t=255 : palette B', coul(0) === '200,200,200' && coul(255) === '200,200,200', m);
+  m.taper('fade 8192,51\n', 0.3);
+  verif('FADE t=51 : un cinquième', coul(17) === '40,40,40', m);
+  m.taper('fade 8192,256\n', 0.3);
+  verif('FADE 256 refusé', m.ecran().includes('?ILLEGAL QUANTITY ERROR'), m);
+  m.taper('new\n10 fade 0,128\n', 0.3);
+  verif('FADE dans .bas', m.programmeEnTexte() === '10 FADE 0,128\n', m);
 }
 
 console.log(ok + ' vérifications réussies, ' + ko + ' échec(s).');

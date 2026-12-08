@@ -6,16 +6,17 @@
 <title>REBOOT 65</title>
 <style>
   html, body { margin: 0; background: #101018; color: #c8c8d8; font: 15px/1.4 system-ui, sans-serif; }
-  main { max-width: 980px; margin: 0 auto; padding: 16px; }
+  main { max-width: 960px; margin: 0 auto; padding: 16px; }
   h1 { font-size: 20px; letter-spacing: .15em; margin: 0 0 4px; color: #e8e8ff; }
   .sous-titre { margin: 0 0 12px; color: #a8a8c0; font-size: 15px; }
   .sous-titre a { color: #a8a8c0; }
   #cadre { line-height: 0; }
-  #ecran { display: block; width: 100%; aspect-ratio: 4 / 3; outline: none; }
+  /* 960 × 600 : exactement 3 fois 320 × 200 (16/10) ; plus petit si la fenêtre est étroite */
+  #ecran { display: block; width: 100%; max-width: 960px; aspect-ratio: 16 / 10; outline: none; }
   #cadre { position: relative; }
   #saisie { position: absolute; left: 0; top: 0; width: 1px; height: 1px; opacity: 0; border: 0; padding: 0; resize: none; }
   .barre { display: flex; gap: 8px; margin: 10px 0; flex-wrap: wrap; align-items: center; }
-  .info { color: #9a9ab8; font-size: 13px; }
+  .info { color: #9a9ab8; font-size: 13px; min-height: 18px; margin: -4px 0 4px; }
   button.enregistre { background: #8a2a3a; border-color: #c04a5a; }
   button { background: #2a2a44; color: #e8e8ff; border: 1px solid #44446a; border-radius: 4px; padding: 6px 12px; font: inherit; cursor: pointer; }
   button:hover, select:hover { background: #36365a; }
@@ -52,7 +53,7 @@
 <main>
   <h1>REBOOT 65</h1>
   <p class="sous-titre">Ordinateur virtuel 8 bits entièrement libre, dans le navigateur. <span class="version">Version {{VERSION}}</span> · <a href="manuel.html">Manuel</a></p>
-  <div id="cadre"><canvas id="ecran" width="1600" height="1200"></canvas><textarea id="saisie" autocomplete="off" autocapitalize="off" spellcheck="false"></textarea></div>
+  <div id="cadre"><canvas id="ecran" width="1920" height="1200"></canvas><textarea id="saisie" autocomplete="off" autocapitalize="off" spellcheck="false"></textarea></div>
   <div class="barre">
     <select id="exemples"><option value="">Exemples…</option></select>
     <button id="coller">Coller un programme</button>
@@ -65,13 +66,13 @@
   <div class="barre">
     <button id="sauverEtat" title="Enregistre tout l'état de la machine (mémoires, programme en cours, écran, son) dans un fichier .r65">Sauver l'état</button>
     <button id="reprendreEtat" title="Reprend un état enregistré (fichier .r65), exactement où il en était">Reprendre un état</button>
-    <button id="video" title="Enregistre l'écran et le son dans une vidéo">Enregistrer une vidéo</button>
+    <button id="video" title="Enregistre l'écran et le son dans une vidéo de 1280 × 800 (chaque pixel devient un carré de 4 × 4)">Enregistrer une vidéo</button>
     <button id="publier">Publier…</button>
-    <span id="infoEtat" class="info"></span>
     <span style="flex:1"></span>
     <button id="son">Son : activé</button>
     <button id="reinit" title="Redémarre la machine : le programme en mémoire est effacé">Réinitialiser</button>
   </div>
+  <div id="infoEtat" class="info"></div>
   <section id="pMoniteur" class="panneau" hidden>
     <pre id="monSortie" class="sortie">Moniteur de REBOOT 65 — tapez h pour l'aide.</pre>
     <input id="monCmd" class="commande" autocomplete="off" spellcheck="false" placeholder="commande (h pour l'aide), puis Entrée">
@@ -124,7 +125,7 @@
   <p><label><input type="radio" name="imCadre" value="remplir" checked> Remplir l'écran (recadrer)</label>
      <label><input type="radio" name="imCadre" value="entiere"> Image entière (bandes noires)</label><br>
      <label><input type="checkbox" id="imTrame"> Tramage (dégradés plus doux, grain visible)</label></p>
-  <canvas id="imApercu" width="320" height="200" style="width:480px;max-width:100%;aspect-ratio:4/3;image-rendering:pixelated;background:#000"></canvas>
+  <canvas id="imApercu" width="320" height="200" style="width:480px;max-width:100%;aspect-ratio:16/10;image-rendering:pixelated;background:#000"></canvas>
   <p id="imResultat" class="aide"></p>
   <div class="barre"><span style="flex:1"></span><button id="imFermer">Fermer</button><button id="imCharger" class="principal">Convertir et charger</button></div>
 </dialog>

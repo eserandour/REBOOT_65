@@ -33,12 +33,14 @@
 <p>La machine est pensée pour la création : images en 256 couleurs, animation sans scintillement, son à huit voix, et publication d'une œuvre sous la forme d'une simple page web.</p>
 <figure><img src="doc/images/demarrage.png" alt="L'écran au démarrage"></figure>
 <h2 id="la-machine-en-bref">La machine en bref</h2>
-<table><tbody><tr><td>Processeur</td><td>65C02 à 8 MHz (huit fois un Commodore 64)</td></tr><tr><td>Mémoire</td><td>32 Ko pour le BASIC (31 743 octets libres), 2 Mo de mémoire étendue en 256 banques</td></tr><tr><td>Écran</td><td>320 × 200 pixels (format 4/3, comme le mode 13h du PC), 256 couleurs choisies parmi 16,7 millions, quatre pages</td></tr><tr><td>Texte</td><td>40 colonnes × 20 lignes, caractères de 8 × 10 pixels, accents français</td></tr><tr><td>Son</td><td>8 voix (triangle, dent de scie, impulsion, bruit) avec enveloppe, et un canal d'échantillons</td></tr><tr><td>BASIC</td><td>Microsoft BASIC 6502 1.1 (1978), avec 17 instructions et une fonction ajoutées</td></tr></tbody></table>
+<table><tbody><tr><td>Processeur</td><td>65C02 à 8 MHz (huit fois un Commodore 64)</td></tr><tr><td>Mémoire</td><td>32 Ko pour le BASIC (31 743 octets libres), 2 Mo de mémoire étendue en 256 banques</td></tr><tr><td>Écran</td><td>320 × 200 pixels carrés (format 16/10, comme un écran plat), 256 couleurs choisies parmi 16,7 millions, quatre pages</td></tr><tr><td>Texte</td><td>40 colonnes × 20 lignes, caractères de 8 × 10 pixels, accents français</td></tr><tr><td>Son</td><td>8 voix (triangle, dent de scie, impulsion, bruit) avec enveloppe, et un canal d'échantillons</td></tr><tr><td>BASIC</td><td>Microsoft BASIC 6502 1.1 (1978), avec 17 instructions et une fonction ajoutées</td></tr></tbody></table>
 <h2 id="premiers-pas">Premiers pas</h2>
 <p>Ouvrez la page de REBOOT 65, cliquez sur l'écran bleu, et tapez :</p>
 <pre><code>PRINT "BONJOUR"</code></pre>
 <p>puis la touche Entrée. La machine répond BONJOUR, puis READY. : elle attend la commande suivante.</p>
 <p>Les mots du BASIC peuvent être tapés en minuscules : <code>print</code>, <code>goto</code>, <code>for</code> sont reconnus. Ce qui est entre guillemets reste tel quel, accents compris.</p>
+<p>La police dessine tous les caractères du jeu ISO-8859-15 (codes 32 à 126 et 160 à 255), en 8 × 10 pixels : les lettres accentuées, majuscules comprises, <code>€</code>, <code>œ</code>, <code>Œ</code>, <code>æ</code>, <code>ç</code>… Les majuscules accentuées ont exactement la hauteur des autres majuscules : l'accent se pose au-dessus, dans les deux rangées de pixels du haut. L'exemple <code>police</code> les montre toutes, comme la scène 5 du moteur DOS : les tables de caractères, l'écriture en inverse, les majuscules accentuées entre deux lignes qui passent par le haut et le bas des lettres (et un E et un É agrandis quatre fois), le texte sans fond sur un dégradé, une phrase en majuscules et en minuscules.</p>
+<figure><img src="doc/images/police.png" alt="La police : majuscules accentuées"></figure>
 <p>Une ligne qui commence par un numéro n'est pas exécutée : elle est rangée dans le programme. <code>LIST</code> affiche le programme, <code>RUN</code> le lance, <code>NEW</code> l'efface.</p>
 <pre><code>10 PRINT "Bonjour, ÉLÈVE !"
 20 GOTO 10
@@ -58,7 +60,7 @@ RUN</code></pre>
 <p>Pour garder un programme sur votre ordinateur, le plus simple est le bouton <strong>Enregistrer en .bas</strong> : il enregistre le programme en mémoire dans un fichier texte (par exemple <code>jeu.bas</code>), lisible et modifiable dans n'importe quel éditeur. Pour le reprendre, déposez ce fichier sur la page, ou ouvrez-le dans <strong>Coller un programme</strong>. Le panneau <strong>Fichiers</strong> propose aussi <strong>Télécharger .bas</strong> pour chaque programme rangé par <code>SAVE</code>.</p>
 <h3 id="sauver-l-etat-enregistrer-une-video">Sauver l'état, enregistrer une vidéo</h3>
 <p><strong>Sauver l'état</strong> fige toute la machine dans un fichier <code>.r65</code> : le programme, ses variables, l'écran, les images, le son, même un programme en train de tourner. <strong>Reprendre un état</strong> (ou ce fichier déposé sur la page) la remet exactement au même point, et le programme continue comme s'il ne s'était pas arrêté. C'est utile pour reprendre un travail le lendemain, ou pour garder un moment précis d'une œuvre générative.</p>
-<p><strong>Enregistrer une vidéo</strong> filme l'écran et le son ; le même bouton arrête et télécharge la vidéo (MP4, ou WebM selon le navigateur). Le son est filmé tel qu'on l'entend : s'il est coupé, la vidéo est muette.</p>
+<p><strong>Enregistrer une vidéo</strong> filme l'écran et le son ; le même bouton arrête et télécharge la vidéo (MP4, ou WebM selon le navigateur). Elle fait 1280 × 800 : chaque pixel de la machine y devient un carré net de 4 × 4. Le son est filmé tel qu'on l'entend : s'il est coupé, la vidéo est muette.</p>
 <h2 id="le-basic">Le BASIC</h2>
 <p>Le BASIC de REBOOT 65 est celui du PET et du C64. Tous les livres et listings de l'époque s'appliquent, sauf ce qui touche directement aux circuits du C64 (les <code>POKE 53280</code>, les sprites, le SID).</p>
 <p>Quelques rappels :</p>
@@ -67,13 +69,13 @@ RUN</code></pre>
 <p>Les messages d'erreur sont en anglais, comme sur le C64 : <code>?SYNTAX ERROR</code>, <code>?ILLEGAL QUANTITY ERROR</code>…</p>
 <h2 id="dessiner">Dessiner</h2>
 <p>L'écran est une image de 320 × 200 pixels ; le point (0,0) est en haut à gauche, le point (319,199) en bas à droite. Chaque pixel prend une couleur de 0 à 255.</p>
-<p>Comme sur un PC en mode 13h ou sur un C64, l'image est affichée en 4/3 : un pixel est 1,2 fois plus haut que large. Un carré de 60 pixels de large doit donc faire 50 pixels de haut. <code>CIRCLE</code> en tient compte et trace des cercles ronds : le rayon se compte en pixels de largeur.</p>
-<table><thead><tr><th>Instruction</th><th>Effet</th></tr></thead><tbody><tr><td><code>CLS</code> ou <code>CLS fond</code></td><td>efface l'écran (avec la couleur <code>fond</code>)</td></tr><tr><td><code>PSET x,y,c</code></td><td>allume un pixel</td></tr><tr><td><code>LINE x1,y1,x2,y2,c</code></td><td>trace un segment</td></tr><tr><td><code>BOX x1,y1,x2,y2,c</code></td><td>trace un rectangle ; <code>BOX x1,y1,x2,y2,c,1</code> le remplit</td></tr><tr><td><code>CIRCLE x,y,r,c</code></td><td>trace un cercle</td></tr><tr><td><code>POINT(x,y)</code></td><td>donne la couleur d'un pixel (fonction)</td></tr><tr><td><code>COLOR encre,fond</code></td><td>couleurs du texte</td></tr><tr><td><code>LOCATE colonne,rangée</code></td><td>place le curseur de texte</td></tr></tbody></table>
+<p>Les pixels sont carrés et l'image est en 16/10, comme sur un écran plat d'aujourd'hui : un carré de 60 × 60 pixels est carré et <code>CIRCLE</code> trace des cercles ronds.</p>
+<table><thead><tr><th>Instruction</th><th>Effet</th></tr></thead><tbody><tr><td><code>CLS</code> ou <code>CLS fond</code></td><td>efface l'écran (avec la couleur <code>fond</code>)</td></tr><tr><td><code>PSET x,y,c</code></td><td>allume un pixel</td></tr><tr><td><code>LINE x1,y1,x2,y2,c</code></td><td>trace un segment</td></tr><tr><td><code>BOX x1,y1,x2,y2,c</code></td><td>trace un rectangle ; <code>BOX x1,y1,x2,y2,c,1</code> le remplit</td></tr><tr><td><code>CIRCLE x,y,r,c</code></td><td>trace un cercle ; <code>CIRCLE x,y,r,c,1</code> trace un disque plein</td></tr><tr><td><code>POINT(x,y)</code></td><td>donne la couleur d'un pixel (fonction)</td></tr><tr><td><code>COLOR encre,fond</code></td><td>couleurs du texte</td></tr><tr><td><code>LOCATE colonne,rangée</code></td><td>place le curseur de texte</td></tr></tbody></table>
 <p>Ce qui sort de l'écran n'est simplement pas dessiné : on peut tracer un cercle à moitié hors du cadre.</p>
 <pre><code>10 CLS 0
 20 FOR I=0 TO 35
 30 A=I*3.14159/18
-40 CIRCLE 160+60*COS(A),100+50*SIN(A),50,32+I*6
+40 CIRCLE 160+45*COS(A),100+45*SIN(A),45,32+I*6
 50 NEXT</code></pre>
 <figure><img src="doc/images/rosace.png" alt="36 cercles"></figure>
 <h3 id="les-couleurs">Les couleurs</h3>
@@ -84,14 +86,31 @@ RUN</code></pre>
 30 FOR C=0 TO 31:V=128+127*SIN((C+T)/5)
 40 PALETTE 100+C,V,V/2,255-V:NEXT
 50 WAIT VBL:T=T+1:GOTO 30</code></pre>
-<figure><img src="doc/images/palette.png" alt="Une palette qui tourne"></figure>
+<figure><img src="doc/images/palette.png" alt="Une palette qui ondule"></figure>
+<h3 id="faire-tourner-les-couleurs-rotate">Faire tourner les couleurs : ROTATE</h3>
+<p><code>ROTATE premier,dernier</code> fait tourner d'un cran les couleurs <code>premier</code> à <code>dernier</code> de la palette : chaque couleur prend la place de sa voisine, et la dernière revient au début. C'est le <strong>cycle de palette</strong> des démos du PC et de l'Amiga : l'image ne bouge pas, seules les couleurs se déplacent, et pourtant tout semble couler. Un troisième nombre donne le sens et la vitesse : <code>ROTATE 32,255,-1</code> tourne dans l'autre sens, <code>ROTATE 32,255,4</code> avance de quatre crans d'un coup. Le circuit de copie fait le travail en une fraction de milliseconde : on peut en mettre plusieurs à chaque image.</p>
+<pre><code>10 CLS 0
+20 FOR I=0 TO 255:X=65+(I AND 15)*12:Y=5+INT(I/16)*12
+30 BOX X,Y,X+9,Y+9,I,1:NEXT
+40 WAIT VBL:ROTATE 0,255:GOTO 40</code></pre>
+<figure><img src="doc/images/cycle.png" alt="Les 256 couleurs qui tournent"></figure>
+<p>Les cases sont des carrés de 10 pixels, séparés de 2 pixels, comme dans la scène 4 du moteur DOS.</p>
+<h3 id="fondu-de-palette-fade">Fondu de palette : FADE</h3>
+<p><code>FADE adresse,t</code> passe en douceur d'une palette à une autre. Les deux palettes sont rangées en mémoire étendue, l'une derrière l'autre : la palette A à <code>adresse</code>, la palette B à <code>adresse</code> + 768 (trois octets par couleur : rouge, vert, bleu). <code>FADE adresse,0</code> donne la palette A, <code>FADE adresse,255</code> la palette B, et entre les deux un mélange : il suffit de faire monter <code>t</code> d'image en image. On garde la palette du moment en la lisant avec <code>PEEK(65079)</code> (après <code>POKE 65078,0</code>, chaque lecture donne la composante suivante) :</p>
+<pre><code>10 BANK 0:POKE 65078,0
+20 FOR I=0 TO 767:POKE 32768+I,PEEK(65079):NEXT
+30 FOR I=0 TO 767:POKE 33536+I,0:NEXT
+40 FOR T=0 TO 255 STEP 5:WAIT VBL:FADE 0,T:NEXT</code></pre>
+<p>Ce programme garde la palette actuelle en A, met une palette toute noire en B, et fond l'écran au noir en une seconde. L'exemple <code>cycle</code> reprend ainsi la scène 4 du moteur DOS : cycle à droite, cycle à gauche, puis fondu vers une palette rouge.</p>
+<p>L'exemple <code>primitives</code> du menu <strong>Exemples</strong> mêle tout cela en mouvement, en cinq tableaux : une spirale de lignes, un « qix » (une ligne qui rebondit en laissant une traîne qu'elle efface derrière elle), des polygones qui tournent en rétrécissant, un tunnel de disques pleins, des ronds dans l'eau avec des points qui scintillent. Chaque image n'ajoute que quelques traits ; <code>ROTATE</code> fait couler les couleurs et <code>FADE</code> fait les fondus entre les tableaux. C'est la bonne manière d'animer en BASIC : redessiner tout l'écran à chaque image serait trop lent pour un BASIC de 1978, même à 8 MHz.</p>
+<figure><img src="doc/images/primitives.png" alt="Primitives : les polygones qui tournent"></figure>
 <h3 id="animer-sans-scintillement">Animer sans scintillement</h3>
 <p>La machine a quatre pages d'écran (0 à 3). <code>PAGE vue,dessin</code> choisit celle que l'on voit et celle où l'on dessine. On dessine sur la page cachée, puis on la montre d'un coup, au début d'une image (<code>WAIT VBL</code> attend l'image suivante, cinquante fois par seconde) :</p>
 <pre><code>10 CLS 0:D=1
 20 PAGE 1-D,D:BOX 0,0,319,199,0,1
 30 CIRCLE 160,100,RND(1)*100,RND(1)*255
 40 WAIT VBL:PAGE D:D=1-D:GOTO 20</code></pre>
-<p><code>COPY source,destination</code> recopie une page entière en 8 millièmes de seconde.</p>
+<p><code>COPY source,destination</code> recopie une page entière en 8 millièmes de seconde : on peut dessiner un décor une seule fois sur une page libre, puis le recopier sur la page cachée à chaque image avant d'y tracer ce qui bouge.</p>
 <h2 id="images">Images</h2>
 <p>Déposez une photo (PNG, JPG…) sur la page : une fenêtre la convertit en 320 × 200 pixels et 256 couleurs, en gardant ses proportions à l'écran, et la range dans l'un des 32 emplacements (0 à 31) de la mémoire étendue. Elle s'affiche ensuite par :</p>
 <pre><code>SHOW 0</code></pre>
@@ -145,7 +164,7 @@ MESSAGE: .text "BONJOUR !"
 <p>Le bouton <strong>Publier…</strong> crée une page web autonome contenant la machine et le programme en mémoire, avec les images et les sons de la mémoire étendue. On choisit son titre ; avec « écran seul », l'image occupe toute la fenêtre, sans boutons. La page affiche « Cliquez pour commencer », puis lance le programme.</p>
 <p>Il suffit de déposer ce fichier sur un site : il ne dépend d'aucun autre fichier, ni d'aucune connexion.</p>
 <h2 id="memento-des-instructions-ajoutees">Mémento des instructions ajoutées</h2>
-<table><thead><tr><th>Instruction</th><th></th></tr></thead><tbody><tr><td><code>CLS [fond]</code></td><td>efface la page de dessin</td></tr><tr><td><code>PSET x,y,c</code></td><td>pixel</td></tr><tr><td><code>LINE x1,y1,x2,y2,c</code></td><td>segment</td></tr><tr><td><code>BOX x1,y1,x2,y2,c[,1]</code></td><td>rectangle, plein avec <code>,1</code></td></tr><tr><td><code>CIRCLE x,y,r,c</code></td><td>cercle (rond à l'écran)</td></tr><tr><td><code>POINT(x,y)</code></td><td>couleur d'un pixel (-1 hors de l'écran)</td></tr><tr><td><code>PALETTE n,r,v,b</code></td><td>change une couleur</td></tr><tr><td><code>PAGE vue[,dessin]</code></td><td>pages affichée et dessinée (0-3)</td></tr><tr><td><code>COPY source,destination</code></td><td>copie une page</td></tr><tr><td><code>SHOW n[,page[,palette]]</code></td><td>affiche une image rangée en mémoire étendue</td></tr><tr><td><code>COLOR encre[,fond[,sans fond]]</code></td><td>couleurs du texte</td></tr><tr><td><code>LOCATE colonne,rangée</code></td><td>position du curseur</td></tr><tr><td><code>WAIT VBL</code></td><td>attend l'image suivante</td></tr><tr><td><code>BANK n</code></td><td>banque de mémoire étendue visible en <code>$8000</code></td></tr><tr><td><code>SOUND voix,fréquence[,durée]</code></td><td>note</td></tr><tr><td><code>ENVELOPE voix,a,d,s,r</code></td><td>enveloppe</td></tr><tr><td><code>WAVE voix,forme[,largeur]</code></td><td>forme d'onde</td></tr><tr><td><code>VOLUME voix,volume[,panoramique]</code></td><td>volume et position</td></tr><tr><td><code>SAMPLE début,longueur,fréquence[,boucle]</code></td><td>échantillon</td></tr></tbody></table>
+<table><thead><tr><th>Instruction</th><th></th></tr></thead><tbody><tr><td><code>CLS [fond]</code></td><td>efface la page de dessin</td></tr><tr><td><code>PSET x,y,c</code></td><td>pixel</td></tr><tr><td><code>LINE x1,y1,x2,y2,c</code></td><td>segment</td></tr><tr><td><code>BOX x1,y1,x2,y2,c[,1]</code></td><td>rectangle, plein avec <code>,1</code></td></tr><tr><td><code>CIRCLE x,y,r,c[,1]</code></td><td>cercle (rond à l'écran) ; avec <code>,1</code>, disque plein</td></tr><tr><td><code>POINT(x,y)</code></td><td>couleur d'un pixel (-1 hors de l'écran)</td></tr><tr><td><code>ROTATE a,b[,pas]</code></td><td>fait tourner les couleurs a à b (cycle de palette)</td></tr><tr><td><code>FADE adresse,t</code></td><td>fondu entre deux palettes de la mémoire étendue</td></tr><tr><td><code>PALETTE n,r,v,b</code></td><td>change une couleur</td></tr><tr><td><code>PAGE vue[,dessin]</code></td><td>pages affichée et dessinée (0-3)</td></tr><tr><td><code>COPY source,destination</code></td><td>copie une page</td></tr><tr><td><code>SHOW n[,page[,palette]]</code></td><td>affiche une image rangée en mémoire étendue</td></tr><tr><td><code>COLOR encre[,fond[,sans fond]]</code></td><td>couleurs du texte</td></tr><tr><td><code>LOCATE colonne,rangée</code></td><td>position du curseur</td></tr><tr><td><code>WAIT VBL</code></td><td>attend l'image suivante</td></tr><tr><td><code>BANK n</code></td><td>banque de mémoire étendue visible en <code>$8000</code></td></tr><tr><td><code>SOUND voix,fréquence[,durée]</code></td><td>note</td></tr><tr><td><code>ENVELOPE voix,a,d,s,r</code></td><td>enveloppe</td></tr><tr><td><code>WAVE voix,forme[,largeur]</code></td><td>forme d'onde</td></tr><tr><td><code>VOLUME voix,volume[,panoramique]</code></td><td>volume et position</td></tr><tr><td><code>SAMPLE début,longueur,fréquence[,boucle]</code></td><td>échantillon</td></tr></tbody></table>
 <h2 id="licences">Licences</h2>
 <p>REBOOT 65 : © 2026 ENTROPIE, licence MIT. BASIC : Microsoft BASIC for 6502 version 1.1, © Microsoft Corporation, licence MIT.</p>
 </main>

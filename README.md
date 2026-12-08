@@ -1,6 +1,6 @@
 # REBOOT 65
 
-Version 2026.12.08i. Le numéro de version est dans le fichier `VERSION` : la date, puis une lettre qui avance à chaque nouvelle version du même jour (a, b, c…). Il s'affiche sous le titre de la page.
+Version 2026.12.08p. Le numéro de version est dans le fichier `VERSION` : la date, puis une lettre qui avance à chaque nouvelle version du même jour (a, b, c…). Il s'affiche sous le titre de la page.
 
 Ordinateur virtuel 8 bits entièrement libre, dans le navigateur.
 Processeur 65C02 à 8 MHz, BASIC Microsoft 6502 1.1 (licence MIT), tout le reste écrit pour REBOOT 65.
@@ -19,7 +19,7 @@ Le **manuel** (`manuel.html`) est un guide pas à pas, prêt à mettre en ligne 
 - **Les mots-clés en minuscules** : `print`, `for`… sont reconnus. Le texte entre guillemets, après `REM` et après `DATA` reste tel quel.
 - **SAVE "NOM", LOAD "NOM" et VERIFY "NOM"** : les programmes sont gardés dans le navigateur (localStorage).
 - **TI et TI$** (horloge à 60 Hz), **RND(0)** branché sur le circuit système, **SYS**, **PEEK**/**POKE**, **WAIT**, **GET**, **STOP** par la touche Échap.
-- **Le graphisme (étape 2)** : 11 instructions et une fonction ajoutées au BASIC, quatre pages d'écran, la palette de 256 couleurs parmi 16,7 millions, le circuit de remplissage et de copie, la synchronisation sur l'image.
+- **Le graphisme (étape 2)** : 13 instructions et une fonction ajoutées au BASIC, quatre pages d'écran, la palette de 256 couleurs parmi 16,7 millions, le circuit de remplissage et de copie, la synchronisation sur l'image.
 - **Le son (étape 3)** : 8 voix (triangle, dent de scie, impulsion, bruit) avec enveloppe et panoramique stéréo, un canal d'échantillons qui lit la mémoire étendue, 5 instructions ajoutées au BASIC. `PRINT CHR$(7)` fait sonner un bip.
 
 - **Images, fichiers et texte (étape 5)** : conversion d'une photo en 256 couleurs et affichage par `SHOW`, fichiers de données (`OPEN`, `PRINT#`, `INPUT#`, `GET#`, `CLOSE`), texte sans fond posé sur une image, manuel.
@@ -30,7 +30,7 @@ Le **manuel** (`manuel.html`) est un guide pas à pas, prêt à mettre en ligne 
 
 L'écran est une image de 320 × 200 pixels, un octet par pixel (numéro de couleur 0-255), comme en mode 13h. Le point (0,0) est en haut à gauche, le point (319,199) en bas à droite. Les coordonnées vont de -8192 à 8191 : ce qui sort de l'écran n'est simplement pas dessiné. Le texte s'écrit dans la même image.
 
-L'image est affichée en 4/3, comme sur un moniteur de l'époque : un pixel est 1,2 fois plus haut que large. La page l'agrandit 5 fois en largeur et 6 fois en hauteur (1600 × 1200) avant de la mettre à la taille de la fenêtre, pour que toutes les lignes de pixels aient la même épaisseur. `CIRCLE` ramène les écarts verticaux à 5/6 : le cercle est rond à l'écran, et son rayon se compte en pixels de largeur. `PSET`, `LINE` et `BOX` travaillent en pixels bruts (un carré de 60 de large fait 50 de haut).
+L'image est affichée en 16/10, avec des pixels carrés, comme sur un écran plat d'aujourd'hui : un carré de 60 × 60 pixels est carré à l'écran et `CIRCLE` trace des cercles ronds. Dans la page, l'écran fait 960 × 600 points, exactement 3 fois 320 × 200 (moins si la fenêtre est étroite) ; l'image y est dessinée en 1920 × 1200 (6 fois), ce qui reste exact sur les écrans haute densité et en plein écran sur un moniteur 1920 × 1200. (Sur les moniteurs cathodiques 4/3 de l'époque, le même 320 × 200 donnait des pixels 1,2 fois plus hauts que larges ; REBOOT 65 ne reproduit pas cette déformation.)
 
 | Instruction | Effet |
 |---|---|
@@ -38,8 +38,10 @@ L'image est affichée en 4/3, comme sur un moniteur de l'époque : un pixel est 
 | `PSET x,y,c` | allume le pixel (x,y) en couleur c |
 | `LINE x1,y1,x2,y2,c` | trace un segment |
 | `BOX x1,y1,x2,y2,c` | trace un rectangle ; `BOX x1,y1,x2,y2,c,1` le remplit (par le circuit de remplissage, très rapide) |
-| `CIRCLE x,y,r,c` | trace un cercle de centre (x,y) et de rayon r (en pixels de largeur), rond à l'écran |
+| `CIRCLE x,y,r,c` | trace un cercle de centre (x,y) et de rayon r (en pixels de largeur), rond à l'écran ; `CIRCLE x,y,r,c,1` trace un disque plein (rangée par rangée, par le circuit de remplissage) |
 | `PALETTE n,r,v,b` | donne à la couleur n les composantes rouge, vert, bleu (0-255 chacune) ; l'effet est immédiat sur tout l'écran |
+| `ROTATE a,b` ou `ROTATE a,b,pas` | cycle de palette : fait tourner les couleurs a à b (0-255) d'un cran, ou de `pas` crans (-8192 à 8191 ; négatif : dans l'autre sens) ; la couleur qui sort d'un bout revient à l'autre. Fait par le circuit de copie, en 3 cycles par couleur |
+| `FADE adresse,t` | fondu de palette : mélange deux palettes rangées en mémoire étendue, A à `adresse` et B juste après (`adresse` + 768), 768 octets chacune (rouge, vert, bleu des couleurs 0 à 255) ; `t` = 0 donne A, `t` = 255 donne B. Fait par le circuit de copie (1 536 cycles, 0,2 ms) |
 | `PAGE vue` ou `PAGE vue,dessin` | choisit la page affichée et la page où l'on dessine (0 à 3) |
 | `COPY source,destination` | copie une page entière sur une autre (8 millisecondes : 64 000 octets au rythme du circuit) |
 | `BANK n` | choisit la banque de mémoire étendue (0-255) visible en `$8000-$9FFF` |
@@ -60,11 +62,11 @@ L'image est affichée en 4/3, comme sur un moniteur de l'époque : un pixel est 
 
 Quand le BASIC attend une ligne (READY., INPUT), la page où s'écrit le texte est affichée : après un STOP, on voit donc toujours le message.
 
-Les nouveaux mots sont des mots-clés : une variable ne peut plus s'appeler `BOX`, `PAGE` ou `LINE`, ni contenir ces mots en tête (comme `FOR` ou `TO` sur le C64). Leurs jetons ($CC à $DE avec le son et SHOW) viennent après ceux du BASIC d'origine, qui ne changent pas.
+Les nouveaux mots sont des mots-clés : une variable ne peut plus s'appeler `BOX`, `PAGE` ou `LINE`, ni contenir ces mots en tête (comme `FOR` ou `TO` sur le C64). Leurs jetons ($CC à $E0, avec le son, SHOW, ROTATE et FADE) viennent après ceux du BASIC d'origine, qui ne changent pas.
 
 ## Images
 
-Une image déposée sur la page (PNG, JPG, GIF, WebP…) ouvre une fenêtre de conversion : 320 × 200 pixels, en gardant les proportions de la photo sur l'écran 4/3 (recadrée pour remplir l'écran, ou entière avec des bandes noires), 256 couleurs, avec ou sans tramage de Floyd-Steinberg. Les 16 premières couleurs restent celles de la machine (texte, dessin) ; 240 couleurs sont choisies pour l'image par coupe médiane.
+Une image déposée sur la page (PNG, JPG, GIF, WebP…) ouvre une fenêtre de conversion : 320 × 200 pixels carrés, en gardant les proportions de la photo (recadrée pour remplir l'écran, ou entière avec des bandes noires), 256 couleurs, avec ou sans tramage de Floyd-Steinberg. Les 16 premières couleurs restent celles de la machine (texte, dessin) ; 240 couleurs sont choisies pour l'image par coupe médiane.
 
 L'image est rangée dans un des 32 emplacements de la mémoire étendue : emplacement n à l'adresse n × 65 536 (banques 8n à 8n + 7), avec 768 octets de palette (rouge, vert, bleu pour les couleurs 0 à 255) suivis des 64 000 pixels. `SHOW n` copie la palette puis les pixels par le circuit de copie (commandes 7 et 3). Pour publier une œuvre avec ses images, incluez la mémoire étendue qui les contient (la fenêtre de publication propose d'office toute la partie utilisée).
 
@@ -87,7 +89,7 @@ Réglages au démarrage : impulsion carrée, attaque 1, déclin 4, maintien 10, 
 
 Un échantillon est fait d'octets non signés (128 = silence). On peut l'écrire avec `BANK` et `POKE` : la mémoire étendue commence à l'adresse 0 de la banque 0, visible en `$8000`. L'adresse donnée à `SAMPLE` est donc `banque × 8192 + (adresse POKE - 32768)`. L'exemple `sons` fabrique une période de sinus de 64 octets et la joue en boucle à 28 160 Hz, ce qui donne un la à 440 Hz.
 
-Les exemples sont dans `exemples/` et dans le menu de la page : `rosace` (36 cercles), `palette` (palette tournante, sans redessiner l'image), `rebonds` (animation sur deux pages), `musique` (Au clair de la lune à deux voix), `sons` (bruit, sirène, échantillon).
+Les exemples sont dans `exemples/` et dans le menu de la page : `cycle` (la scène 4 du moteur DOS : les 256 couleurs en grille de carrés, 1 s fixe, 5 s de cycle vers la droite, 5 s vers la gauche, 3 s de fondu vers une palette rouge, à 35 images par seconde), `police` (la scène 5 du moteur DOS : six écrans de 6 s avec fondus, tables des caractères 32-127 et 160-255, inverse, majuscules accentuées entre des lignes de repère et agrandies, texte sans fond sur un dégradé, phrase en majuscules et minuscules), `primitives` (d'après la scène 9 : spirale de lignes, qix, polygones qui tournent, tunnel de disques pleins, ronds dans l'eau, avec `ROTATE` et des fondus `FADE`), `musique` (Au clair de la lune à deux voix), `sons` (bruit, sirène, échantillon).
 
 ## Moniteur
 
@@ -161,7 +163,7 @@ Format : les 4 octets `R65E`, la longueur de l'en-tête sur 4 octets (octet bas 
 
 ## Enregistrer une vidéo
 
-**Enregistrer une vidéo** filme l'écran (1600 × 1200, en 4/3) et le son de la machine ; le même bouton arrête l'enregistrement et télécharge le fichier `reboot65-video-AAAAMMJJ-HHMMSS`. Le format est MP4 (H.264) quand le navigateur sait le produire (Chrome, Edge, Safari récents), sinon WebM. Le son est enregistré tel qu'on l'entend : coupé par le bouton **Son**, il est coupé dans la vidéo. L'onglet doit rester visible pendant l'enregistrement.
+**Enregistrer une vidéo** filme l'écran et le son de la machine en **1280 × 800** (16/10, pixels carrés : chaque pixel de la machine devient un carré net de 4 × 4), à 8 Mbit/s, environ 60 Mo la minute ; le même bouton arrête l'enregistrement et télécharge le fichier `reboot65-video-AAAAMMJJ-HHMMSS`. Le format est MP4 (H.264) quand le navigateur sait le produire (Chrome, Edge, Safari récents), sinon WebM. Le son est enregistré tel qu'on l'entend : coupé par le bouton **Son**, il est coupé dans la vidéo. L'onglet doit rester visible pendant l'enregistrement.
 
 ## Publier une œuvre
 
@@ -199,8 +201,8 @@ Le bouton **« Coller un programme »** ouvre une fenêtre : on y colle ou on y 
 | `$A000-$BFFF` | fenêtre de 8 Ko sur la mémoire vidéo (256 Ko = 32 tranches) |
 | `$C000-$E23B` | BASIC (ROM) |
 | `$E300-$E800` | KERNAL (ROM) |
-| `$EA00-$F2DB` | graphisme (ROM) |
-| `$F300-$F4F1` | son (ROM) ; le reste jusqu'à `$FDFF` est libre pour la suite |
+| `$EA00-$F368` | graphisme (ROM) |
+| `$F500-$F6F1` | son (ROM) ; le reste jusqu'à `$FDFF` est libre pour la suite |
 | `$FE00-$FEFF` | registres des circuits |
 | `$FFC0-$FFFF` | table de sauts du KERNAL et vecteurs |
 
@@ -242,7 +244,7 @@ Mémoire vidéo : quatre pages de 64 Ko, la page n commence à l'adresse n × 65
 | `$FE53-$FE55` | circuit de copie : adresse source (3 octets) |
 | `$FE56-$FE58` | circuit de copie : longueur (3 octets) |
 | `$FE59` | circuit de copie : valeur de remplissage |
-| `$FE5A` | circuit de copie : écrire la commande. 1 remplir la mémoire vidéo, 2 copier vidéo → vidéo, 3 copier étendue → vidéo, 4 copier vidéo → étendue, 5 remplir la mémoire étendue, 6 copier étendue → étendue, 7 copier étendue → palette (la destination est un octet de la palette, 0-767). Le circuit traite un octet par cycle ; le processeur attend la fin. |
+| `$FE5A` | circuit de copie : écrire la commande. 1 remplir la mémoire vidéo, 2 copier vidéo → vidéo, 3 copier étendue → vidéo, 4 copier vidéo → étendue, 5 remplir la mémoire étendue, 6 copier étendue → étendue, 7 copier étendue → palette (la destination est un octet de la palette, 0-767), 8 faire tourner les couleurs de la palette (destination = première couleur, source = dernière, longueur = nombre de crans, signé sur 16 bits ; 3 cycles par couleur), 9 fondu de palette (source = palette A en mémoire étendue, B la suit à source + 768 ; destination = premier octet de la palette ; valeur = t, 0-255 ; palette = A + (B − A) × t / 255 ; 2 cycles par octet). Le circuit traite un octet par cycle ; le processeur attend la fin. |
 | `$FE60-$FE9F` | son : 8 voix de 8 registres (voix n en `$FE60 + 8n`) : +0/+1 fréquence en quarts de hertz, +2 contrôle (bits 0-1 forme, bit 7 porte : 1 note tenue, 0 relâchement), +3 largeur d'impulsion, +4 attaque/déclin, +5 maintien/relâchement, +6 volume, +7 panoramique |
 | `$FEA0-$FEAA` | échantillons : +0-+2 début, +3-+5 longueur, +6/+7 fréquence en Hz, +8 volume, +9 panoramique, +10 contrôle (bit 0 lecture, bit 1 boucle ; en lecture, bit 0 = en cours) |
 | `$FEB0` | volume général (255 au démarrage) |
@@ -279,12 +281,13 @@ Le KERNAL est écrit en assembleur 65C02 (`src/kernal.s`). Le travail lourd (des
 6. Les instructions ajoutées (graphisme et son) sont aiguillées depuis `NEWSTT` (étiquette `SNERRX`) vers `XSTMT`.
 7. La fonction POINT est aiguillée depuis `ISFUN` vers `XFONC`.
 8. `WAIT VBL` est reconnu au début de `FNWAIT`.
+9. `LIST` écrit tel quel le texte qui suit `REM` (routines `XLSTOK` et `XLINPRT`) : les lettres accentuées, codées à partir de $80, n'y sont plus prises pour des mots-clés, comme le faisait le BASIC d'origine.
 
 ### Comportements hérités de 1978 (normaux)
 
 - LIST commence par une ligne vide, comme sur le PET.
 - Une ligne tapée fait au plus 80 caractères. Si elle en fait exactement 80, le curseur passe à la ligne suivante et RETURN n'envoie rien (comme sur le C64) : remontez d'une ligne avant RETURN.
-- Hors guillemets, les caractères accentués sont ignorés dans une ligne de programme ; entre guillemets et après REM, ils sont gardés.
+- Hors guillemets et hors `REM`, les caractères accentués sont ignorés dans une ligne de programme ; entre guillemets et après `REM`, ils sont gardés (et `LIST` les réécrit).
 - Le code 255 est π (comme sur les Commodore) : `ÿ` s'affiche donc π.
 - `DEF FN` n'est pas permis en mode direct.
 - L'œuf de Pâques de Microsoft est toujours là : `WAIT 6502,1` écrit « MICROSOFT! » en mémoire à partir de `$8000` (dans la banque étendue visible).
@@ -295,7 +298,7 @@ Il faut Node.js (version 18 ou plus) :
 
 ```
 node outils/construire.js      assemble la ROM (rom/) et écrit index.html
-node outils/tests.js           lance les 101 vérifications automatiques
+node outils/tests.js           lance les 125 vérifications automatiques
 node outils/illustrations.js   refait les images du manuel (doc/images)
 ```
 
@@ -331,7 +334,7 @@ src/cpu65c02.js             processeur
 src/machine.js              mémoire, circuits, console, clavier, fichiers
 src/police.js               police 8×10 ISO-8859-15
 src/ui.js, src/index.html   page web (modèle de index.html)
-exemples/                   rosace, palette, rebonds, musique, sons (.bas)
+exemples/                   cycle, police, primitives, musique, sons (.bas)
 origine/m6502.asm           source d'origine de Microsoft (inchangé)
 origine/LICENSE-Microsoft.txt
 origine/basic_origine.s     traduction exacte, avant modifications

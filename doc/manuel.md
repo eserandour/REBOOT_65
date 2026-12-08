@@ -12,7 +12,7 @@ La machine est pensée pour la création : images en 256 couleurs, animation san
 |---|---|
 | Processeur | 65C02 à 8 MHz (huit fois un Commodore 64) |
 | Mémoire | 32 Ko pour le BASIC (31 743 octets libres), 2 Mo de mémoire étendue en 256 banques |
-| Écran | 320 × 200 pixels (format 4/3, comme le mode 13h du PC), 256 couleurs choisies parmi 16,7 millions, quatre pages |
+| Écran | 320 × 200 pixels carrés (format 16/10, comme un écran plat), 256 couleurs choisies parmi 16,7 millions, quatre pages |
 | Texte | 40 colonnes × 20 lignes, caractères de 8 × 10 pixels, accents français |
 | Son | 8 voix (triangle, dent de scie, impulsion, bruit) avec enveloppe, et un canal d'échantillons |
 | BASIC | Microsoft BASIC 6502 1.1 (1978), avec 17 instructions et une fonction ajoutées |
@@ -28,6 +28,10 @@ PRINT "BONJOUR"
 puis la touche Entrée. La machine répond BONJOUR, puis READY. : elle attend la commande suivante.
 
 Les mots du BASIC peuvent être tapés en minuscules : `print`, `goto`, `for` sont reconnus. Ce qui est entre guillemets reste tel quel, accents compris.
+
+La police dessine tous les caractères du jeu ISO-8859-15 (codes 32 à 126 et 160 à 255), en 8 × 10 pixels : les lettres accentuées, majuscules comprises, `€`, `œ`, `Œ`, `æ`, `ç`… Les majuscules accentuées ont exactement la hauteur des autres majuscules : l'accent se pose au-dessus, dans les deux rangées de pixels du haut. L'exemple `police` les montre toutes, comme la scène 5 du moteur DOS : les tables de caractères, l'écriture en inverse, les majuscules accentuées entre deux lignes qui passent par le haut et le bas des lettres (et un E et un É agrandis quatre fois), le texte sans fond sur un dégradé, une phrase en majuscules et en minuscules.
+
+![La police : majuscules accentuées](doc/images/police.png)
 
 Une ligne qui commence par un numéro n'est pas exécutée : elle est rangée dans le programme. `LIST` affiche le programme, `RUN` le lance, `NEW` l'efface.
 
@@ -76,7 +80,7 @@ Pour garder un programme sur votre ordinateur, le plus simple est le bouton **En
 
 **Sauver l'état** fige toute la machine dans un fichier `.r65` : le programme, ses variables, l'écran, les images, le son, même un programme en train de tourner. **Reprendre un état** (ou ce fichier déposé sur la page) la remet exactement au même point, et le programme continue comme s'il ne s'était pas arrêté. C'est utile pour reprendre un travail le lendemain, ou pour garder un moment précis d'une œuvre générative.
 
-**Enregistrer une vidéo** filme l'écran et le son ; le même bouton arrête et télécharge la vidéo (MP4, ou WebM selon le navigateur). Le son est filmé tel qu'on l'entend : s'il est coupé, la vidéo est muette.
+**Enregistrer une vidéo** filme l'écran et le son ; le même bouton arrête et télécharge la vidéo (MP4, ou WebM selon le navigateur). Elle fait 1280 × 800 : chaque pixel de la machine y devient un carré net de 4 × 4. Le son est filmé tel qu'on l'entend : s'il est coupé, la vidéo est muette.
 
 ## Le BASIC
 
@@ -103,7 +107,7 @@ Les messages d'erreur sont en anglais, comme sur le C64 : `?SYNTAX ERROR`, `?ILL
 
 L'écran est une image de 320 × 200 pixels ; le point (0,0) est en haut à gauche, le point (319,199) en bas à droite. Chaque pixel prend une couleur de 0 à 255.
 
-Comme sur un PC en mode 13h ou sur un C64, l'image est affichée en 4/3 : un pixel est 1,2 fois plus haut que large. Un carré de 60 pixels de large doit donc faire 50 pixels de haut. `CIRCLE` en tient compte et trace des cercles ronds : le rayon se compte en pixels de largeur.
+Les pixels sont carrés et l'image est en 16/10, comme sur un écran plat d'aujourd'hui : un carré de 60 × 60 pixels est carré et `CIRCLE` trace des cercles ronds.
 
 | Instruction | Effet |
 |---|---|
@@ -111,7 +115,7 @@ Comme sur un PC en mode 13h ou sur un C64, l'image est affichée en 4/3 : un pix
 | `PSET x,y,c` | allume un pixel |
 | `LINE x1,y1,x2,y2,c` | trace un segment |
 | `BOX x1,y1,x2,y2,c` | trace un rectangle ; `BOX x1,y1,x2,y2,c,1` le remplit |
-| `CIRCLE x,y,r,c` | trace un cercle |
+| `CIRCLE x,y,r,c` | trace un cercle ; `CIRCLE x,y,r,c,1` trace un disque plein |
 | `POINT(x,y)` | donne la couleur d'un pixel (fonction) |
 | `COLOR encre,fond` | couleurs du texte |
 | `LOCATE colonne,rangée` | place le curseur de texte |
@@ -122,7 +126,7 @@ Ce qui sort de l'écran n'est simplement pas dessiné : on peut tracer un cercle
 10 CLS 0
 20 FOR I=0 TO 35
 30 A=I*3.14159/18
-40 CIRCLE 160+60*COS(A),100+50*SIN(A),50,32+I*6
+40 CIRCLE 160+45*COS(A),100+45*SIN(A),45,32+I*6
 50 NEXT
 ```
 
@@ -142,7 +146,39 @@ Au démarrage, les couleurs 0 à 15 sont celles du C64 (0 noir, 1 blanc, 2 rouge
 50 WAIT VBL:T=T+1:GOTO 30
 ```
 
-![Une palette qui tourne](doc/images/palette.png)
+![Une palette qui ondule](doc/images/palette.png)
+
+### Faire tourner les couleurs : ROTATE
+
+`ROTATE premier,dernier` fait tourner d'un cran les couleurs `premier` à `dernier` de la palette : chaque couleur prend la place de sa voisine, et la dernière revient au début. C'est le **cycle de palette** des démos du PC et de l'Amiga : l'image ne bouge pas, seules les couleurs se déplacent, et pourtant tout semble couler. Un troisième nombre donne le sens et la vitesse : `ROTATE 32,255,-1` tourne dans l'autre sens, `ROTATE 32,255,4` avance de quatre crans d'un coup. Le circuit de copie fait le travail en une fraction de milliseconde : on peut en mettre plusieurs à chaque image.
+
+```
+10 CLS 0
+20 FOR I=0 TO 255:X=65+(I AND 15)*12:Y=5+INT(I/16)*12
+30 BOX X,Y,X+9,Y+9,I,1:NEXT
+40 WAIT VBL:ROTATE 0,255:GOTO 40
+```
+
+![Les 256 couleurs qui tournent](doc/images/cycle.png)
+
+Les cases sont des carrés de 10 pixels, séparés de 2 pixels, comme dans la scène 4 du moteur DOS.
+
+### Fondu de palette : FADE
+
+`FADE adresse,t` passe en douceur d'une palette à une autre. Les deux palettes sont rangées en mémoire étendue, l'une derrière l'autre : la palette A à `adresse`, la palette B à `adresse` + 768 (trois octets par couleur : rouge, vert, bleu). `FADE adresse,0` donne la palette A, `FADE adresse,255` la palette B, et entre les deux un mélange : il suffit de faire monter `t` d'image en image. On garde la palette du moment en la lisant avec `PEEK(65079)` (après `POKE 65078,0`, chaque lecture donne la composante suivante) :
+
+```
+10 BANK 0:POKE 65078,0
+20 FOR I=0 TO 767:POKE 32768+I,PEEK(65079):NEXT
+30 FOR I=0 TO 767:POKE 33536+I,0:NEXT
+40 FOR T=0 TO 255 STEP 5:WAIT VBL:FADE 0,T:NEXT
+```
+
+Ce programme garde la palette actuelle en A, met une palette toute noire en B, et fond l'écran au noir en une seconde. L'exemple `cycle` reprend ainsi la scène 4 du moteur DOS : cycle à droite, cycle à gauche, puis fondu vers une palette rouge.
+
+L'exemple `primitives` du menu **Exemples** mêle tout cela en mouvement, en cinq tableaux : une spirale de lignes, un « qix » (une ligne qui rebondit en laissant une traîne qu'elle efface derrière elle), des polygones qui tournent en rétrécissant, un tunnel de disques pleins, des ronds dans l'eau avec des points qui scintillent. Chaque image n'ajoute que quelques traits ; `ROTATE` fait couler les couleurs et `FADE` fait les fondus entre les tableaux. C'est la bonne manière d'animer en BASIC : redessiner tout l'écran à chaque image serait trop lent pour un BASIC de 1978, même à 8 MHz.
+
+![Primitives : les polygones qui tournent](doc/images/primitives.png)
 
 ### Animer sans scintillement
 
@@ -155,7 +191,7 @@ La machine a quatre pages d'écran (0 à 3). `PAGE vue,dessin` choisit celle que
 40 WAIT VBL:PAGE D:D=1-D:GOTO 20
 ```
 
-`COPY source,destination` recopie une page entière en 8 millièmes de seconde.
+`COPY source,destination` recopie une page entière en 8 millièmes de seconde : on peut dessiner un décor une seule fois sur une page libre, puis le recopier sur la page cachée à chaque image avant d'y tracer ce qui bouge.
 
 ## Images
 
@@ -266,8 +302,10 @@ Il suffit de déposer ce fichier sur un site : il ne dépend d'aucun autre fichi
 | `PSET x,y,c` | pixel |
 | `LINE x1,y1,x2,y2,c` | segment |
 | `BOX x1,y1,x2,y2,c[,1]` | rectangle, plein avec `,1` |
-| `CIRCLE x,y,r,c` | cercle (rond à l'écran) |
+| `CIRCLE x,y,r,c[,1]` | cercle (rond à l'écran) ; avec `,1`, disque plein |
 | `POINT(x,y)` | couleur d'un pixel (-1 hors de l'écran) |
+| `ROTATE a,b[,pas]` | fait tourner les couleurs a à b (cycle de palette) |
+| `FADE adresse,t` | fondu entre deux palettes de la mémoire étendue |
 | `PALETTE n,r,v,b` | change une couleur |
 | `PAGE vue[,dessin]` | pages affichée et dessinée (0-3) |
 | `COPY source,destination` | copie une page |

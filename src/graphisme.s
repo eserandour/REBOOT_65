@@ -72,23 +72,21 @@ GTMP     = $0347
 CT0      = $0348
 CT1      = $0349
 OX1      = $0371        ; coins du contour de BOX (8 octets)
-GW       = $0371        ; cercle : x, -x, y, -y ramenés à 5/6 (même place que OX1)
-DV0      = $0379        ; ASPECT : calcul de (5v + 3) / 6
-DV1      = $037A
+REMLST   = $037B        ; LIST : $FF après un REM sur la ligne
 
 	* = $EA00
 
 ;------------------------------------------------------------
-; Aiguillage des instructions ajoutées (jetons $CC à $DD)
+; Aiguillage des instructions ajoutées (jetons $CC à $E0)
 ;------------------------------------------------------------
-NXSTM = 19
+NXSTM = 21
 XSTDSP:
 	.word XCLS-1, XPSET-1, XLINE-1, XBOX-1, XCIRCLE-1, XPALETTE-1
 	.word XPAGE-1, XCOPY-1, XBANK-1, XCOLOR-1, XLOCATE-1
 	.word XSNERR-1, XSNERR-1                ; VBL et POINT ne sont pas des instructions
 	.word XSOUND-1, XENVELOPE-1, XWAVE-1, XVOLUME-1, XSAMPLE-1   ; src/son.s
-	.word XSHOW-1
-XDERNIER = $DE                              ; dernier jeton
+	.word XSHOW-1, XROTATE-1, XFADE-1
+XDERNIER = $E0                              ; dernier jeton
 
 ; appelé par NEWSTT : A = jeton - ENDTK, C = 1
 XSTMT:
@@ -136,6 +134,8 @@ XRESLST:
 	.shift "VOLUME"         ; $DC
 	.shift "SAMPLE"         ; $DD
 	.shift "SHOW"           ; $DE
+	.shift "ROTATE"         ; $DF
+	.shift "FADE"           ; $E0
 	.byte 0
 
 ; CRUNCH a parcouru RESLST sans rien trouver : X = début du mot,
@@ -170,6 +170,27 @@ XCR4:
 	JMP GETBPT
 
 ; LIST : écrit le mot du jeton A (>= $CC), Y = position dans la ligne
+; LIST : un jeton (ou une lettre accentuée, codée à partir de $80).
+; Après REM, tout est écrit tel quel jusqu'au bout de la ligne.
+XLSTOK:
+	BIT REMLST
+	BMI XLSTR
+	CMP #REMTK
+	BNE XLSTK1
+	DEC REMLST              ; 0 -> $FF : REM vu sur cette ligne
+XLSTK1:
+	CMP #CLSTK
+	BCS XLIST
+	JMP QPLOP1
+XLSTR:
+	JMP PLOOP
+XLINPRT:                        ; début de ligne : pas encore de REM
+	PHA
+	LDA #0
+	STA REMLST
+	PLA
+	JMP LINPRT
+
 XLIST:
 	CMP #XDERNIER+1
 	BCS XLST5               ; jeton inconnu
@@ -298,7 +319,7 @@ XBOX1:
 	JMP GBOX
 
 ;------------------------------------------------------------
-; CIRCLE x,y,rayon,couleur
+; CIRCLE x,y,rayon,couleur[,plein]   (plein : 0 contour, autre disque)
 ;------------------------------------------------------------
 XCIRCLE:
 	JSR ARGCOORD
@@ -316,6 +337,14 @@ XCIRCLE:
 XCIR1:
 	JSR COMBYT
 	STX GCOUL
+	LDA #0
+	STA GPLEIN
+	JSR CHRGOT
+	CMP #','
+	BNE XCIR2
+	JSR COMBYT
+	STX GPLEIN
+XCIR2:
 	JMP GCERCLE
 
 ;------------------------------------------------------------
@@ -330,6 +359,68 @@ XPALETTE:
 	STX PALDON
 	JSR COMBYT
 	STX PALDON
+	RTS
+
+;------------------------------------------------------------
+; ROTATE premier,dernier[,pas] : fait tourner les couleurs premier à
+; dernier de la palette (cycle de palette). Avec pas > 0, chaque couleur
+; avance de « pas » numéros vers « dernier » (celles qui dépassent
+; reviennent au début) ; avec pas < 0, elles reculent. Pas : 1 par défaut.
+; Fait par le circuit de copie (commande 8), en 3 cycles par couleur.
+;------------------------------------------------------------
+XROTATE:
+	JSR GETBYT
+	STX DMADST
+	JSR COMBYT
+	STX DMASRC
+	LDA #0
+	STA DMADST+1
+	STA DMADST+2
+	STA DMASRC+1
+	STA DMASRC+2
+	STA DMALEN+2
+	JSR CHRGOT
+	CMP #','
+	BEQ XROT1
+	LDA #1                  ; pas par défaut
+	LDY #0
+	BEQ XROT2
+XROT1:
+	JSR VCOORD              ; pas signé (-8192 à 8191) : A bas, Y haut
+XROT2:
+	STA DMALEN
+	STY DMALEN+1
+	LDA #8
+	STA DMACMD
+	RTS
+
+;------------------------------------------------------------
+; FADE adresse,t : fondu entre deux palettes rangées en mémoire étendue,
+; la palette A à « adresse » et la palette B juste après (adresse + 768),
+; 768 octets chacune (rouge, vert, bleu des couleurs 0 à 255).
+; t = 0 donne A, t = 255 donne B, entre les deux un mélange.
+; Fait par le circuit de copie (commande 9), en 2 cycles par octet.
+;------------------------------------------------------------
+XFADE:
+	JSR ARG24
+	LDA FACLO
+	STA DMASRC
+	LDA FACMO
+	STA DMASRC+1
+	LDA FACMOH
+	STA DMASRC+2
+	JSR COMBYT
+	STX DMAVAL
+	LDA #0
+	STA DMADST
+	STA DMADST+1
+	STA DMADST+2
+	STA DMALEN
+	STA DMALEN+2
+	LDA #3                  ; 768 octets = $000300
+	STA DMALEN+1
+	LDA #9
+	STA DMACMD
 	RTS
 
 ;------------------------------------------------------------
@@ -976,9 +1067,7 @@ CLMY:
 ;------------------------------------------------------------
 ; GCERCLE : cercle de centre (GCX,GCY) et de rayon GR
 ; (algorithme du point milieu, huit points symétriques)
-; Les pixels sont 1,2 fois plus hauts que larges (écran 4/3) : les
-; écarts verticaux sont ramenés à 5/6 pour que le cercle soit rond.
-; Le rayon se compte en pixels, dans le sens horizontal.
+; Les pixels sont carrés (320 × 200 en 16/10) : le cercle est rond.
 ;------------------------------------------------------------
 GCERCLE:
 	LDA GR+1                ; rayon négatif : rien ; rayon 0 : le centre seul
@@ -1082,34 +1171,10 @@ PLOT8:
 	LDA #0
 	SBC CYV+1
 	STA GV+7
-	LDA CXV                 ; écarts verticaux : x × 5/6, y × 5/6
-	STA CT0
-	LDA CXV+1
-	STA CT1
-	JSR ASPECT
-	STA GW+1
-	STX GW
-	SEC
-	LDA #0
-	SBC GW
-	STA GW+2
-	LDA #0
-	SBC GW+1
-	STA GW+3
-	LDA CYV
-	STA CT0
-	LDA CYV+1
-	STA CT1
-	JSR ASPECT
-	STA GW+5
-	STX GW+4
-	SEC
-	LDA #0
-	SBC GW+4
-	STA GW+6
-	LDA #0
-	SBC GW+5
-	STA GW+7
+	LDA GPLEIN              ; disque : quatre rangées au lieu de huit points
+	BEQ P8P
+	JMP PLOT8F
+P8P:
 	LDX #7
 P8L:
 	STX GK
@@ -1124,10 +1189,10 @@ P8L:
 	LDY COMBY,X
 	CLC
 	LDA GCY
-	ADC GW,Y
+	ADC GV,Y
 	STA GY
 	LDA GCY+1
-	ADC GW+1,Y
+	ADC GV+1,Y
 	STA GY+1
 	JSR GPLOT
 	LDX GK
@@ -1137,43 +1202,55 @@ P8L:
 COMBX:	.byte 0,2,0,2,4,6,4,6
 COMBY:	.byte 4,4,6,6,0,0,2,2
 
-; (5 × CT0/CT1 + 3) / 6, arrondi : octet bas dans X, octet haut dans A
-ASPECT:
-	LDA CT0                 ; v × 4
-	STA DV0
-	LDA CT1
-	STA DV1
-	ASL DV0
-	ROL DV1
-	ASL DV0
-	ROL DV1
-	CLC                     ; + v + 3
-	LDA DV0
-	ADC CT0
-	STA DV0
-	LDA DV1
-	ADC CT1
-	STA DV1
+; disque : rangées GCY ± y de GCX - x à GCX + x, et GCY ± x de
+; GCX - y à GCX + y, tracées par le circuit de remplissage (GBOXP)
+PLOT8F:
+	LDA #0
+	STA GK
+P8F1:
+	LDX GK
+	LDY FILDX,X
+	SEC
+	LDA GCX
+	SBC GV,Y
+	STA BX1
+	LDA GCX+1
+	SBC GV+1,Y
+	STA BX1+1
 	CLC
-	LDA DV0
-	ADC #3
-	STA DV0
-	BCC ASP0
-	INC DV1
-ASP0:
-	LDA #0                  ; division par 6 (le quotient remplace DV)
-	LDX #16
-ASP1:
-	ASL DV0
-	ROL DV1
-	ROL A
-	CMP #6
-	BCC ASP2
-	SBC #6
-	INC DV0
-ASP2:
-	DEX
-	BNE ASP1
-	LDX DV0
-	LDA DV1
+	LDA GCX
+	ADC GV,Y
+	STA BX2
+	LDA GCX+1
+	ADC GV+1,Y
+	STA BX2+1
+	LDY FILDY,X
+	CLC
+	LDA GCY
+	ADC GV,Y
+	STA BY1
+	STA BY2
+	LDA GCY+1
+	ADC GV+1,Y
+	STA BY1+1
+	STA BY2+1
+	JSR GBOXP
+	INC GK
+	LDA GK
+	CMP #2                  ; les rangées GCY ± x ne changent qu'avec x :
+	BNE P8F2                ; on ne les trace qu'au dernier pas de chaque x
+	LDA GERR+1              ; err >= 0 : x va diminuer
+	BPL P8F1
+	LDA CYV                 ; ou dernier tour de la boucle (y >= x)
+	CMP CXV
+	LDA CYV+1
+	SBC CXV+1
+	BCS P8F1
 	RTS
+P8F2:
+	CMP #4
+	BNE P8F1
+	RTS
+FILDX:	.byte 0,0,4,4
+FILDY:	.byte 4,6,0,2
+

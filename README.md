@@ -1,6 +1,6 @@
 # REBOOT 65
 
-Version 2026.12.08s. Le numéro de version est dans le fichier `VERSION` : la date, puis une lettre qui avance à chaque nouvelle version du même jour (a, b, c…). Il s'affiche sous le titre de la page.
+Version 2026.12.08t. Le numéro de version est dans le fichier `VERSION` : la date, puis une lettre qui avance à chaque nouvelle version du même jour (a, b, c…). Il s'affiche sous le titre de la page.
 
 Ordinateur virtuel 8 bits entièrement libre, dans le navigateur.
 Processeur 65C02 à 8 MHz, BASIC Microsoft 6502 1.1 (licence MIT), tout le reste écrit pour REBOOT 65.
@@ -19,11 +19,12 @@ Le **manuel** (`manuel.html`) est un guide pas à pas, prêt à mettre en ligne 
 - **Les mots-clés en minuscules** : `print`, `for`… sont reconnus. Le texte entre guillemets, après `REM` et après `DATA` reste tel quel.
 - **SAVE "NOM", LOAD "NOM" et VERIFY "NOM"** : les programmes sont gardés dans le navigateur (localStorage).
 - **TI et TI$** (horloge à 60 Hz), **RND(0)** branché sur le circuit système, **SYS**, **PEEK**/**POKE**, **WAIT**, **GET**, **STOP** par la touche Échap.
-- **Le graphisme (étape 2)** : 13 instructions et une fonction ajoutées au BASIC, quatre pages d'écran, la palette de 256 couleurs parmi 16,7 millions, le circuit de remplissage et de copie, la synchronisation sur l'image.
+- **Le graphisme (étape 2)** : 17 instructions et une fonction ajoutées au BASIC, quatre pages d'écran, la palette de 256 couleurs parmi 16,7 millions, le circuit de remplissage et de copie, la synchronisation sur l'image.
 - **Le son (étape 3)** : 8 voix (triangle, dent de scie, impulsion, bruit) avec enveloppe et panoramique stéréo, un canal d'échantillons qui lit la mémoire étendue, 5 instructions ajoutées au BASIC. `PRINT CHR$(7)` fait sonner un bip.
 
 - **Images, fichiers et texte (étape 5)** : conversion d'une photo en 256 couleurs et affichage par `SHOW`, fichiers de données (`OPEN`, `PRINT#`, `INPUT#`, `GET#`, `CLOSE`), texte sans fond posé sur une image, manuel.
 - **Les outils (étape 4)** : moniteur (mémoire, désassembleur, assembleur ligne à ligne), assembleur 65C02 complet, fichiers par glisser-déposer (programmes `.prg` y compris du C64, sons WAV, fichiers binaires), et création d'une page d'œuvre autonome à publier.
+- **Sprites, polygones pleins, texte au pixel près** (repris du moteur graphique DOS d'ENTROPIE) : `BLIT` copie un rectangle avec couleur transparente et miroirs, `AREA` et `AREAFILL` remplissent des polygones, `TEXT` écrit au pixel près et agrandit les lettres ; trois circuits les font.
 - **Sauver l'état, reprendre un état, enregistrer une vidéo** : la machine entière se fige dans un fichier `.r65` et repart exactement au même point ; l'écran et le son s'enregistrent en vidéo.
 
 ## Instructions graphiques
@@ -41,6 +42,10 @@ L'image est affichée en 16/10, avec des pixels carrés, comme sur un écran pla
 | `CIRCLE x,y,r,c` | trace un cercle de centre (x,y) et de rayon r (en pixels de largeur), rond à l'écran ; `CIRCLE x,y,r,c,1` trace un disque plein (rangée par rangée, par le circuit de remplissage) |
 | `PALETTE n,r,v,b` | donne à la couleur n les composantes rouge, vert, bleu (0-255 chacune) ; l'effet est immédiat sur tout l'écran |
 | `ROTATE a,b` ou `ROTATE a,b,pas` | cycle de palette : fait tourner les couleurs a à b (0-255) d'un cran, ou de `pas` crans (-8192 à 8191 ; négatif : dans l'autre sens) ; la couleur qui sort d'un bout revient à l'autre. Fait par le circuit de copie, en 3 cycles par couleur |
+| `BLIT page,sx,sy,l,h,x,y` | **sprites** : copie le rectangle de l × h pixels dont le coin est (sx,sy) sur la page source vers (x,y) sur la page de dessin, découpé au bord de l'écran ; `BLIT …,x,y,c` ne copie pas les pixels de la couleur c (transparente), `BLIT …,x,y,c,m` les retourne (m : 1 miroir horizontal, 2 vertical, 3 les deux). On range ses dessins (« feuille de sprites ») sur une page cachée, par exemple la page 3, ou une image par `SHOW n,3,0` |
+| `AREA x,y` | ajoute un sommet au polygone en cours (256 au plus) |
+| `AREAFILL c` ou `AREAFILL c,1` | remplit le polygone de la couleur c (règle du centre des pixels, pair-impair : deux polygones voisins se touchent sans couture et sans recouvrement), ou en trace seulement le contour avec `,1` ; la liste des sommets est ensuite vidée. Comme dans l'AmigaBASIC |
+| `TEXT x,y,chaîne,c` | écrit la chaîne au pixel près, sans fond, en couleur c, sans bouger le curseur ; `TEXT x,y,chaîne,c,t` l'agrandit t fois (1 à 8 : 8 × 10 pixels par caractère à la taille 1, 16 × 20 à la taille 2…), `TEXT x,y,chaîne,c,t,f` avec un fond de couleur f. Une chaîne de n caractères fait 8 × n × t pixels de large : `TEXT 160-LEN(T$)*4,Y,T$,C` la centre exactement |
 | `FADE adresse,t` | fondu de palette : mélange deux palettes rangées en mémoire étendue, A à `adresse` et B juste après (`adresse` + 768), 768 octets chacune (rouge, vert, bleu des couleurs 0 à 255) ; `t` = 0 donne A, `t` = 255 donne B. Fait par le circuit de copie (1 536 cycles, 0,2 ms) |
 | `PAGE vue` ou `PAGE vue,dessin` | choisit la page affichée et la page où l'on dessine (0 à 3) |
 | `COPY source,destination` | copie une page entière sur une autre (8 millisecondes : 64 000 octets au rythme du circuit) |
@@ -62,7 +67,7 @@ L'image est affichée en 16/10, avec des pixels carrés, comme sur un écran pla
 
 Quand le BASIC attend une ligne (READY., INPUT), la page où s'écrit le texte est affichée : après un STOP, on voit donc toujours le message.
 
-Les nouveaux mots sont des mots-clés : une variable ne peut plus s'appeler `BOX`, `PAGE` ou `LINE`, ni contenir ces mots en tête (comme `FOR` ou `TO` sur le C64). Leurs jetons ($CC à $E0, avec le son, SHOW, ROTATE et FADE) viennent après ceux du BASIC d'origine, qui ne changent pas.
+Les nouveaux mots sont des mots-clés : une variable ne peut plus s'appeler `BOX`, `PAGE` ou `LINE`, ni contenir ces mots en tête (comme `FOR` ou `TO` sur le C64). Leurs jetons ($CC à $E4, avec le son, SHOW, ROTATE, FADE, BLIT, AREAFILL, AREA et TEXT) viennent après ceux du BASIC d'origine, qui ne changent pas.
 
 ## Images
 
@@ -89,7 +94,7 @@ Réglages au démarrage : impulsion carrée, attaque 1, déclin 4, maintien 10, 
 
 Un échantillon est fait d'octets non signés (128 = silence). On peut l'écrire avec `BANK` et `POKE` : la mémoire étendue commence à l'adresse 0 de la banque 0, visible en `$8000`. L'adresse donnée à `SAMPLE` est donc `banque × 8192 + (adresse POKE - 32768)`. L'exemple `sons` fabrique une période de sinus de 64 octets et la joue en boucle à 28 160 Hz, ce qui donne un la à 440 Hz.
 
-Les exemples sont dans `exemples/` et dans le menu de la page : `cycle` (la scène 4 du moteur DOS : les 256 couleurs en grille de carrés, 1 s fixe, 5 s de cycle vers la droite, 5 s vers la gauche, 3 s de fondu vers une palette rouge, à 35 images par seconde), `police` (la scène 5 du moteur DOS : six écrans de 6 s avec fondus, tables des caractères 32-127 et 160-255, inverse, majuscules accentuées entre des lignes de repère et agrandies, texte sans fond sur un dégradé, phrase en majuscules et minuscules), `primitives` (d'après la scène 9 : spirale de lignes, qix, polygones tournants, tunnel de disques pleins, ronds dans l'eau, avec `ROTATE` et des fondus `FADE`), `musique` (Au clair de la lune à deux voix), `sons` (bruit, sirène, échantillon).
+Les exemples sont dans `exemples/` et dans le menu de la page : `cycle` (la scène 4 du moteur DOS : les 256 couleurs en grille de carrés, 1 s fixe, 5 s de cycle vers la droite, 5 s vers la gauche, 3 s de fondu vers une palette rouge, à 35 images par seconde), `police` (la scène 5 du moteur DOS : six écrans de 6 s avec fondus, tables des caractères 32-127 et 160-255, inverse, majuscules accentuées en taille 2 entre des lignes de repère, tailles 3 et 4 par `TEXT`, texte sans fond sur un dégradé), `primitives` (d'après la scène 9 : spirale de lignes, qix, polygones pleins par `AREA`, tunnel de disques pleins, ronds dans l'eau, avec `ROTATE` et des fondus `FADE`, titres centrés par `TEXT`), `sprites` (un aquarium : un poisson dessiné une fois sur la page 3, six copies par `BLIT` avec transparence et miroir quand il change de sens, sur un décor recopié par `COPY`), `musique` (Au clair de la lune à deux voix), `sons` (bruit, sirène, échantillon).
 
 ## Moniteur
 
@@ -203,8 +208,8 @@ Le bouton **« Coller un programme »** ouvre une fenêtre : on y colle ou on y 
 | `$A000-$BFFF` | fenêtre de 8 Ko sur la mémoire vidéo (256 Ko = 32 tranches) |
 | `$C000-$E23B` | BASIC (ROM) |
 | `$E300-$E800` | KERNAL (ROM) |
-| `$EA00-$F368` | graphisme (ROM) |
-| `$F500-$F6F1` | son (ROM) ; le reste jusqu'à `$FDFF` est libre pour la suite |
+| `$EA00-$F4DA` | graphisme (ROM) |
+| `$F600-$F7F1` | son (ROM) ; le reste jusqu'à `$FDFF` est libre pour la suite |
 | `$FE00-$FEFF` | registres des circuits |
 | `$FFC0-$FFFF` | table de sauts du KERNAL et vecteurs |
 
@@ -250,6 +255,20 @@ Mémoire vidéo : quatre pages de 64 Ko, la page n commence à l'adresse n × 65
 | `$FE60-$FE9F` | son : 8 voix de 8 registres (voix n en `$FE60 + 8n`) : +0/+1 fréquence en quarts de hertz, +2 contrôle (bits 0-1 forme, bit 7 porte : 1 note tenue, 0 relâchement), +3 largeur d'impulsion, +4 attaque/déclin, +5 maintien/relâchement, +6 volume, +7 panoramique |
 | `$FEA0-$FEAA` | échantillons : +0-+2 début, +3-+5 longueur, +6/+7 fréquence en Hz, +8 volume, +9 panoramique, +10 contrôle (bit 0 lecture, bit 1 boucle ; en lecture, bit 0 = en cours) |
 | `$FEB0` | volume général (255 au démarrage) |
+| `$FEC0-$FEC2` | copie de rectangle : adresse source (3 octets ; en mémoire vidéo, ou étendue si le bit 0 du mode est à 1) |
+| `$FEC3` | copie de rectangle : mode (bit 0 source en mémoire étendue, bit 1 transparence, bit 2 miroir horizontal, bit 3 miroir vertical) |
+| `$FEC4/$FEC5` | copie de rectangle : largeur d'une ligne de la source en octets (320 pour une page ; 0 = la largeur du rectangle) |
+| `$FEC6/$FEC7`, `$FEC8/$FEC9` | largeur et hauteur du rectangle |
+| `$FECA/$FECB`, `$FECC/$FECD` | x et y de destination sur la page de dessin (signés) |
+| `$FECE` | couleur transparente |
+| `$FECF` | écrire 1 : copier (1 cycle par pixel) |
+| `$FED0/$FED1`, `$FED2/$FED3` | polygone : x et y du sommet (signés) |
+| `$FED4` | polygone : 1 ajouter le sommet, 2 remplir, 3 tracer le contour, 4 vider la liste |
+| `$FED5` | polygone : couleur ; `$FED6` (lecture) : nombre de sommets |
+| `$FEE0/$FEE1`, `$FEE2/$FEE3` | texte : x et y (signés ; x avance après chaque caractère) |
+| `$FEE4` / `$FEE5` | texte : encre / fond |
+| `$FEE6` / `$FEE7` | texte : mode (bit 0 sans fond) / taille (1 à 8) |
+| `$FEE8` | texte : écrire un caractère (ISO-8859-15 ; les codes de contrôle sont ignorés) |
 
 Exemple : `POKE 65078,6:POKE 65079,255:POKE 65079,128:POKE 65079,0` change la couleur 6 (le fond) en orange.
 
@@ -323,7 +342,7 @@ Il faut Node.js (version 18 ou plus) :
 
 ```
 node outils/construire.js      assemble la ROM (rom/) et écrit index.html
-node outils/tests.js           lance les 126 vérifications automatiques
+node outils/tests.js           lance les 138 vérifications automatiques
 node outils/illustrations.js   refait les images du manuel (doc/images)
 ```
 
@@ -361,7 +380,7 @@ src/cpu65c02.js             processeur
 src/machine.js              mémoire, circuits, console, clavier, fichiers
 src/police.js               police 8×10 ISO-8859-15
 src/ui.js, src/index.html   page web (modèle de index.html)
-exemples/                   cycle, police, primitives, musique, sons (.bas)
+exemples/                   cycle, police, primitives, sprites, musique, sons (.bas)
 origine/m6502.asm           source d'origine de Microsoft (inchangé)
 origine/LICENSE-Microsoft.txt
 origine/basic_origine.s     traduction exacte, avant modifications

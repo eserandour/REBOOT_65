@@ -29,7 +29,7 @@ puis la touche Entrée. La machine répond BONJOUR, puis READY. : elle attend la
 
 Les mots du BASIC peuvent être tapés en minuscules : `print`, `goto`, `for` sont reconnus. Ce qui est entre guillemets reste tel quel, accents compris.
 
-La police dessine tous les caractères du jeu ISO-8859-15 (codes 32 à 126 et 160 à 255), en 8 × 10 pixels : les lettres accentuées, majuscules comprises, `€`, `œ`, `Œ`, `æ`, `ç`… Les majuscules accentuées ont exactement la hauteur des autres majuscules : l'accent se pose au-dessus, dans les deux rangées de pixels du haut. L'exemple `police` les montre toutes, comme la scène 5 du moteur DOS : les tables de caractères, l'écriture en inverse, les majuscules accentuées entre deux lignes qui passent par le haut et le bas des lettres (et un E et un É agrandis quatre fois), le texte sans fond sur un dégradé, une phrase en majuscules et en minuscules.
+La police dessine tous les caractères du jeu ISO-8859-15 (codes 32 à 126 et 160 à 255), en 8 × 10 pixels : les lettres accentuées, majuscules comprises, `€`, `œ`, `Œ`, `æ`, `ç`… Les majuscules accentuées ont exactement la hauteur des autres majuscules : l'accent se pose au-dessus, dans les deux rangées de pixels du haut. L'exemple `police` les montre toutes, comme la scène 5 du moteur DOS : les tables de caractères, l'écriture en inverse, les majuscules accentuées en taille 2 entre deux lignes qui passent par le haut et le bas des lettres, des mots en tailles 3 et 4 écrits par `TEXT`, et du texte sans fond sur un dégradé.
 
 ![La police : majuscules accentuées](doc/images/police.png)
 
@@ -180,7 +180,7 @@ Ce programme garde la palette actuelle en A, met une palette toute noire en B, e
 
 L'exemple `primitives` du menu **Exemples** mêle tout cela en mouvement, en cinq tableaux : une spirale de lignes, un « qix » (une ligne qui rebondit en laissant une traîne qu'elle efface derrière elle), des polygones qui tournent en rétrécissant, un tunnel de disques pleins, des ronds dans l'eau avec des points qui scintillent. Chaque image n'ajoute que quelques traits ; `ROTATE` fait couler les couleurs et `FADE` fait les fondus entre les tableaux. C'est la bonne manière d'animer en BASIC : redessiner tout l'écran à chaque image serait trop lent pour un BASIC de 1978, même à 8 MHz.
 
-![Primitives : les polygones qui tournent](doc/images/primitives.png)
+![Primitives : des polygones pleins qui tournent](doc/images/primitives.png)
 
 ### Animer sans scintillement
 
@@ -194,6 +194,42 @@ La machine a quatre pages d'écran (0 à 3). `PAGE vue,dessin` choisit celle que
 ```
 
 `COPY source,destination` recopie une page entière en 8 millièmes de seconde : on peut dessiner un décor une seule fois sur une page libre, puis le recopier sur la page cachée à chaque image avant d'y tracer ce qui bouge.
+
+### Des sprites : BLIT
+
+`BLIT page,sx,sy,l,h,x,y` recopie un morceau rectangulaire d'une page (l pixels de large, h de haut, coin en sx,sy) à l'endroit x,y de la page de dessin. On dessine ses personnages une seule fois sur une page cachée, la page 3 par exemple : c'est la « feuille de sprites ». Un huitième nombre donne une couleur **transparente**, qui n'est pas recopiée : le personnage se découpe sur le décor. Un neuvième le **retourne** : 1 en miroir horizontal, 2 à l'envers, 3 les deux. Ce qui sort de l'écran est simplement coupé.
+
+```
+10 PAGE 0,3:CLS 0:CIRCLE 16,16,14,7,1:CIRCLE 11,11,4,1,1
+20 PAGE 0,0:CLS 6
+30 FOR I=0 TO 9:BLIT 3,0,0,32,32,I*30,RND(1)*160,0:NEXT
+```
+
+Le premier programme dessine une balle jaune sur fond noir (couleur 0) en page 3, puis en pose dix copies sur l'écran bleu, sans le carré noir autour. L'exemple `sprites` du menu fait nager des poissons : le décor est recopié par `COPY` à chaque image, puis chaque poisson est posé par `BLIT`, retourné quand il change de sens.
+
+![Sprites : l'aquarium](doc/images/sprites.png)
+
+### Des polygones pleins : AREA et AREAFILL
+
+`AREA x,y` ajoute un sommet au polygone en cours ; `AREAFILL c` le remplit de la couleur c, puis oublie ses sommets. `AREAFILL c,1` trace seulement son contour. On peut ajouter les sommets dans une boucle :
+
+```
+10 CLS 0
+20 FOR I=0 TO 4:A=I*2.513:AREA 160+80*COS(A),100+80*SIN(A):NEXT
+30 AREAFILL 5
+```
+
+Ce programme remplit une étoile à cinq branches : avec AREAFILL, un point est coloré quand on croise un nombre impair de côtés pour l'atteindre depuis l'extérieur, d'où le pentagone vide au centre. Deux polygones qui ont un côté commun se touchent sans laisser de trou.
+
+### Du texte au pixel près : TEXT
+
+`TEXT x,y,chaîne,c` écrit une chaîne à n'importe quel endroit, au pixel près, sans fond et sans bouger le curseur. Un cinquième nombre l'agrandit (de 1 à 8 fois), un sixième lui donne un fond. Une chaîne de n caractères fait 8 × n pixels de large à la taille 1 : `TEXT 160-LEN(T$)*4,Y,T$,C` la centre exactement, quelle que soit sa longueur.
+
+```
+10 CLS 0:T$="Été":TEXT 160-LEN(T$)*16,60,T$,7,4
+```
+
+Les majuscules accentuées gardent, agrandies, la hauteur des autres majuscules : l'accent se pose au-dessus.
 
 ## Images
 
@@ -308,6 +344,10 @@ Il suffit de déposer ce fichier sur un site : il ne dépend d'aucun autre fichi
 | `POINT(x,y)` | couleur d'un pixel (-1 hors de l'écran) |
 | `ROTATE a,b[,pas]` | fait tourner les couleurs a à b (cycle de palette) |
 | `FADE adresse,t` | fondu entre deux palettes de la mémoire étendue |
+| `BLIT p,sx,sy,l,h,x,y[,c[,m]]` | copie un rectangle (sprites), couleur c transparente, m miroir |
+| `AREA x,y` | ajoute un sommet de polygone |
+| `AREAFILL c[,1]` | remplit le polygone (ou son contour) |
+| `TEXT x,y,t$,c[,taille[,fond]]` | écrit au pixel près, agrandi |
 | `PALETTE n,r,v,b` | change une couleur |
 | `PAGE vue[,dessin]` | pages affichée et dessinée (0-3) |
 | `COPY source,destination` | copie une page |

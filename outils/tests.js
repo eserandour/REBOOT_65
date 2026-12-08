@@ -305,5 +305,29 @@ essai('LIST des mots du son', '10 sound 0,440,5:envelope 0,1,2,3,4\n20 wave 0,2,
   verif('manuel d\'assembleur : ' + EXEMPLES.length + ' exemples', erreurs.length === 0);
 }
 
+{
+  // BLIT, AREA / AREAFILL, TEXT : vérifiés dans la mémoire vidéo (page 1, sans texte par-dessus)
+  const m = demarrer();
+  const px = (pg, x, y) => m.vram[pg * 65536 + y * 320 + x];
+  m.taper('10 page 0,2:cls 0:box 0,0,9,9,5,1:pset 0,0,7:pset 9,0,0\n20 page 0,1:cls 2\n' +
+          '30 blit 2,0,0,10,10,100,50\n40 blit 2,0,0,10,10,200,50,0\n50 blit 2,0,0,10,10,200,100,0,1\n' +
+          '60 blit 2,0,0,10,10,-5,-5:blit 2,0,0,10,10,315,195\n' +
+          '70 area 10,120:area 110,120:area 60,199:areafill 6\n80 area 150,120:area 250,120:area 200,190:areafill 8,1\n' +
+          '90 text 260,10,"É",1,3:text 0,100,"AB",7,1,4\n100 page 0,0\nrun\n', 1);
+  verif('BLIT : copie', px(1, 100, 50) === 7 && px(1, 109, 50) === 0 && px(1, 105, 55) === 5, m);
+  verif('BLIT : couleur transparente', px(1, 209, 50) === 2 && px(1, 200, 50) === 7, m);
+  verif('BLIT : miroir horizontal', px(1, 200, 100) === 2 && px(1, 209, 100) === 7, m);
+  verif('BLIT : découpé au bord', px(1, 0, 0) === 5 && px(1, 4, 4) === 5 && px(1, 5, 5) === 2 && px(1, 319, 199) === 5 && px(1, 314, 194) === 2, m);
+  verif('AREAFILL : triangle plein', px(1, 60, 150) === 6 && px(1, 10, 120) === 6 && px(1, 9, 120) === 2 && px(1, 109, 120) === 6 && px(1, 110, 120) === 2, m);
+  verif('AREAFILL : contour', px(1, 150, 120) === 8 && px(1, 200, 150) === 2 && px(1, 200, 190) === 8, m);
+  verif('TEXT : É agrandi 3 fois, accent au-dessus', px(1, 269, 16) === 1 && px(1, 272, 10) === 1 && px(1, 269, 10) === 2 && px(1, 290, 10) === 2, m);
+  verif('TEXT : avec fond', px(1, 7, 100) === 4 && px(1, 9, 102) === 7, m);
+  verif('TEXT, BLIT, AREA : sans erreur', !/ERROR/.test(m.ecran()), m);
+  m.taper('new\n10 blit 0,1,2,3,4,5,6,7,1:area 1,2:areafill 3,1:text 1,2,"x",3\n', 0.4);
+  verif('BLIT, AREA, AREAFILL, TEXT dans .bas', m.programmeEnTexte() === '10 BLIT 0,1,2,3,4,5,6,7,1:AREA 1,2:AREAFILL 3,1:TEXT 1,2,"x",3\n', m);
+  m.taper('text 0,0,"a",1,9\n', 0.3);
+  verif('TEXT : taille 9 refusée', m.ecran().includes('?ILLEGAL QUANTITY ERROR'), m);
+}
+
 console.log(ok + ' vérifications réussies, ' + ko + ' échec(s).');
 process.exit(ko ? 1 : 0);

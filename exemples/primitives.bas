@@ -1,6 +1,6 @@
-10 rem primitives en mouvement : LINE, BOX, CIRCLE, PSET, avec ROTATE
+10 rem primitives en mouvement : LINE, AREA, CIRCLE, PSET, TEXT, ROTATE
 20 rem et FADE (d'après la scène 9 du moteur DOS) ; Échap pour arrêter
-25 cls 0:color 1,0,0:t$="Primitives graphiques en mouvement":r=9:gosub 190
+25 cls 0:t$="Primitives graphiques en mouvement":text 160-len(t$)*4,95,t$,1
 30 dim c(255),s(255),x(23),y(23),u(23),w(23)
 40 for i=0 to 64:x=cos(i*.024544):c(i)=x:c(128-i)=-x:c(128+i)=-x
 50 c((256-i) and 255)=x:next:for i=0 to 255:s(i)=c((i-64) and 255):next
@@ -18,9 +18,8 @@
 150 next:return
 160 rem une image : attendre, faire tourner les couleurs de n crans
 170 wait vbl:k=(k+n) and 255:rotate 1,254,n:return
-180 r=0
-190 rem titre t$ centré sur la rangée r (40 colonnes)
-195 locate (40-len(t$))/2,r:print t$;:return
+180 rem titre t$ centré au pixel près, en haut (8 pixels par caractère)
+190 text 160-len(t$)*4,1,t$,255:return
 200 t$="Spirale de lignes (LINE)":gosub 180:q=1:gosub 140
 210 for i=0 to 299:a=(i*7) and 255:r=170-i*.55:o=fnm(i*.84)
 220 line 160,100,160+c(a)*r,100+s(a)*r,o:n=1:gosub 170:next
@@ -35,9 +34,9 @@
 370 if y2<12 or y2>199 then b2=-b2:y2=y2+2*b2
 380 line x1,y1,x2,y2,fnm(i*3):x(j)=x1:y(j)=y1:u(j)=x2:w(j)=y2
 390 n=0:gosub 170:next:q=-1:gosub 140:return
-400 t$="Polygones tournants (LINE)":gosub 180:q=1:gosub 140
+400 t$="Polygones pleins (AREA)":gosub 180:q=1:gosub 140
 410 for m=3 to 6:r=150:a0=m*20:for i=0 to 44:n=m:gosub 800
-420 r=r*.95:a0=a0+5:n=2:gosub 170:next:next:q=-1:gosub 140:return
+420 gosub 190:r=r*.95:a0=a0+5:n=2:gosub 170:next:next:q=-1:gosub 140:return
 500 t$="Un tunnel (CIRCLE plein)":gosub 180:q=1:gosub 140
 510 for i=0 to 49:r=200-i*4:circle 160,100,r,fnm(i*5),1:circle 160,100,r-2,0
 520 n=0:gosub 170:next
@@ -46,10 +45,9 @@
 610 for e=1 to 6:x0=30+rnd(1)*260:y0=30+rnd(1)*150:for r=2 to 70 step 3
 620 circle x0,y0,r,fnm(r*3.6):pset rnd(1)*320,12+rnd(1)*188,255:n=1:gosub 170
 630 next:next:q=-1:gosub 140:return
-800 rem polygone de m côtés, centre (160,100), rayon r, angle a0
-810 for j=0 to m:a=(a0+j*256/m) and 255:x=160+c(a)*r:y=100+s(a)*r
-820 if j then line p,z,x,y,fnm(a0*2)
-830 p=x:z=y:next:return
+800 rem polygone plein de m côtés, centre (160,100), rayon r, angle a0
+810 for j=0 to m-1:a=(a0+j*256/m) and 255:area 160+c(a)*r,100+s(a)*r
+820 next:areafill fnm(a0*2):return
 900 r=255:v=f:b=0:return
 910 r=g:v=255:b=0:return
 920 r=0:v=255:b=f:return

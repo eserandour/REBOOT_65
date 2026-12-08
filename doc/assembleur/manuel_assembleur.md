@@ -820,6 +820,9 @@ Les drapeaux indiqués sont ceux que l'instruction modifie.
 | `$FE60-$FE9F` | son : 8 voix de 8 registres |
 | `$FEA0-$FEAA` | canal d'échantillons |
 | `$FEB0` | volume général |
+| `$FEC0-$FECF` | copie de rectangle, pour les sprites (`BLIT`) : source, mode, largeur de ligne, largeur, hauteur, x, y, couleur transparente, commande |
+| `$FED0-$FED6` | polygones (`AREA`, `AREAFILL`) : x, y du sommet, commande (1 ajouter, 2 remplir, 3 contour, 4 vider), couleur |
+| `$FEE0-$FEE8` | texte au pixel près (`TEXT`) : x, y, encre, fond, mode, taille, caractère à écrire |
 
 La description complète de chaque registre est dans le fichier `README.md` de la machine.
 

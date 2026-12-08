@@ -47,6 +47,7 @@ const ISO15_INV = {0xA4:'€', 0xA6:'Š', 0xA8:'š', 0xB4:'Ž', 0xB8:'ž', 0xBC:
 const CODES_COULEUR = {144:0, 5:1, 28:2, 159:3, 156:4, 30:5, 31:6, 158:7, 129:8, 149:9, 150:10, 151:11, 152:12, 153:13, 154:14, 155:15};
 
 function octet3(v, i, b) { const s = i * 8; return (v & ~(0xFF << s)) | (b << s); }
+function octet2(v, i, b) { return octet3(v, i, b) & 0xFFFF; }
 
 // ------------------------------------------------------------------ console
 class Console {
@@ -375,7 +376,7 @@ function deJSON(v) {
   return v;
 }
 const CHAMPS_MACHINE = ['banque', 'tranche', 'pageVue', 'pageDessin', 'irqEtat', 'irqMasque', 'vadr', 'palIndex', 'palComp',
-  'touches', 'stop', 'nom', 'fichier', 'hasard', 'dma', 'canaux', 'canal', 'etatCanal', 'prochainJiffy', 'prochaineImage', 'images', 'palette'];
+  'touches', 'stop', 'nom', 'fichier', 'hasard', 'dma', 'blit', 'poly', 'txt', 'canaux', 'canal', 'etatCanal', 'prochainJiffy', 'prochaineImage', 'images', 'palette'];
 const CHAMPS_CPU = ['a', 'x', 'y', 's', 'p', 'pc', 'cycles', 'irqLine', 'nmiPending', 'waiting', 'stopped'];
 function signatureROM(rom) {
   let h = 0x811C9DC5;
@@ -402,6 +403,9 @@ class Machine {
     this.stockage = null;           // {lire(nom) -> Uint8Array|null, ecrire(nom, data)}
     this.hasard = 0x2F6B;
     this.dma = {dst: 0, src: 0, n: 0, val: 0};
+    this.blit = {src: 0, mode: 0, pas: 0, l: 0, h: 0, x: 0, y: 0, cle: 0};
+    this.poly = {x: 0, y: 0, coul: 0, pts: []};
+    this.txt = {x: 0, y: 0, encre: 1, fond: 0, mode: 1, taille: 1};
     this.canaux = new Map(); this.canal = 0; this.etatCanal = 0;
     this.son = new Son(this);
     this.con = new Console(this);
@@ -486,6 +490,9 @@ class Machine {
       case 0x57: return (this.dma.n >> 8) & 255;
       case 0x58: return (this.dma.n >> 16) & 255;
       case 0x59: return this.dma.val;
+      case 0xD6: return this.poly.pts.length;
+      case 0xE0: return this.txt.x & 255;
+      case 0xE1: return (this.txt.x >> 8) & 255;
       default: if (r >= 0x60 && r < 0xC0) return this.son.lire(r - 0x60);
     }
     return 0;
@@ -528,6 +535,29 @@ class Machine {
       case 0x56: case 0x57: case 0x58: this.dma.n = octet3(this.dma.n, r - 0x56, v); return;
       case 0x59: this.dma.val = v; return;
       case 0x5A: this.commandeDMA(v); return;
+      // copie de rectangle (sprites)
+      case 0xC0: case 0xC1: case 0xC2: this.blit.src = octet3(this.blit.src, r - 0xC0, v); return;
+      case 0xC3: this.blit.mode = v; return;
+      case 0xC4: case 0xC5: this.blit.pas = octet2(this.blit.pas, r - 0xC4, v); return;
+      case 0xC6: case 0xC7: this.blit.l = octet2(this.blit.l, r - 0xC6, v); return;
+      case 0xC8: case 0xC9: this.blit.h = octet2(this.blit.h, r - 0xC8, v); return;
+      case 0xCA: case 0xCB: this.blit.x = octet2(this.blit.x, r - 0xCA, v); return;
+      case 0xCC: case 0xCD: this.blit.y = octet2(this.blit.y, r - 0xCC, v); return;
+      case 0xCE: this.blit.cle = v; return;
+      case 0xCF: if (v === 1) this.copierRectangle(); return;
+      // polygones
+      case 0xD0: case 0xD1: this.poly.x = octet2(this.poly.x, r - 0xD0, v); return;
+      case 0xD2: case 0xD3: this.poly.y = octet2(this.poly.y, r - 0xD2, v); return;
+      case 0xD5: this.poly.coul = v; return;
+      case 0xD4: this.commandePolygone(v); return;
+      // texte au pixel près
+      case 0xE0: case 0xE1: this.txt.x = octet2(this.txt.x, r - 0xE0, v); return;
+      case 0xE2: case 0xE3: this.txt.y = octet2(this.txt.y, r - 0xE2, v); return;
+      case 0xE4: this.txt.encre = v; return;
+      case 0xE5: this.txt.fond = v; return;
+      case 0xE6: this.txt.mode = v; return;
+      case 0xE7: this.txt.taille = v; return;
+      case 0xE8: this.texteCaractere(v); return;
       default: if (r >= 0x60 && r < 0xC0) this.son.ecrire(r - 0x60, v);
     }
   }
@@ -579,6 +609,111 @@ class Machine {
       default: return;
     }
     this.cpu.cycles += n;
+  }
+  // ---- copie de rectangle (sprites) : de la mémoire vidéo ou étendue vers la
+  // page de dessin, avec couleur transparente et miroirs ; découpée au bord de l'écran.
+  // mode : bit 0 source en mémoire étendue, bit 1 transparence, bit 2 miroir
+  // horizontal, bit 3 miroir vertical.
+  copierRectangle() {
+    const b = this.blit, l = b.l, h = b.h;
+    if (!l || !h) return;
+    const S = (b.mode & 1) ? this.xram : this.vram, masque = S.length - 1;
+    const pas = b.pas || l, transp = b.mode & 2, mx = b.mode & 4, my = b.mode & 8;
+    const x0 = (b.x << 16) >> 16, y0 = (b.y << 16) >> 16, V = this.vram, P = (this.pageDessin & 3) * ECART_PAGE;
+    let n = 0;
+    for (let j = 0; j < h; j++) {
+      const y = y0 + j;
+      if (y < 0 || y >= H) continue;
+      const ligne = b.src + (my ? h - 1 - j : j) * pas;
+      for (let i = 0; i < l; i++) {
+        const x = x0 + i;
+        if (x < 0 || x >= L) continue;
+        const c = S[(ligne + (mx ? l - 1 - i : i)) & masque];
+        n++;
+        if (transp && c === b.cle) continue;
+        V[P + y * L + x] = c;
+      }
+    }
+    this.cpu.cycles += n + 16;
+  }
+  // ---- polygones : 1 ajouter le sommet (x, y), 2 remplir, 3 contour, 4 vider la liste
+  commandePolygone(c) {
+    const p = this.poly;
+    if (c === 1) { if (p.pts.length < 256) p.pts.push([(p.x << 16) >> 16, (p.y << 16) >> 16]); return; }
+    if (c === 4) { p.pts = []; return; }
+    const pts = p.pts, n = pts.length, V = this.vram, P = (this.pageDessin & 3) * ECART_PAGE;
+    let cout = 0;
+    if (c === 2 && n >= 3) {
+      // règle du centre des pixels : un pixel est rempli si son centre est dans
+      // le polygone (pair-impair) ; deux polygones voisins se touchent sans couture
+      let ymin = H, ymax = -1;
+      for (const [, y] of pts) { ymin = Math.min(ymin, y); ymax = Math.max(ymax, y); }
+      ymin = Math.max(0, Math.floor(ymin)); ymax = Math.min(H - 1, Math.ceil(ymax));
+      const xs = [];
+      for (let y = ymin; y <= ymax; y++) {
+        const yc = y + 0.5;
+        xs.length = 0;
+        for (let i = 0; i < n; i++) {
+          const [xa, ya] = pts[i], [xb, yb] = pts[(i + 1) % n];
+          if ((ya <= yc && yb > yc) || (yb <= yc && ya > yc)) xs.push(xa + (yc - ya) * (xb - xa) / (yb - ya));
+        }
+        xs.sort((a, b) => a - b);
+        for (let k = 0; k + 1 < xs.length; k += 2) {
+          let x1 = Math.ceil(xs[k] - 0.5), x2 = Math.ceil(xs[k + 1] - 0.5) - 1;
+          if (x1 < 0) x1 = 0;
+          if (x2 > L - 1) x2 = L - 1;
+          if (x2 >= x1) { V.fill(p.coul, P + y * L + x1, P + y * L + x2 + 1); cout += x2 - x1 + 1; }
+        }
+        cout += 8 * n;
+      }
+      p.pts = [];
+    } else if (c === 3 && n >= 2) {
+      for (let i = 0; i < n; i++) {
+        const [xa, ya] = pts[i], [xb, yb] = pts[(i + 1) % n];
+        cout += this.segment(xa, ya, xb, yb, p.coul, P);
+        if (n === 2) break;
+      }
+      p.pts = [];
+    } else if (c === 2 || c === 3) p.pts = [];
+    this.cpu.cycles += cout + 16;
+  }
+  segment(x0, y0, x1, y1, c, P) {
+    const dx = Math.abs(x1 - x0), dy = -Math.abs(y1 - y0), sx = x0 < x1 ? 1 : -1, sy = y0 < y1 ? 1 : -1;
+    let e = dx + dy, n = 0;
+    for (;;) {
+      if (x0 >= 0 && x0 < L && y0 >= 0 && y0 < H) this.vram[P + y0 * L + x0] = c;
+      n++;
+      if (x0 === x1 && y0 === y1) return n;
+      const e2 = 2 * e;
+      if (e2 >= dy) { e += dy; x0 += sx; }
+      if (e2 <= dx) { e += dx; y0 += sy; }
+    }
+  }
+  // ---- texte au pixel près : dessine le caractère c en (x, y), agrandi « taille »
+  // fois (1 à 8), puis avance x ; mode : bit 0 sans fond
+  texteCaractere(c) {
+    const t = this.txt, z = Math.max(1, Math.min(8, t.taille || 1));
+    if (c < 32 || (c >= 128 && c < 160)) return;
+    const x0 = (t.x << 16) >> 16, y0 = (t.y << 16) >> 16, V = this.vram, P = (this.pageDessin & 3) * ECART_PAGE;
+    const font = this.police, sansFond = t.mode & 1;
+    for (let gy = 0; gy < CH; gy++) {
+      const bits = font[c * CH + gy];
+      for (let gx = 0; gx < CW; gx++) {
+        const allume = bits & (0x80 >> gx);
+        if (!allume && sansFond) continue;
+        const coul = allume ? t.encre : t.fond;
+        for (let j = 0; j < z; j++) {
+          const y = y0 + gy * z + j;
+          if (y < 0 || y >= H) continue;
+          for (let i = 0; i < z; i++) {
+            const x = x0 + gx * z + i;
+            if (x >= 0 && x < L) V[P + y * L + x] = coul;
+          }
+        }
+      }
+    }
+    t.x = (x0 + CW * z) & 0xFFFF;
+    this.cpu.cycles += CW * CH * z * z;
   }
   nomFichier() { return this.nom.map(c => String.fromCharCode(c)).join(''); }
   commandeFichier(cmd) {

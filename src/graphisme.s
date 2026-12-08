@@ -73,20 +73,49 @@ CT0      = $0348
 CT1      = $0349
 OX1      = $0371        ; coins du contour de BOX (8 octets)
 REMLST   = $037B        ; LIST : $FF après un REM sur la ligne
+BPAGE    = $035B        ; BLIT : page source
+BOPT     = $035C        ; BLIT : mode ; AREAFILL : commande
+TXLEN    = $035D        ; TEXT : longueur de la chaîne
+TXPTR    = $035E        ; TEXT : adresse de la chaîne (2 octets)
+KPTR     = $FC          ; pointeur de travail (page zéro, partagé avec le KERNAL)
+; circuit de copie de rectangle (sprites)
+BLSRC    = IO+$C0       ; source (3 octets)
+BLMODE   = IO+$C3       ; bit 0 mémoire étendue, 1 transparence, 2 miroir h, 3 miroir v
+BLPAS    = IO+$C4       ; largeur d'une ligne de la source (2 octets)
+BLL      = IO+$C6       ; largeur (2 octets)
+BLH      = IO+$C8       ; hauteur (2 octets)
+BLX      = IO+$CA       ; x de destination (2 octets, signé)
+BLY      = IO+$CC       ; y de destination (2 octets, signé)
+BLCLE    = IO+$CE       ; couleur transparente
+BLCMD    = IO+$CF       ; 1 : copier
+; circuit des polygones
+POLX     = IO+$D0       ; x du sommet (2 octets, signé)
+POLYY    = IO+$D2       ; y du sommet (2 octets, signé)
+POLCMD   = IO+$D4       ; 1 ajouter, 2 remplir, 3 contour, 4 vider
+POLCOUL  = IO+$D5       ; couleur
+; circuit du texte au pixel près
+TXX      = IO+$E0       ; x (2 octets, signé ; avance après chaque caractère)
+TXY      = IO+$E2       ; y (2 octets, signé)
+TXENC    = IO+$E4       ; encre
+TXFOND   = IO+$E5       ; fond
+TXMODE   = IO+$E6       ; bit 0 : sans fond
+TXTAI    = IO+$E7       ; taille (1 à 8)
+TXCAR    = IO+$E8       ; écrire un caractère
 
 	* = $EA00
 
 ;------------------------------------------------------------
-; Aiguillage des instructions ajoutées (jetons $CC à $E0)
+; Aiguillage des instructions ajoutées (jetons $CC à $E4)
 ;------------------------------------------------------------
-NXSTM = 21
+NXSTM = 25
 XSTDSP:
 	.word XCLS-1, XPSET-1, XLINE-1, XBOX-1, XCIRCLE-1, XPALETTE-1
 	.word XPAGE-1, XCOPY-1, XBANK-1, XCOLOR-1, XLOCATE-1
 	.word XSNERR-1, XSNERR-1                ; VBL et POINT ne sont pas des instructions
 	.word XSOUND-1, XENVELOPE-1, XWAVE-1, XVOLUME-1, XSAMPLE-1   ; src/son.s
 	.word XSHOW-1, XROTATE-1, XFADE-1
-XDERNIER = $E0                              ; dernier jeton
+	.word XBLIT-1, XAREAFILL-1, XAREA-1, XTEXT-1
+XDERNIER = $E4                              ; dernier jeton
 
 ; appelé par NEWSTT : A = jeton - ENDTK, C = 1
 XSTMT:
@@ -136,6 +165,10 @@ XRESLST:
 	.shift "SHOW"           ; $DE
 	.shift "ROTATE"         ; $DF
 	.shift "FADE"           ; $E0
+	.shift "BLIT"           ; $E1
+	.shift "AREAFILL"       ; $E2 (avant AREA, qui en est le début)
+	.shift "AREA"           ; $E3
+	.shift "TEXT"           ; $E4
 	.byte 0
 
 ; CRUNCH a parcouru RESLST sans rien trouver : X = début du mot,
@@ -422,6 +455,169 @@ XFADE:
 	LDA #9
 	STA DMACMD
 	RTS
+
+;------------------------------------------------------------
+; BLIT page,sx,sy,l,h,x,y[,transparente[,miroir]]
+; Copie le rectangle l × h dont le coin est (sx,sy) sur la page source
+; vers (x,y) sur la page de dessin. Avec « transparente », les pixels de
+; cette couleur ne sont pas copiés ; miroir : 1 horizontal, 2 vertical,
+; 3 les deux. Fait par le circuit de copie de rectangle.
+;------------------------------------------------------------
+XBLIT:
+	JSR ARGPAGE
+	STX BPAGE
+	JSR VCOORD              ; sx
+	STA GX
+	STY GX+1
+	JSR VCOORD              ; sy
+	STA GY
+	STY GY+1
+	LDA VPAGEDES            ; adresse de (sx,sy) sur la page source
+	PHA
+	LDA BPAGE
+	STA VPAGEDES
+	JSR GADR
+	PLA
+	STA VPAGEDES
+	LDA KT0
+	STA BLSRC
+	LDA KT1
+	STA BLSRC+1
+	LDA KT2
+	STA BLSRC+2
+	JSR VCOORD              ; largeur
+	STA BLL
+	STY BLL+1
+	JSR VCOORD              ; hauteur
+	STA BLH
+	STY BLH+1
+	JSR VCOORD              ; x de destination
+	STA BLX
+	STY BLX+1
+	JSR VCOORD              ; y de destination
+	STA BLY
+	STY BLY+1
+	LDA #<320
+	STA BLPAS
+	LDA #>320
+	STA BLPAS+1
+	LDA #0
+	STA BOPT
+	JSR CHRGOT
+	CMP #','
+	BNE XBL1
+	JSR COMBYT              ; couleur transparente
+	STX BLCLE
+	LDA #2
+	STA BOPT
+	JSR CHRGOT
+	CMP #','
+	BNE XBL1
+	JSR COMBYT              ; miroir 0-3
+	TXA
+	AND #3
+	ASL A
+	ASL A
+	ORA BOPT
+	STA BOPT
+XBL1:
+	LDA BOPT
+	STA BLMODE
+	LDA #1
+	STA BLCMD
+	RTS
+
+;------------------------------------------------------------
+; AREA x,y : ajoute un sommet au polygone en cours (256 au plus)
+; AREAFILL couleur[,contour] : remplit le polygone (contour 1 : trace
+; seulement son contour), puis vide la liste des sommets
+;------------------------------------------------------------
+XAREA:
+	JSR ARGCOORD
+	STA POLX
+	STY POLX+1
+	JSR VCOORD
+	STA POLYY
+	STY POLYY+1
+	LDA #1
+	STA POLCMD
+	RTS
+XAREAFILL:
+	JSR GETBYT
+	STX POLCOUL
+	LDA #2                  ; remplir
+	STA BOPT
+	JSR CHRGOT
+	CMP #','
+	BNE XAF1
+	JSR COMBYT
+	TXA
+	BEQ XAF1
+	LDA #3                  ; contour
+	STA BOPT
+XAF1:
+	LDA BOPT
+	STA POLCMD
+	RTS
+
+;------------------------------------------------------------
+; TEXT x,y,chaîne,encre[,taille[,fond]]
+; Écrit la chaîne au pixel près, agrandie « taille » fois (1 à 8) ;
+; sans fond, sauf si « fond » est donné. Ne déplace pas le curseur.
+;------------------------------------------------------------
+XTEXT:
+	JSR ARGCOORD
+	STA TXX
+	STY TXX+1
+	JSR VCOORD
+	STA TXY
+	STY TXY+1
+	JSR CHKCOM
+	JSR FRMEVL
+	JSR FRESTR              ; A = longueur, INDEX = adresse
+	STA TXLEN
+	LDA INDEX
+	STA TXPTR
+	LDA INDEX+1
+	STA TXPTR+1
+	JSR COMBYT              ; encre
+	STX TXENC
+	LDA #1                  ; par défaut : taille 1, sans fond
+	STA TXTAI
+	STA TXMODE
+	JSR CHRGOT
+	CMP #','
+	BNE XTX1
+	JSR COMBYT              ; taille
+	TXA
+	BEQ XTXERR
+	CPX #9
+	BCS XTXERR
+	STX TXTAI
+	JSR CHRGOT
+	CMP #','
+	BNE XTX1
+	JSR COMBYT              ; fond
+	STX TXFOND
+	LDA #0
+	STA TXMODE
+XTX1:
+	LDA TXPTR
+	STA KPTR
+	LDA TXPTR+1
+	STA KPTR+1
+	LDY #0
+XTX2:
+	CPY TXLEN
+	BEQ XTX3
+	LDA (KPTR),Y
+	STA TXCAR
+	INY
+	BNE XTX2
+XTX3:
+	RTS
+XTXERR:
+	JMP FCERR
 
 ;------------------------------------------------------------
 ; PAGE vue[,dessin]

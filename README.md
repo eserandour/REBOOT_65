@@ -1,6 +1,6 @@
 # REBOOT 65
 
-Version 2026.12.08q. Le numéro de version est dans le fichier `VERSION` : la date, puis une lettre qui avance à chaque nouvelle version du même jour (a, b, c…). Il s'affiche sous le titre de la page.
+Version 2026.12.08s. Le numéro de version est dans le fichier `VERSION` : la date, puis une lettre qui avance à chaque nouvelle version du même jour (a, b, c…). Il s'affiche sous le titre de la page.
 
 Ordinateur virtuel 8 bits entièrement libre, dans le navigateur.
 Processeur 65C02 à 8 MHz, BASIC Microsoft 6502 1.1 (licence MIT), tout le reste écrit pour REBOOT 65.
@@ -122,6 +122,8 @@ La syntaxe est celle de `outils/asm65.js` : étiquettes suivies de `:`, constant
 ## Fichiers
 
 Le bouton **Fichiers** liste les fichiers gardés dans le navigateur, avec pour chacun : LOAD (tape `LOAD "NOM"`), Télécharger `.prg`, Télécharger `.bas` (programmes BASIC), Supprimer. `LOAD` ne tient pas compte des majuscules dans le nom.
+
+En dessous, la partie **En mémoire étendue** liste les images converties, les sons et les fichiers chargés en mémoire étendue, sous le nom du fichier d'origine. Ils sont gardés dans le navigateur (clés `reboot65:et:NOM`) : après un rechargement de la page, la mémoire étendue est vide, mais un clic les y remet. Pour une image : **SHOW n** (remet l'image dans son emplacement et tape `SHOW n`) et **Télécharger .png** ; pour un son : **Écouter** (remet le son et tape la commande `SAMPLE`) et **Télécharger .wav** ; pour un autre fichier : **Remettre en mémoire** et **Télécharger**. **Supprimer** retire l'entrée de la liste sans effacer la mémoire étendue. Un nouveau chargement qui recouvre la même zone remplace l'ancien. Un fichier trop gros pour la place du navigateur (environ 5 Mo pour tout le site) reste dans la liste jusqu'à la fermeture de la page, avec une mention.
 
 Le bouton **Enregistrer en .bas** (sous l'écran) enregistre sur l'ordinateur le programme en mémoire, sans passer par `SAVE` : un fichier texte en UTF-8, une ligne par ligne de programme, mots-clés en majuscules comme dans `LIST`, accents et `π` compris. Les mots-clés sont lus dans les tables de la ROM (`RESLST`, puis `XRESLST`) ; après `REM` et `DATA`, le texte est recopié tel quel, comme le BASIC l'a rangé. Ce fichier se relit par « Coller un programme » ou en le déposant sur la page, et redonne exactement le même programme. En JavaScript : `m.programmeEnTexte()` et `m.listerBASIC(octets)`.
 
@@ -292,13 +294,36 @@ Le KERNAL est écrit en assembleur 65C02 (`src/kernal.s`). Le travail lourd (des
 - `DEF FN` n'est pas permis en mode direct.
 - L'œuf de Pâques de Microsoft est toujours là : `WAIT 6502,1` écrit « MICROSOFT! » en mémoire à partir de `$8000` (dans la banque étendue visible).
 
+## Manuel d'assembleur
+
+`doc/assembleur/` contient un manuel pédagogique de la programmation en assembleur 65C02 sur le REBOOT 65 (48 pages) : `programmer-en-assembleur.pdf` et `programmer-en-assembleur.odt`. Il part de zéro (binaire, hexadécimal, mémoire), fait écrire un premier programme dans le moniteur puis dans l'assembleur de la page, enseigne le jeu d'instructions, puis utilise la machine : texte, clavier, routines graphiques, mémoire vidéo, circuit de copie, palette, son, mémoire étendue, mélange BASIC et assembleur, et un projet complet (un champ d'étoiles). Annexes : instructions du 65C02, registres, KERNAL, couleurs, codes des caractères, solutions des exercices.
+
+| Fichier | Rôle |
+|---|---|
+| `manuel_assembleur.md` | le texte du manuel (Markdown) ; `{{fichier.s}}` y insère un exemple, `{{VERSION}}` la version de la machine |
+| `exemples/*.s` | les 16 programmes du manuel, à ouvrir dans l'assembleur de la page |
+| `images/*.png` | les captures d'écran |
+| `verifier_exemples.js` | assemble et exécute chaque exemple et vérifie ce qu'il écrit à l'écran ; `--images` refait les captures de l'écran de la machine |
+| `captures_page.py` | refait les trois captures de la page (moniteur, assembleur) avec Playwright |
+| `construire_manuel.py` | construit l'ODT (pandoc, puis les styles : polices DejaVu et Fira Sans, page A4, titres, blocs de code, tableaux) et le PDF (LibreOffice, qui met aussi à jour le sommaire) |
+
+Pour refaire le manuel (il faut Node.js, Python 3, pandoc 3 et LibreOffice) :
+
+```
+node doc/assembleur/verifier_exemples.js --images
+python3 doc/assembleur/captures_page.py        (facultatif, il faut Playwright)
+python3 doc/assembleur/construire_manuel.py
+```
+
+`node outils/tests.js` vérifie aussi les exemples du manuel : si une modification de la machine en casse un, les tests le signalent.
+
 ## Reconstruire
 
 Il faut Node.js (version 18 ou plus) :
 
 ```
 node outils/construire.js      assemble la ROM (rom/) et écrit index.html
-node outils/tests.js           lance les 125 vérifications automatiques
+node outils/tests.js           lance les 126 vérifications automatiques
 node outils/illustrations.js   refait les images du manuel (doc/images)
 ```
 
@@ -330,6 +355,8 @@ src/son.s                   instructions sonores
 src/moniteur.js             moniteur, désassembleur, chargement de l'assembleur
 src/images.js               conversion des images en 256 couleurs
 doc/manuel.md               texte du manuel
+doc/assembleur/             manuel d'assembleur : PDF, ODT, texte, exemples .s,
+                            images, outils de vérification et de construction
 src/cpu65c02.js             processeur
 src/machine.js              mémoire, circuits, console, clavier, fichiers
 src/police.js               police 8×10 ISO-8859-15

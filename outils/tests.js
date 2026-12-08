@@ -297,5 +297,13 @@ essai('LIST des mots du son', '10 sound 0,440,5:envelope 0,1,2,3,4\n20 wave 0,2,
   verif('FADE dans .bas', m.programmeEnTexte() === '10 FADE 0,128\n', m);
 }
 
+{
+  // les exemples du manuel d'assembleur (doc/assembleur) s'assemblent et font ce qu'annonce le manuel
+  const {verifier, EXEMPLES} = require('../doc/assembleur/verifier_exemples.js');
+  const erreurs = verifier(false);
+  for (const e of erreurs) verif('manuel d\'assembleur : ' + e, false);
+  verif('manuel d\'assembleur : ' + EXEMPLES.length + ' exemples', erreurs.length === 0);
+}
+
 console.log(ok + ' vérifications réussies, ' + ko + ' échec(s).');
 process.exit(ko ? 1 : 0);

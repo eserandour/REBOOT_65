@@ -74,6 +74,8 @@ Le bouton **Coller un programme** ouvre une fenêtre où l'on colle (ou tape) un
 
 `SAVE "NOM"` enregistre le programme dans le navigateur, `LOAD "NOM"` le recharge, `VERIFY "NOM"` vérifie qu'il est identique. Le bouton **Fichiers** les liste ; chacun peut être téléchargé en `.prg` (le format du C64) et un `.prg` déposé sur la page se charge directement, y compris un programme BASIC du C64.
 
+Les images converties, les sons et les fichiers chargés en mémoire étendue apparaissent aussi dans **Fichiers**, sous « En mémoire étendue ». Ils restent dans le navigateur : après avoir rechargé la page, le bouton **SHOW n** d'une image (ou **Écouter** d'un son) la remet en mémoire et l'affiche. On peut aussi les télécharger en `.png` ou en `.wav`.
+
 Pour garder un programme sur votre ordinateur, le plus simple est le bouton **Enregistrer en .bas** : il enregistre le programme en mémoire dans un fichier texte (par exemple `jeu.bas`), lisible et modifiable dans n'importe quel éditeur. Pour le reprendre, déposez ce fichier sur la page, ou ouvrez-le dans **Coller un programme**. Le panneau **Fichiers** propose aussi **Télécharger .bas** pour chaque programme rangé par `SAVE`.
 
 ### Sauver l'état, enregistrer une vidéo

@@ -52,7 +52,7 @@
 <body>
 <main>
   <h1>REBOOT 65</h1>
-  <p class="sous-titre">Ordinateur virtuel 8 bits entièrement libre, dans le navigateur. <span class="version">Version 2026.12.08q</span> · <a href="manuel.html">Manuel</a></p>
+  <p class="sous-titre">Ordinateur virtuel 8 bits entièrement libre, dans le navigateur. <span class="version">Version 2026.12.08s</span> · <a href="manuel.html">Manuel</a></p>
   <div id="cadre"><canvas id="ecran" width="1920" height="1200"></canvas><textarea id="saisie" autocomplete="off" autocapitalize="off" spellcheck="false"></textarea></div>
   <div class="barre">
     <select id="exemples"><option value="">Exemples…</option></select>
@@ -89,7 +89,7 @@
     <pre id="asmSortie" class="sortie"></pre>
   </section>
   <section id="pFichiers" class="panneau" hidden>
-    <p class="aide">Fichiers gardés dans ce navigateur : programmes (<code>LOAD "NOM"</code>, <code>SAVE "NOM"</code>) et fichiers de données (<code>OPEN</code>, <code>PRINT#</code>, <code>INPUT#</code>, <code>CLOSE</code>).
+    <p class="aide">Fichiers gardés dans ce navigateur : programmes (<code>LOAD "NOM"</code>, <code>SAVE "NOM"</code>), fichiers de données (<code>OPEN</code>, <code>PRINT#</code>, <code>INPUT#</code>, <code>CLOSE</code>), et images, sons ou fichiers chargés en mémoire étendue.
     Déposez sur la page un fichier <code>.prg</code> (programme, y compris du C64), <code>.seq</code> (données), <code>.bas</code>/<code>.txt</code> (programme en texte),
     <code>.s</code> (source assembleur), une image (<code>.png</code>, <code>.jpg</code>…), un son (<code>.wav</code>, <code>.mp3</code>, <code>.ogg</code>) ou tout autre fichier (chargé en mémoire étendue).</p>
     <div class="barre"><button id="importer">Importer un fichier…</button></div>
@@ -2239,14 +2239,16 @@ window.machine = m;
 
 // ---- fichiers : gardés dans le navigateur (localStorage)
 const PREFIXE = 'reboot65:';
-// clés : « reboot65:NOM » pour les programmes, « reboot65:seq:NOM » pour les données
+// clés : « reboot65:NOM » pour les programmes, « reboot65:seq:NOM » pour les données,
+// « reboot65:et:NOM » pour ce qui a été chargé en mémoire étendue (images, sons, fichiers)
 const cle = (nom, type) => PREFIXE + (type === 'seq' ? 'seq:' : '') + nom;
+const PREFIXE_ET = PREFIXE + 'et:';
 function nomsFichiers(type) {
   const l = [];
   try {
     for (let i = 0; i < localStorage.length; i++) {
       const k = localStorage.key(i);
-      if (!k.startsWith(PREFIXE)) continue;
+      if (!k.startsWith(PREFIXE) || k.startsWith(PREFIXE_ET)) continue;
       const r = k.slice(PREFIXE.length), seq = r.startsWith('seq:');
       if (type === undefined || (type === 'seq') === seq) l.push({nom: seq ? r.slice(4) : r, type: seq ? 'seq' : 'prg'});
     }
@@ -2609,10 +2611,92 @@ fichierAsm.addEventListener('change', () => { const f = fichierAsm.files[0]; if 
 document.getElementById('asmEnregistrer').addEventListener('click', () => telecharger('programme.s', asmSource.value, 'text/plain;charset=utf-8'));
 
 // fichiers
+// ---- ce qui a été chargé en mémoire étendue : images, sons, fichiers.
+// Gardé dans le navigateur (comme les programmes) pour pouvoir le remettre en
+// mémoire après un rechargement de la page ; sinon, seulement pour la séance.
+const etendueSeance = new Map();
+const etendue = {
+  liste() {
+    const l = new Map(etendueSeance);
+    try {
+      for (let i = 0; i < localStorage.length; i++) {
+        const k = localStorage.key(i);
+        if (k.startsWith(PREFIXE_ET)) { try { const e = JSON.parse(localStorage.getItem(k)); e.garde = true; l.set(e.nom, e); } catch (x) {} }
+      }
+    } catch (x) {}
+    return [...l.values()].sort((a, b) => a.adresse - b.adresse || a.nom.localeCompare(b.nom));
+  },
+  ajouter(e, octets) {
+    const v = Object.assign({}, e, {donnees: octetsEnBase64(octets)});
+    // un nouveau chargement remplace ce qui occupait la même zone
+    for (const x of this.liste()) if (x.nom !== e.nom && x.adresse < e.adresse + octets.length && e.adresse < x.adresse + x.taille) this.supprimer(x.nom);
+    let garde = false;
+    try { localStorage.setItem(PREFIXE_ET + e.nom, JSON.stringify(v)); garde = true; etendueSeance.delete(e.nom); } catch (x) {}
+    if (!garde) etendueSeance.set(e.nom, Object.assign(v, {garde: false}));
+    listerFichiers();
+    return garde;
+  },
+  supprimer(nom) {
+    etendueSeance.delete(nom);
+    try { localStorage.removeItem(PREFIXE_ET + nom); } catch (x) {}
+  },
+  remettre(e) { const o = base64EnOctets(e.donnees); m.xram.set(o.subarray(0, Math.max(0, 0x200000 - e.adresse)), e.adresse); return o; }
+};
+function wav8(octets, freq) {
+  const o = new Uint8Array(44 + octets.length), d = new DataView(o.buffer);
+  const t = (p, x) => { for (let i = 0; i < 4; i++) o[p + i] = x.charCodeAt(i); };
+  t(0, 'RIFF'); d.setUint32(4, 36 + octets.length, true); t(8, 'WAVE'); t(12, 'fmt ');
+  d.setUint32(16, 16, true); d.setUint16(20, 1, true); d.setUint16(22, 1, true);
+  d.setUint32(24, freq, true); d.setUint32(28, freq, true); d.setUint16(32, 1, true); d.setUint16(34, 8, true);
+  t(36, 'data'); d.setUint32(40, octets.length, true); o.set(octets, 44);
+  return o;
+}
+function telechargerImage(e) {
+  const o = base64EnOctets(e.donnees), c = document.createElement('canvas'); c.width = 320; c.height = 200;
+  const g = c.getContext('2d'), id = g.createImageData(320, 200);
+  for (let i = 0; i < 64000; i++) { const p = o[768 + i] * 3;
+    id.data[i*4] = o[p]; id.data[i*4+1] = o[p+1]; id.data[i*4+2] = o[p+2]; id.data[i*4+3] = 255; }
+  g.putImageData(id, 0, 0);
+  c.toBlob(b => telecharger(nomPropre(e.nom) + '.png', b, 'image/png'), 'image/png');
+}
+function lignesEtendue(t) {
+  const liste = etendue.liste();
+  if (!liste.length) return;
+  const titre = document.createElement('tr');
+  titre.innerHTML = '<td colspan="3" class="aide" style="padding-top:10px"><b>En mémoire étendue</b> (images, sons, fichiers chargés)</td>';
+  t.appendChild(titre);
+  for (const e of liste) {
+    const tr = document.createElement('tr');
+    tr.innerHTML = '<td><code></code></td><td class="aide"></td><td></td>';
+    tr.children[0].firstChild.textContent = e.nom;
+    const bouton = (texte, f) => { const b = document.createElement('button'); b.textContent = texte; b.onclick = f; return b; };
+    const commande = c => { etendue.remettre(e); if (!taperSiPret(c + '\n')) alert('Remis en mémoire étendue. Le BASIC n\'attend pas de commande : tapez ' + c + '.'); saisie.focus(); };
+    const boutons = [];
+    let desc;
+    if (e.genre === 'image') {
+      desc = 'image 320 × 200, emplacement ' + e.n;
+      boutons.push(bouton('SHOW ' + e.n, () => commande('SHOW ' + e.n)), ' ', bouton('Télécharger .png', () => telechargerImage(e)));
+    } else if (e.genre === 'son') {
+      const c = 'SAMPLE ' + e.adresse + ',' + e.taille + ',' + e.freq;
+      desc = 'son, ' + (e.taille / e.freq).toFixed(2) + ' s à ' + e.freq + ' Hz, adresse ' + e.adresse;
+      boutons.push(bouton('Écouter', () => commande(c)), ' ', bouton('Télécharger .wav', () => telecharger(nomPropre(e.nom) + '.wav', wav8(base64EnOctets(e.donnees), e.freq), 'audio/wav')));
+    } else {
+      desc = e.taille + ' octets, adresse ' + e.adresse + ' (banque ' + (e.adresse >> 13) + ')';
+      boutons.push(bouton('Remettre en mémoire', () => { etendue.remettre(e); saisie.focus(); }), ' ',
+        bouton('Télécharger', () => telecharger(e.fichier || nomPropre(e.nom), base64EnOctets(e.donnees))));
+    }
+    if (!e.garde) desc += ' — trop gros pour être gardé dans le navigateur : perdu en fermant la page';
+    tr.children[1].textContent = desc;
+    boutons.push(' ', bouton('Supprimer', () => { if (confirm('Retirer « ' + e.nom + ' » de la liste ? (La mémoire étendue n\'est pas effacée.)')) { etendue.supprimer(e.nom); listerFichiers(); } }));
+    tr.children[2].append(...boutons);
+    t.appendChild(tr);
+  }
+}
+
 function listerFichiers() {
   const t = document.getElementById('listeFichiers'); t.innerHTML = '';
   const noms = nomsFichiers();
-  if (!noms.length) { t.innerHTML = '<tr><td class="aide">Aucun fichier pour l\'instant.</td></tr>'; return; }
+  if (!noms.length && !etendue.liste().length) { t.innerHTML = '<tr><td class="aide">Aucun fichier pour l\'instant.</td></tr>'; return; }
   for (const {nom: n, type} of noms) {
     const d = m.stockage.lire(n, type);
     const tr = document.createElement('tr');
@@ -2646,6 +2730,7 @@ function listerFichiers() {
     tr.children[2].append(...boutons);
     t.appendChild(tr);
   }
+  lignesEtendue(t);
 }
 const fichierImport = document.getElementById('fichierImport');
 document.getElementById('importer').addEventListener('click', () => fichierImport.click());
@@ -2692,12 +2777,12 @@ function recevoirFichier(f) {
 
 // images : 320 × 200, 256 couleurs, dans l'emplacement n (adresse n × 65536)
 const fenIm = document.getElementById('fenImage');
-let imageSource = null;
+let imageSource = null, imageNom = '';
 function ouvrirImage(f) {
   const url = URL.createObjectURL(f);
   const img = new Image();
   img.onload = () => {
-    imageSource = img;
+    imageSource = img; imageNom = f.name.replace(/\.[^.]+$/, '');
     document.getElementById('imNom').textContent = f.name + ' (' + img.naturalWidth + ' × ' + img.naturalHeight + ' pixels)';
     document.getElementById('imResultat').textContent = '';
     apercu(false);
@@ -2737,6 +2822,8 @@ document.getElementById('imCharger').addEventListener('click', () => {
     const r = window.Images.convertir(imageRVBA(), document.getElementById('imTrame').checked, window.Reboot65.palettePrincipale());
     const a = n * 65536;
     m.xram.set(r.palette, a); m.xram.set(r.pixels, a + 768);
+    const tout = new Uint8Array(64768); tout.set(r.palette, 0); tout.set(r.pixels, 768);
+    etendue.ajouter({nom: imageNom || 'image ' + n, genre: 'image', n, adresse: a, taille: tout.length}, tout);
     apercu(r);
     res.textContent = 'Image rangée dans l\'emplacement ' + n + ' (mémoire étendue ' + a + ' à ' + (a + 64767) + ').\n' +
       'Pour l\'afficher : SHOW ' + n + '.  Pour la publier, incluez la mémoire étendue à partir de ' + a + ' sur 64768 octets.';
@@ -2779,6 +2866,7 @@ document.getElementById('etCharger').addEventListener('click', () => {
     const place = 0x200000 - adr;
     if (octets.length > place) { octets = octets.slice(0, place); }
     m.xram.set(octets, adr);
+    etendue.ajouter({nom: fichierEt.name.replace(/\.[^.]+$/, ''), fichier: fichierEt.name, genre: estSon ? 'son' : 'binaire', adresse: adr, taille: octets.length, freq}, octets);
     res.textContent = octets.length + ' octets chargés aux adresses ' + adr + ' à ' + (adr + octets.length - 1) + '.' +
       (estSon ? '\nPour l\'écouter : SAMPLE ' + adr + ',' + octets.length + ',' + freq + '  (durée ' + (octets.length / freq).toFixed(2) + ' s)' :
                 '\nBanque ' + (adr >> 13) + ', adresse $' + (0x8000 + (adr & 0x1FFF)).toString(16).toUpperCase() + ' dans la fenêtre.');

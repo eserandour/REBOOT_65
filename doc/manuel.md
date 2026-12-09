@@ -383,7 +383,7 @@ Les routines du système sont aux mêmes adresses que sur le C64 : `$FFD2` écri
 
 ## Publier une œuvre
 
-Le bouton **Publier…** crée une page web autonome contenant la machine et le programme en mémoire, avec les images et les sons de la mémoire étendue. On choisit son titre ; avec « écran seul », l'image occupe toute la fenêtre, sans boutons. La page affiche « Cliquez pour commencer », puis lance le programme.
+Le bouton **Publier…** crée une page web autonome contenant la machine et le programme en mémoire, avec les images et les sons de la mémoire étendue. On choisit son titre ; avec « écran seul », l'image occupe toute la fenêtre, sans boutons. La page affiche « Cliquez pour commencer », puis lance le programme. Les outils de création (exemples, moniteur, assembleur, fichiers, publication) n'y sont pas : la page publiée est un lecteur, plus léger ; sans « écran seul », elle garde le son, l'état, la vidéo et la réinitialisation.
 
 Il suffit de déposer ce fichier sur un site : il ne dépend d'aucun autre fichier, ni d'aucune connexion.
 

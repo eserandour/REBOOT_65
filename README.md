@@ -1,6 +1,6 @@
 # REBOOT 65
 
-Version 2026.12.08zg. Le numéro de version est dans le fichier `VERSION` : la date, puis une lettre qui avance à chaque nouvelle version du même jour (a, b, c…). Il s'affiche sous le titre de la page ; `node outils/construire.js` le recopie aussi ici.
+Version 2026.12.09a. Le numéro de version est dans le fichier `VERSION` : la date, puis une lettre qui avance à chaque nouvelle version du même jour (a, b, c…). Il s'affiche sous le titre de la page ; `node outils/construire.js` le recopie aussi ici.
 
 Ordinateur virtuel 8 bits entièrement libre, dans le navigateur.
 Processeur 65C02 à 8 MHz, BASIC Microsoft 6502 1.1 (licence MIT), tout le reste écrit pour REBOOT 65.
@@ -210,7 +210,29 @@ Format : les 4 octets `R65E`, la longueur de l'en-tête sur 4 octets (octet bas 
 
 Le bouton **Publier…** crée une page HTML autonome, à déposer sur un site, qui contient la machine et le programme BASIC en mémoire. Options : titre de la page, lancement au premier clic (le clic autorise aussi le son), écran seul (sans boutons ni aide, l'image occupe toute la fenêtre), et une partie de la mémoire étendue à inclure (pour les sons et les données).
 
-La page publiée affiche « Cliquez pour commencer », puis démarre la machine, place le programme et tape `RUN`. Elle garde le moniteur et les outils accessibles si l'option « écran seul » n'est pas cochée.
+La page publiée affiche « Cliquez pour commencer », puis démarre la machine, place le programme et tape `RUN`. C'est le **lecteur** : la machine sans les outils de création (exemples, coller un programme, moniteur, assembleur, fichiers, publication), soit environ 125 Ko au lieu de 200 Ko. Si l'option « écran seul » n'est pas cochée, elle garde les boutons Son, Sauver l'état, Reprendre un état, Enregistrer une vidéo et Réinitialiser.
+
+## Organisation de la page (studio et lecteur)
+
+Depuis la version 2026.12.09a, la page est faite de modules (`src/ui/`), chargés dans cet ordre par `outils/construire.js`. Chacun est marqué dans `index.html` par `data-r65="lecteur"` ou `data-r65="studio"` : le **lecteur** est ce que garde une œuvre publiée, le **studio** est retiré. Dans le modèle `src/index.html`, les éléments réservés au studio portent l'attribut `data-studio`.
+
+| Module | Rôle | Partie |
+|---|---|---|
+| `src/bus.js` | bus d'événements (`on`, `once`, `off`, `emit`) | lecteur |
+| `ui/noyau.js` | la machine, le bus, les outils communs (`window.R65UI`), les fichiers du navigateur | lecteur |
+| `ui/entrees.js` | clavier, collage, souris et toucher | lecteur |
+| `ui/son.js` | sortie du son | lecteur |
+| `ui/affichage.js` | l'écran, au retour de trame | lecteur |
+| `ui/video.js` | enregistrer une vidéo | lecteur |
+| `ui/etat.js` | sauver et reprendre un état | lecteur |
+| `ui/oeuvre.js` | démarrage d'une œuvre publiée | lecteur |
+| `ui/programmes.js` | coller un programme, exemples, enregistrer en .bas | studio |
+| `ui/outils.js` | panneaux, moniteur, assembleur | studio |
+| `ui/fichiers.js` | panneau Fichiers, mémoire étendue, import, conversion d'images | studio |
+| `ui/publier.js` | publier une œuvre (fabrique le lecteur) | studio |
+| `ui/demarrage.js` | réinitialiser, boucle d'exécution, démarrage (toujours le dernier) | lecteur |
+
+Les modules ne s'appellent pas directement pour être prévenus d'un changement : ils passent par le bus (`window.R65UI.bus`). Événements : `machine:image` (une image de la machine est prête, 50 fois par seconde ; donnée `{img, pal, n}`), `machine:reset`, `etat:repris` (donnée : l'en-tête de l'état), `fichiers:change`, `panneau:ouvert` (donnée : l'identifiant du panneau), `page:prete`. Le bus fonctionne aussi dans Node ; c'est lui que le Project Manager, le Demo Sequencer et les ateliers utiliseront.
 
 ## Clavier
 
@@ -387,7 +409,8 @@ Il faut Node.js (version 18 ou plus) :
 
 ```
 node outils/construire.js      assemble la ROM (rom/) et écrit index.html
-node outils/tests.js           lance les 159 vérifications automatiques
+node outils/tests.js           lance les 163 vérifications automatiques
+python3 outils/tester_page.py  vérifie la page dans un navigateur (26 vérifications ; il faut Playwright)
 node outils/illustrations.js   refait les images du manuel (doc/images)
 ```
 
@@ -419,19 +442,22 @@ src/son.s                   instructions sonores
 src/moniteur.js             moniteur, désassembleur, chargement de l'assembleur
 src/images.js               conversion des images en 256 couleurs
 doc/manuel.md               texte du manuel
+doc/studio/                 REBOOT 65 Creative Studio : audit et documents de conception
 doc/assembleur/             manuel d'assembleur : PDF (lié depuis la page), ODT, texte, exemples .s,
                             images, outils de vérification et de construction
 src/cpu65c02.js             processeur
 src/machine.js              mémoire, circuits, console, clavier, fichiers
 src/police.js               police 8×10 ISO-8859-15
-src/ui.js, src/index.html   page web (modèle de index.html)
+src/index.html              modèle de la page (index.html)
+src/bus.js                  bus d'événements commun à la page et au studio
+src/ui/                     la page, en modules (voir « Organisation de la page »)
 exemples/                   cycle, police, primitives, sprites, transitions, dessin,
                             musique, sons (.bas)
 origine/m6502.asm           source d'origine de Microsoft (inchangé)
 origine/LICENSE-Microsoft.txt
 origine/basic_origine.s     traduction exacte, avant modifications
 outils/                     macro10.py, patcher_basic.py, asm65.js, construire.js,
-                            tests.js, tester.js, verifier_conversion.js, png.js,
+                            tests.js, tester.js, tester_page.py, verifier_conversion.js, png.js,
                             manuel.js, illustrations.js
 rom/rom.bin, rom/rom.sym    ROM de 16 Ko ($C000-$FFFF) et table des symboles
 ```

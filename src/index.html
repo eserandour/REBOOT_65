@@ -52,9 +52,9 @@
 <body>
 <main>
   <h1>REBOOT 65</h1>
-  <p class="sous-titre">Ordinateur virtuel 8 bits entièrement libre, dans le navigateur. <span class="version">Version {{VERSION}}</span> · <a href="manuel.html">Manuel</a> · <a href="doc/assembleur/programmer-en-assembleur.pdf" target="_blank" rel="noopener">Programmer en assembleur</a> (PDF)</p>
+  <p class="sous-titre">Ordinateur virtuel 8 bits entièrement libre, dans le navigateur. <span class="version">Version {{VERSION}}</span><span data-studio> · <a href="manuel.html">Manuel</a> · <a href="doc/assembleur/programmer-en-assembleur.pdf" target="_blank" rel="noopener">Programmer en assembleur</a> (PDF)</span></p>
   <div id="cadre"><canvas id="ecran" width="1920" height="1200"></canvas><textarea id="saisie" autocomplete="off" autocapitalize="off" spellcheck="false"></textarea></div>
-  <div class="barre">
+  <div class="barre" data-studio>
     <select id="exemples"><option value="">Exemples…</option></select>
     <button id="coller">Coller un programme</button>
     <button id="telechargerBas" title="Enregistre sur votre ordinateur le programme en mémoire, en texte (fichier .bas)">Enregistrer en .bas</button>
@@ -67,17 +67,17 @@
     <button id="sauverEtat" title="Enregistre tout l'état de la machine (mémoires, programme en cours, écran, son) dans un fichier .r65">Sauver l'état</button>
     <button id="reprendreEtat" title="Reprend un état enregistré (fichier .r65), exactement où il en était">Reprendre un état</button>
     <button id="video" title="Enregistre l'écran et le son dans une vidéo de 1280 × 800 (chaque pixel devient un carré de 4 × 4)">Enregistrer une vidéo</button>
-    <button id="publier">Publier…</button>
+    <button id="publier" data-studio>Publier…</button>
     <span style="flex:1"></span>
     <button id="son">Son : activé</button>
     <button id="reinit" title="Redémarre la machine : le programme en mémoire est effacé">Réinitialiser</button>
   </div>
   <div id="infoEtat" class="info"></div>
-  <section id="pMoniteur" class="panneau" hidden>
+  <section id="pMoniteur" class="panneau" hidden data-studio>
     <pre id="monSortie" class="sortie">Moniteur de REBOOT 65 — tapez h pour l'aide.</pre>
     <input id="monCmd" class="commande" autocomplete="off" spellcheck="false" placeholder="commande (h pour l'aide), puis Entrée">
   </section>
-  <section id="pAssembleur" class="panneau" hidden>
+  <section id="pAssembleur" class="panneau" hidden data-studio>
     <textarea id="asmSource" rows="16" spellcheck="false" autocomplete="off"></textarea>
     <div class="barre">
       <button id="asmCharger" class="principal">Assembler et charger</button>
@@ -88,7 +88,7 @@
     </div>
     <pre id="asmSortie" class="sortie"></pre>
   </section>
-  <section id="pFichiers" class="panneau" hidden>
+  <section id="pFichiers" class="panneau" hidden data-studio>
     <p class="aide">Fichiers gardés dans ce navigateur : programmes (<code>LOAD "NOM"</code>, <code>SAVE "NOM"</code>), fichiers de données (<code>OPEN</code>, <code>PRINT#</code>, <code>INPUT#</code>, <code>CLOSE</code>), et images, sons ou fichiers chargés en mémoire étendue.
     Déposez sur la page un fichier <code>.prg</code> (programme, y compris du C64), <code>.seq</code> (données), <code>.bas</code>/<code>.txt</code> (programme en texte),
     <code>.s</code> (source assembleur), une image (<code>.png</code>, <code>.jpg</code>…), un son (<code>.wav</code>, <code>.mp3</code>, <code>.ogg</code>) ou tout autre fichier (chargé en mémoire étendue).</p>
@@ -104,10 +104,10 @@
     <code>SAVE "NOM"</code> et <code>LOAD "NOM"</code> gardent les programmes dans ce navigateur.
   </p>
 </main>
-<input type="file" id="fichierImport" hidden>
+<input type="file" id="fichierImport" hidden data-studio>
 <input type="file" id="fichierEtat" accept=".r65" hidden>
-<input type="file" id="fichierAsm" accept=".s,.asm,.txt" hidden>
-<dialog id="fenEtendue">
+<input type="file" id="fichierAsm" accept=".s,.asm,.txt" hidden data-studio>
+<dialog id="fenEtendue" data-studio>
   <h2>Charger en mémoire étendue</h2>
   <p id="etNom" class="aide"></p>
   <label>Adresse de début (0 à 2097151) : <input id="etAdresse" type="number" min="0" max="2097151" value="0" style="width:9em"></label>
@@ -117,7 +117,7 @@
   <p id="etResultat" class="aide"></p>
   <div class="barre"><span style="flex:1"></span><button id="etFermer">Fermer</button><button id="etCharger" class="principal">Charger</button></div>
 </dialog>
-<dialog id="fenImage">
+<dialog id="fenImage" data-studio>
   <h2>Charger une image</h2>
   <p id="imNom" class="aide"></p>
   <p><label>Emplacement (0 à 31) : <input id="imNum" type="number" min="0" max="31" value="0" style="width:5em"></label>
@@ -129,9 +129,9 @@
   <p id="imResultat" class="aide"></p>
   <div class="barre"><span style="flex:1"></span><button id="imFermer">Fermer</button><button id="imCharger" class="principal">Convertir et charger</button></div>
 </dialog>
-<dialog id="fenPublier">
+<dialog id="fenPublier" data-studio>
   <h2>Publier une œuvre</h2>
-  <p class="aide">Crée une page HTML autonome qui contient la machine et le programme BASIC actuellement en mémoire. Il suffit de la déposer sur un site.</p>
+  <p class="aide">Crée une page HTML autonome qui contient la machine et le programme BASIC actuellement en mémoire, sans les outils du studio (le lecteur). Il suffit de la déposer sur un site.</p>
   <p><label>Titre : <input id="pubTitre" value="REBOOT 65" style="width:24em"></label></p>
   <label><input type="checkbox" id="pubLancer" checked> Lancer le programme au premier clic (le clic autorise aussi le son)</label><br>
   <label><input type="checkbox" id="pubSeul" checked> Écran seul (sans boutons ni aide)</label><br>
@@ -142,7 +142,7 @@
   <div class="barre"><span style="flex:1"></span><button id="pubAnnuler">Annuler</button><button id="pubCreer" class="principal">Créer la page</button></div>
 </dialog>
 <div id="voile" hidden><div>▶ Cliquez pour commencer</div></div>
-<dialog id="fenetre">
+<dialog id="fenetre" data-studio>
   <h2>Coller un programme BASIC</h2>
   <p class="aide">Collez le programme ici (Ctrl+V), ou ouvrez un fichier <code>.bas</code> ou <code>.txt</code>. Les lignes seront tapées une à une, comme au clavier.</p>
   <textarea id="programme" rows="18" spellcheck="false" autocomplete="off" placeholder="10 print &quot;bonjour&quot;&#10;20 goto 10"></textarea>
@@ -157,6 +157,8 @@
   </div>
   <input type="file" id="fichier" accept=".bas,.txt,text/plain" hidden>
 </dialog>
+<!-- Les scripts sont ajoutés par outils/construire.js. data-r65="lecteur" : machine et page de
+     lecture (gardés dans une œuvre publiée) ; data-r65="studio" : outils de création (retirés). -->
 <!--SCRIPTS-->
 </body>
 </html>

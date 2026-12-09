@@ -37,7 +37,7 @@
 <main>
 <header class="entete">
   <h1><a href="index.html" title="Lancer la machine">REBOOT 65</a></h1>
-  <p class="sous-titre">Ordinateur virtuel 8 bits entièrement libre, dans le navigateur. Version 2026.12.08zg · <span class="ici" aria-current="page">Manuel</span> · <a href="doc/assembleur/programmer-en-assembleur.pdf" target="_blank" rel="noopener">Programmer en assembleur</a> (PDF)</p>
+  <p class="sous-titre">Ordinateur virtuel 8 bits entièrement libre, dans le navigateur. Version 2026.12.09a · <span class="ici" aria-current="page">Manuel</span> · <a href="doc/assembleur/programmer-en-assembleur.pdf" target="_blank" rel="noopener">Programmer en assembleur</a> (PDF)</p>
 </header>
 <p class="lancer"><a href="index.html">▶ Lancer la machine</a></p>
 <p class="sommaire"><a href="#la-machine-en-bref">La machine en bref</a> <a href="#premiers-pas">Premiers pas</a> <a href="#le-basic">Le BASIC</a> <a href="#dessiner">Dessiner</a> <a href="#images">Images</a> <a href="#son">Son</a> <a href="#fichiers-de-donnees">Fichiers de données</a> <a href="#assembleur">Assembleur</a> <a href="#publier-une-uvre">Publier une œuvre</a> <a href="#memento-des-instructions-ajoutees">Mémento des instructions ajoutées</a> <a href="#licences">Licences</a></p>
@@ -219,7 +219,7 @@ MESSAGE: .text "BONJOUR !"
 <p>Le bouton <strong>Moniteur</strong> ouvre une ligne de commande pour regarder la mémoire (<code>m c000</code>), désassembler (<code>d e300</code>), assembler une instruction (<code>a 0380 lda #$41</code>) ou écrire des octets.</p>
 <p>Les routines du système sont aux mêmes adresses que sur le C64 : <code>$FFD2</code> écrit un caractère, <code>$FFCF</code> lit une ligne, <code>$FFE4</code> lit une touche. Les routines graphiques sont en <code>$FFA0</code> (pixel), <code>$FFA3</code> (segment), <code>$FFA6</code> (rectangle), <code>$FFA9</code> (cercle), <code>$FFAC</code> (lecture d'un pixel). Le fichier README.md du projet donne la carte de la mémoire et tous les registres.</p>
 <h2 id="publier-une-uvre">Publier une œuvre</h2>
-<p>Le bouton <strong>Publier…</strong> crée une page web autonome contenant la machine et le programme en mémoire, avec les images et les sons de la mémoire étendue. On choisit son titre ; avec « écran seul », l'image occupe toute la fenêtre, sans boutons. La page affiche « Cliquez pour commencer », puis lance le programme.</p>
+<p>Le bouton <strong>Publier…</strong> crée une page web autonome contenant la machine et le programme en mémoire, avec les images et les sons de la mémoire étendue. On choisit son titre ; avec « écran seul », l'image occupe toute la fenêtre, sans boutons. La page affiche « Cliquez pour commencer », puis lance le programme. Les outils de création (exemples, moniteur, assembleur, fichiers, publication) n'y sont pas : la page publiée est un lecteur, plus léger ; sans « écran seul », elle garde le son, l'état, la vidéo et la réinitialisation.</p>
 <p>Il suffit de déposer ce fichier sur un site : il ne dépend d'aucun autre fichier, ni d'aucune connexion.</p>
 <h2 id="memento-des-instructions-ajoutees">Mémento des instructions ajoutées</h2>
 <p>Les instructions sont rangées par usage. Les crochets entourent ce qui est facultatif.</p>

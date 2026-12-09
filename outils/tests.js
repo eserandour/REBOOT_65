@@ -402,5 +402,27 @@ essai('LIST des mots du son', '10 sound 0,440,5:envelope 0,1,2,3,4\n20 wave 0,2,
   verif('LINE : segment très long', m.ecran().includes('\nfini\n'), m);
 }
 
+// ---- studio, étape 1a : bus d'événements, page en modules, lecteur et studio
+{
+  const {Bus} = require('../src/bus.js');
+  const b = new Bus(), vu = [];
+  const off = b.on('x', d => vu.push('a' + d));
+  b.on('x', () => { throw new Error('abonné en panne'); });
+  b.on('x', d => vu.push('c' + d));
+  b.once('x', d => vu.push('u' + d));
+  const err = console.error; console.error = () => {};
+  const n1 = b.emit('x', 1); off(); const n2 = b.emit('x', 2);
+  console.error = err;
+  verif('bus : ordre, erreur isolée, once, désabonnement', vu.join(' ') === 'a1 c1 u1 c2' && n1 === 4 && n2 === 2 && b.emit('rien') === 0);
+}
+{
+  const fs = require('fs'), path = require('path');
+  const page = fs.readFileSync(path.join(__dirname, '../index.html'), 'utf8');
+  const roles = [...page.matchAll(/<script( data-r65="(lecteur|studio)")?>/g)].map(x => x[2] || '?');
+  verif('page : chaque script a un rôle (lecteur ou studio)', roles.length > 10 && !roles.includes('?'), null);
+  verif('page : le démarrage est le dernier script', /<script data-r65="lecteur">\n\/\/ ui\/demarrage\.js[\s\S]*?<\/script>\s*<\/body>/.test(page));
+  verif('page : plus de src/ui.js', !fs.existsSync(path.join(__dirname, '../src/ui.js')));
+}
+
 console.log(ok + ' vérifications réussies, ' + ko + ' échec(s).');
 process.exit(ko ? 1 : 0);

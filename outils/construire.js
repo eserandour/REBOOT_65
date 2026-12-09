@@ -45,11 +45,24 @@ function exemples() {
 }
 const version = lire('VERSION').trim();
 let page = lire('src/index.html').replace(/\{\{VERSION\}\}/g, version);
-const scripts = ['src/cpu65c02.js', 'src/machine.js', 'src/police.js', 'outils/asm65.js', 'src/moniteur.js', 'src/images.js']
-  .map(f => '<script>\n' + lire(f) + '\n</script>').join('\n')
-  + '\n<script>window.REBOOT65_ROM = "' + Buffer.from(rom).toString('base64') + '";\n'
-  + 'window.REBOOT65_EXEMPLES = ' + JSON.stringify(exemples()) + ';</script>\n'
-  + '<script>\n' + lire('src/ui.js') + '\n</script>';
+// Les scripts de la page, dans l'ordre de chargement. « lecteur » : la machine et
+// la page de lecture, gardés dans une œuvre publiée ; « studio » : les outils de
+// création, retirés de l'œuvre publiée (voir src/ui/publier.js).
+const SCRIPTS = [
+  ['lecteur', 'src/bus.js'], ['lecteur', 'src/cpu65c02.js'], ['lecteur', 'src/machine.js'], ['lecteur', 'src/police.js'],
+  ['studio', 'outils/asm65.js'], ['studio', 'src/moniteur.js'], ['studio', 'src/images.js'],
+  ['lecteur', {code: 'window.REBOOT65_ROM = "' + Buffer.from(rom).toString('base64') + '";'}],
+  ['studio', {code: 'window.REBOOT65_EXEMPLES = ' + JSON.stringify(exemples()) + ';'}],
+  ['lecteur', 'src/ui/noyau.js'], ['lecteur', 'src/ui/entrees.js'], ['lecteur', 'src/ui/son.js'],
+  ['lecteur', 'src/ui/affichage.js'], ['lecteur', 'src/ui/video.js'], ['lecteur', 'src/ui/etat.js'],
+  ['lecteur', 'src/ui/oeuvre.js'],
+  ['studio', 'src/ui/programmes.js'], ['studio', 'src/ui/outils.js'], ['studio', 'src/ui/fichiers.js'],
+  ['studio', 'src/ui/publier.js'],
+  ['lecteur', 'src/ui/demarrage.js'],
+];
+for (const [, f] of SCRIPTS) if (typeof f === 'string' && /<\/script/i.test(lire(f))) { console.error(f + ' contient « </script »'); process.exit(1); }
+const scripts = SCRIPTS.map(([role, f]) =>
+  '<script data-r65="' + role + '">\n' + (typeof f === 'string' ? lire(f) : f.code) + '\n</script>').join('\n');
 page = page.replace('<!--SCRIPTS-->', () => scripts);
 fs.writeFileSync(path.join(ici, 'index.html'), page);
 

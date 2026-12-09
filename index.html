@@ -52,9 +52,9 @@
 <body>
 <main>
   <h1>REBOOT 65</h1>
-  <p class="sous-titre">Ordinateur virtuel 8 bits entièrement libre, dans le navigateur. <span class="version">Version 2026.12.08zg</span> · <a href="manuel.html">Manuel</a> · <a href="doc/assembleur/programmer-en-assembleur.pdf" target="_blank" rel="noopener">Programmer en assembleur</a> (PDF)</p>
+  <p class="sous-titre">Ordinateur virtuel 8 bits entièrement libre, dans le navigateur. <span class="version">Version 2026.12.09a</span><span data-studio> · <a href="manuel.html">Manuel</a> · <a href="doc/assembleur/programmer-en-assembleur.pdf" target="_blank" rel="noopener">Programmer en assembleur</a> (PDF)</span></p>
   <div id="cadre"><canvas id="ecran" width="1920" height="1200"></canvas><textarea id="saisie" autocomplete="off" autocapitalize="off" spellcheck="false"></textarea></div>
-  <div class="barre">
+  <div class="barre" data-studio>
     <select id="exemples"><option value="">Exemples…</option></select>
     <button id="coller">Coller un programme</button>
     <button id="telechargerBas" title="Enregistre sur votre ordinateur le programme en mémoire, en texte (fichier .bas)">Enregistrer en .bas</button>
@@ -67,17 +67,17 @@
     <button id="sauverEtat" title="Enregistre tout l'état de la machine (mémoires, programme en cours, écran, son) dans un fichier .r65">Sauver l'état</button>
     <button id="reprendreEtat" title="Reprend un état enregistré (fichier .r65), exactement où il en était">Reprendre un état</button>
     <button id="video" title="Enregistre l'écran et le son dans une vidéo de 1280 × 800 (chaque pixel devient un carré de 4 × 4)">Enregistrer une vidéo</button>
-    <button id="publier">Publier…</button>
+    <button id="publier" data-studio>Publier…</button>
     <span style="flex:1"></span>
     <button id="son">Son : activé</button>
     <button id="reinit" title="Redémarre la machine : le programme en mémoire est effacé">Réinitialiser</button>
   </div>
   <div id="infoEtat" class="info"></div>
-  <section id="pMoniteur" class="panneau" hidden>
+  <section id="pMoniteur" class="panneau" hidden data-studio>
     <pre id="monSortie" class="sortie">Moniteur de REBOOT 65 — tapez h pour l'aide.</pre>
     <input id="monCmd" class="commande" autocomplete="off" spellcheck="false" placeholder="commande (h pour l'aide), puis Entrée">
   </section>
-  <section id="pAssembleur" class="panneau" hidden>
+  <section id="pAssembleur" class="panneau" hidden data-studio>
     <textarea id="asmSource" rows="16" spellcheck="false" autocomplete="off"></textarea>
     <div class="barre">
       <button id="asmCharger" class="principal">Assembler et charger</button>
@@ -88,7 +88,7 @@
     </div>
     <pre id="asmSortie" class="sortie"></pre>
   </section>
-  <section id="pFichiers" class="panneau" hidden>
+  <section id="pFichiers" class="panneau" hidden data-studio>
     <p class="aide">Fichiers gardés dans ce navigateur : programmes (<code>LOAD "NOM"</code>, <code>SAVE "NOM"</code>), fichiers de données (<code>OPEN</code>, <code>PRINT#</code>, <code>INPUT#</code>, <code>CLOSE</code>), et images, sons ou fichiers chargés en mémoire étendue.
     Déposez sur la page un fichier <code>.prg</code> (programme, y compris du C64), <code>.seq</code> (données), <code>.bas</code>/<code>.txt</code> (programme en texte),
     <code>.s</code> (source assembleur), une image (<code>.png</code>, <code>.jpg</code>…), un son (<code>.wav</code>, <code>.mp3</code>, <code>.ogg</code>) ou tout autre fichier (chargé en mémoire étendue).</p>
@@ -104,10 +104,10 @@
     <code>SAVE "NOM"</code> et <code>LOAD "NOM"</code> gardent les programmes dans ce navigateur.
   </p>
 </main>
-<input type="file" id="fichierImport" hidden>
+<input type="file" id="fichierImport" hidden data-studio>
 <input type="file" id="fichierEtat" accept=".r65" hidden>
-<input type="file" id="fichierAsm" accept=".s,.asm,.txt" hidden>
-<dialog id="fenEtendue">
+<input type="file" id="fichierAsm" accept=".s,.asm,.txt" hidden data-studio>
+<dialog id="fenEtendue" data-studio>
   <h2>Charger en mémoire étendue</h2>
   <p id="etNom" class="aide"></p>
   <label>Adresse de début (0 à 2097151) : <input id="etAdresse" type="number" min="0" max="2097151" value="0" style="width:9em"></label>
@@ -117,7 +117,7 @@
   <p id="etResultat" class="aide"></p>
   <div class="barre"><span style="flex:1"></span><button id="etFermer">Fermer</button><button id="etCharger" class="principal">Charger</button></div>
 </dialog>
-<dialog id="fenImage">
+<dialog id="fenImage" data-studio>
   <h2>Charger une image</h2>
   <p id="imNom" class="aide"></p>
   <p><label>Emplacement (0 à 31) : <input id="imNum" type="number" min="0" max="31" value="0" style="width:5em"></label>
@@ -129,9 +129,9 @@
   <p id="imResultat" class="aide"></p>
   <div class="barre"><span style="flex:1"></span><button id="imFermer">Fermer</button><button id="imCharger" class="principal">Convertir et charger</button></div>
 </dialog>
-<dialog id="fenPublier">
+<dialog id="fenPublier" data-studio>
   <h2>Publier une œuvre</h2>
-  <p class="aide">Crée une page HTML autonome qui contient la machine et le programme BASIC actuellement en mémoire. Il suffit de la déposer sur un site.</p>
+  <p class="aide">Crée une page HTML autonome qui contient la machine et le programme BASIC actuellement en mémoire, sans les outils du studio (le lecteur). Il suffit de la déposer sur un site.</p>
   <p><label>Titre : <input id="pubTitre" value="REBOOT 65" style="width:24em"></label></p>
   <label><input type="checkbox" id="pubLancer" checked> Lancer le programme au premier clic (le clic autorise aussi le son)</label><br>
   <label><input type="checkbox" id="pubSeul" checked> Écran seul (sans boutons ni aide)</label><br>
@@ -142,7 +142,7 @@
   <div class="barre"><span style="flex:1"></span><button id="pubAnnuler">Annuler</button><button id="pubCreer" class="principal">Créer la page</button></div>
 </dialog>
 <div id="voile" hidden><div>▶ Cliquez pour commencer</div></div>
-<dialog id="fenetre">
+<dialog id="fenetre" data-studio>
   <h2>Coller un programme BASIC</h2>
   <p class="aide">Collez le programme ici (Ctrl+V), ou ouvrez un fichier <code>.bas</code> ou <code>.txt</code>. Les lignes seront tapées une à une, comme au clavier.</p>
   <textarea id="programme" rows="18" spellcheck="false" autocomplete="off" placeholder="10 print &quot;bonjour&quot;&#10;20 goto 10"></textarea>
@@ -157,7 +157,57 @@
   </div>
   <input type="file" id="fichier" accept=".bas,.txt,text/plain" hidden>
 </dialog>
-<script>
+<!-- Les scripts sont ajoutés par outils/construire.js. data-r65="lecteur" : machine et page de
+     lecture (gardés dans une œuvre publiée) ; data-r65="studio" : outils de création (retirés). -->
+<script data-r65="lecteur">
+// bus.js — REBOOT 65 : bus d'événements commun à la page, au studio et au moteur.
+// Un module annonce ce qui a changé (emit) ; les autres s'y abonnent (on), sans
+// se connaître. Fonctionne dans le navigateur et avec Node (tests).
+// © 2026 ENTROPIE, licence MIT.
+//
+// Événements de la page (étape 1a) :
+//   machine:image    une image de la machine est prête (50 fois par seconde) ;
+//                    donnée : {img, pal, n} — l'image (64 000 numéros de couleur),
+//                    la palette (768 octets), le numéro d'image. À copier si on la garde.
+//   machine:reset    la machine vient d'être réinitialisée
+//   etat:repris      un état .r65 vient d'être repris ; donnée : l'en-tête de l'état
+//   fichiers:change  un fichier gardé dans le navigateur a été écrit
+//   page:prete       tous les modules de la page sont chargés
+
+(function (root) {
+'use strict';
+
+class Bus {
+  constructor() { this.abonnes = new Map(); }
+  // s'abonner ; renvoie la fonction qui désabonne
+  on(type, f) {
+    if (!this.abonnes.has(type)) this.abonnes.set(type, new Set());
+    this.abonnes.get(type).add(f);
+    return () => this.off(type, f);
+  }
+  off(type, f) { const s = this.abonnes.get(type); if (s) s.delete(f); }
+  // une seule fois
+  once(type, f) { const off = this.on(type, d => { off(); f(d); }); return off; }
+  // annoncer : chaque abonné est appelé, dans l'ordre d'abonnement ; une erreur
+  // chez l'un n'empêche pas les autres d'être prévenus. Renvoie le nombre d'abonnés.
+  emit(type, donnee) {
+    const s = this.abonnes.get(type);
+    if (!s || !s.size) return 0;
+    let n = 0;
+    for (const f of Array.from(s)) {
+      try { f(donnee); } catch (e) { (typeof console !== 'undefined') && console.error('bus « ' + type + ' » :', e); }
+      n++;
+    }
+    return n;
+  }
+}
+
+if (typeof module !== 'undefined' && module.exports) module.exports = {Bus};
+else root.Bus = Bus;
+})(typeof window !== 'undefined' ? window : this);
+
+</script>
+<script data-r65="lecteur">
 // cpu65c02.js — REBOOT 65
 // Émulation du processeur 65C02 (jeu WDC complet : BBR/BBS/RMB/SMB, WAI, STP).
 // © 2026 ENTROPIE, licence MIT.
@@ -506,7 +556,7 @@ else root.CPU65C02 = CPU65C02;
 })(typeof window !== 'undefined' ? window : this);
 
 </script>
-<script>
+<script data-r65="lecteur">
 // machine.js — REBOOT 65
 // La machine : mémoire, circuits d'entrée-sortie, console, clavier, stockage.
 // Fonctionne dans le navigateur et avec Node (tests). © 2026 ENTROPIE, licence MIT.
@@ -1554,7 +1604,7 @@ else root.Reboot65 = api;
 })(typeof window !== 'undefined' ? window : this);
 
 </script>
-<script>
+<script data-r65="lecteur">
 // police.js — REBOOT 65
 // Police de caractères 8×10 pixels, jeu ISO-8859-15 (codes 32-126 et 160-255).
 // © 2026 ENTROPIE, licence MIT. Dessinée pour REBOOT 65.
@@ -1801,7 +1851,7 @@ else root.Police = api;
 })(typeof window !== 'undefined' ? window : this);
 
 </script>
-<script>
+<script data-r65="studio">
 // asm65.js — REBOOT 65
 // Assembleur 65C02 en deux passes, utilisable avec Node ou dans le navigateur.
 // © 2026 ENTROPIE, licence MIT.
@@ -2184,7 +2234,7 @@ if (typeof require !== 'undefined' && require.main === module) {
 })(typeof window !== 'undefined' ? window : this);
 
 </script>
-<script>
+<script data-r65="studio">
 // moniteur.js — REBOOT 65
 // Moniteur (mémoire, désassembleur, assembleur ligne à ligne) et
 // chargement d'un source assembleur complet dans la machine.
@@ -2375,7 +2425,7 @@ else root.Moniteur = Moniteur;
 })(typeof window !== 'undefined' ? window : this);
 
 </script>
-<script>
+<script data-r65="studio">
 // images.js — REBOOT 65
 // Réduit une image 320 × 200 (RVBA) à 256 couleurs : les 16 couleurs de
 // base sont gardées, 240 couleurs sont choisies par coupe médiane, puis chaque pixel prend la couleur la plus proche, avec ou sans
@@ -2473,27 +2523,24 @@ else root.Images = api;
 })(typeof window !== 'undefined' ? window : this);
 
 </script>
-<script>window.REBOOT65_ROM = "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AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAEzT8Ezy8EwP8UyO8kzi8AAAAAAAAAAAAAAAAAAAAAAATHTkTLHlTAHmTCrmTFzmTADkTN/jTInmTKzmTL3mTHnmTF/kTDXkTGfmAAAAAAAAAAAAAAAAAAAAAJPjAONH4w==";
-window.REBOOT65_EXEMPLES = {"cycle":"10 rem cycle de palette : la scène 4 du moteur DOS, à 35 images/s\n20 rem 1 s fixe, 5 s à droite, 5 s à gauche, 3 s de fondu au rouge\n30 cls 0:for i=0 to 255:x=65+(i and 15)*12:y=5+int(i/16)*12\n40 box x,y,x+9,y+9,i,1:next:rem carrés de 10 pixels, 2 d'écart\n50 rem palette de départ en 0, palette rouge en 768 (mémoire étendue)\n60 bank 0:poke 65078,0:for i=0 to 767:poke 32768+i,peek(65079):next\n70 for i=0 to 255:a=33536+i*3:j=sgn(i)*255:poke a,j:poke a+1,i:poke a+2,i\n80 next\n90 fade 0,0:for t=1 to 50:wait vbl:next\n100 s=1:gosub 200:s=-1:gosub 200\n110 for t=1 to 105:gosub 300:fade 0,t*255/105:next\n120 for t=1 to 50:wait vbl:next:goto 90\n200 for t=1 to 175:gosub 300:rotate 0,255,s:next:return\n300 wait vbl:k=k+.7:if k<1 then 300\n310 k=k-1:return\n","dessin":"10 rem dessin à la souris (MOUSE) : bouton gauche ou doigt pour tracer,\n20 rem bouton droit pour remplir une zone (PAINT), en bas les couleurs ;\n30 rem touche E pour effacer, Échap pour arrêter\n40 ramp 16,23,255,0,0,255,230,0:ramp 24,31,200,255,0,0,160,90\n50 ramp 32,39,0,220,255,40,0,160:ramp 40,47,255,90,200,0,0,0\n60 palette 8,245,238,220:c=40:d=0\n70 cls 8:for i=0 to 31:box i*10,190,i*10+9,199,16+i,1:next\n80 box 0,187,319,189,c,1:t$=\"Dessinez !\":text 160-len(t$)*8,80,t$,46,2\n100 b=mouse(2):x=mouse(0):y=mouse(1):if b=0 then d=0:goto 160\n110 if y>186 then if b=1 then c=16+int(x/10):box 0,187,319,189,c,1:goto 160\n120 if y>186 then y=186\n130 if b=2 then if point(x,y)<>c then paint x,y,c:goto 160\n140 if b<>1 then 160\n150 if d then line u,w,x,y,c\n155 u=x:w=y:d=1\n160 get k$:if k$=\"e\" or k$=\"E\" then 70\n170 goto 100\n","musique":"10 rem au clair de la lune, à deux voix\n20 envelope 0,1,6,8,7:wave 0,2,100:volume 0,180,90\n30 envelope 1,4,8,6,9:wave 1,0:volume 1,220,170\n40 for i=1 to 11:read n,d\n50 f=262*2^(n/12)\n60 sound 0,f,d*12:sound 1,f/2,d*12\n70 for t=1 to d*13:wait vbl:next\n80 next\n90 data 0,1,0,1,0,1,2,1,4,2,2,2,0,1,4,1,2,1,2,1,0,4\n","police":"10 rem la police 8 x 10, comme la scène 5 du moteur DOS : six écrans de\n20 rem 6 s, fondu entrant 2 s, sortant 1 s (FADE), palette rouge ; TEXT écrit\n30 rem au pixel près et agrandit les lettres (tailles 1 à 8)\n40 cls 0:bank 0:for i=0 to 767:poke 32768+i,0:next:rem palette noire en 0\n50 for i=0 to 255:a=33536+i*3:poke a,sgn(i)*255:poke a+1,i:poke a+2,i:next\n60 fade 0,0:v=0:s=0:gosub 1000:page 0,0:t0=ti\n70 for t=0 to 255 step 2.5:wait vbl:fade 0,t:next\n80 for s=1 to 5:v=1-v:gosub 1000\n90 if ti-t0<s*360 then 90\n100 page v,v:next\n110 if ti-t0<2100 then 110\n120 for t=255 to 0 step -5:wait vbl:fade 0,t:next:goto 60\n900 rem titre centré au pixel près (8 pixels par caractère), et un trait\n910 text 160-len(t$)*4,2,t$,255:line 4,13,315,13,100:return\n920 rem t$ centré sur la ligne y, en taille z, entre deux lignes de repère\n930 rem qui passent par le haut et le bas des majuscules\n940 line 0,y+2*z,319,y+2*z,60:line 0,y+8*z,319,y+8*z,60\n950 text 160-len(t$)*4*z,y,t$,255,z:return\n1000 page 1-v,v:color 255,0,0:cls 0\n1010 on s+1 gosub 1100,1200,1300,1400,1500,1600:return\n1100 t$=\"Police 8 × 10 : codes 32 à 127\":gosub 900:b=32\n1110 for c=0 to 95:locate 4+(c and 15)*2,4+int(c/16)*2:print chr$(b+c);\n1120 next:print:return\n1200 t$=\"Police 8 × 10 : codes 160 à 255\":gosub 900:b=160:goto 1110\n1300 t$=\"En inverse : codes 160 à 255\":gosub 900\n1310 for c=0 to 95:locate 4+(c and 15)*2,4+int(c/16)*2\n1320 print chr$(18);chr$(160+c);chr$(146);:next:print:return\n1400 t$=\"Les majuscules accentuées, taille 2\":gosub 900:z=2\n1410 y=40:t$=\"EÉÈÊË AÀÂÄ CÇ\":gosub 940\n1420 y=85:t$=\"IÎÏ OÔÖ UÙÛÜ YŸ Œ\":gosub 940\n1430 y=130:t$=\"eéèêë aàâä cç\":gosub 940:return\n1500 t$=\"Tailles 3 et 4\":gosub 900\n1510 z=4:y=35:t$=\"ÉLÈVE\":gosub 940\n1520 z=3:y=110:t$=\"À BIENTÔT\":gosub 940\n1530 z=1:y=170:t$=\"la lettre garde sa hauteur\":gosub 940:return\n1600 t$=\"Du texte sans fond\":gosub 900\n1610 for y=16 to 199:line 0,y,319,y,y+50:next\n1620 restore:for i=0 to 5:read t$:text 160-len(t$)*4,40+i*22,t$,0:next:return\n1630 data \"Dès Noël où un zéphyr haï me vêt\",\"de glaçons würmiens, je dîne\"\n1640 data \"d'exquis rôtis de bœuf au kir\",\"à l'âge mûr & cætera !\"\n1650 data \"DÈS NOËL OÙ UN ZÉPHYR HAÏ\",\"ME VÊT DE GLAÇONS WÜRMIENS\"\n","primitives":"10 rem primitives en mouvement : LINE, AREA, CIRCLE, PSET, TEXT, ROTATE\n20 rem et FADE (d'après la scène 9 du moteur DOS) ; Échap pour arrêter\n25 cls 0:t$=\"Primitives graphiques en mouvement\":text 160-len(t$)*4,95,t$,1\n30 dim c(255),s(255),x(23),y(23),u(23),w(23)\n40 for i=0 to 64:x=cos(i*.024544):c(i)=x:c(128-i)=-x:c(128+i)=-x\n50 c((256-i) and 255)=x:next:for i=0 to 255:s(i)=c((i-64) and 255):next\n60 rem tables de 256 pas par tour : c = cosinus, s = sinus\n70 rem palette noire en 0 : le circuit remplit 771 octets de zéros\n75 for i=0 to 9:poke 65104+i,0:next:poke 65110,3:poke 65111,3:poke 65114,5\n80 for i=1 to 254:h=(i-1)/42.17:j=int(h):f=(h-j)*255:g=255-f\n90 on j+1 gosub 900,910,920,930,940,950:a=33536+i*3\n100 poke a,r:poke a+1,v:poke a+2,b:next:for i=0 to 2:poke 34301+i,255:next\n110 def fnm(x)=1+x-int(x/254)*254:rem couleur de l'arc-en-ciel, 1 à 254\n115 fade 0,0:color 255,0,1\n120 for t=1 to 5:k=0:ni=1:wv=peek(769):cls 0:on t gosub 200,300,400,500,600\n125 next:goto 120\n130 rem fondu : entrée (q=1) ou sortie (q=-1), en gardant le cycle\n140 for f=0 to 255 step 17:n=0:gosub 170:fade 0,(q<0)*-255+q*f:rotate 1,254,k\n150 next:return\n160 rem attendre que ni images soient passées depuis la fois précédente\n165 rem (compteur d'images en 769), puis faire tourner les couleurs de n crans\n170 wv=(wv+ni) and 255\n172 dv=(peek(769)-wv) and 255:if dv>127 then wait vbl:goto 172\n174 if dv then wv=peek(769):rem en retard : on repart de cette image\n176 k=(k+n) and 255:rotate 1,254,n:return\n180 rem titre t$ centré au pixel près, en haut (8 pixels par caractère)\n190 text 160-len(t$)*4,1,t$,255:return\n200 t$=\"Spirale de lignes (LINE)\":gosub 180:q=1:gosub 140\n210 for i=0 to 299:a=(i*7) and 255:r=170-i*.55:o=fnm(i*.84)\n220 line 160,100,160+c(a)*r,100+s(a)*r,o:n=1:gosub 170:next\n230 for i=1 to 50:gosub 170:next:q=-1:gosub 140:return\n300 t$=\"Le qix (LINE qui rebondit)\":gosub 180:q=1:gosub 140\n310 x1=60:y1=40:x2=250:y2=150:a1=4:b1=3:a2=-3:b2=5\n320 for i=0 to 299:j=i-int(i/24)*24:if i>23 then line x(j),y(j),u(j),w(j),0\n330 x1=x1+a1:y1=y1+b1:x2=x2+a2:y2=y2+b2\n340 if x1<0 or x1>319 then a1=-a1:x1=x1+2*a1\n350 if y1<12 or y1>199 then b1=-b1:y1=y1+2*b1\n360 if x2<0 or x2>319 then a2=-a2:x2=x2+2*a2\n370 if y2<12 or y2>199 then b2=-b2:y2=y2+2*b2\n380 line x1,y1,x2,y2,fnm(i*3):x(j)=x1:y(j)=y1:u(j)=x2:w(j)=y2\n390 n=0:gosub 170:next:q=-1:gosub 140:return\n400 t$=\"Polygones pleins (AREA)\":gosub 180:q=1:gosub 140\n405 rem un polygone toutes les 3 images (60 ms), sans jamais prendre de retard\n410 for m=3 to 6:r=150:a0=m*20:o=fnm(a0*2):da=256/m:ni=3:wv=peek(769)\n415 for i=0 to 32:gosub 800:if r>85 then gosub 190\n420 r=r*.93:a0=a0+7:o=o+14:if o>254 then o=o-254\n425 n=3:gosub 170:next:next:ni=1:q=-1:gosub 140:return\n500 t$=\"Un tunnel (CIRCLE plein)\":gosub 180:q=1:gosub 140\n510 for i=0 to 49:r=200-i*4:circle 160,100,r,fnm(i*5),1:circle 160,100,r-2,0\n520 n=0:gosub 170:next\n530 for i=1 to 200:n=-3:gosub 170:next:q=-1:gosub 140:return\n600 t$=\"Ronds dans l'eau (CIRCLE + PSET)\":gosub 180:q=1:gosub 140\n610 for e=1 to 6:x0=30+rnd(1)*260:y0=30+rnd(1)*150:for r=2 to 70 step 3\n620 circle x0,y0,r,fnm(r*3.6):pset rnd(1)*320,12+rnd(1)*188,255:n=1:gosub 170\n630 next:next:q=-1:gosub 140:return\n800 rem polygone plein de m côtés, centre (160,100), rayon r, angle a0,\n805 rem couleur o\n810 b=a0:if m and 1 then 840\n815 rem m pair : chaque sommet a son opposé, symétrique par rapport au centre\n820 for j=1 to m/2:a=b and 255:u(j)=c(a)*r:w(j)=s(a)*r:area 160+u(j),100+w(j)\n825 b=b+da:next:for j=1 to m/2:area 160-u(j),100-w(j):next:areafill o:return\n840 for j=1 to m:a=b and 255:area 160+c(a)*r,100+s(a)*r:b=b+da\n850 next:areafill o:return\n900 r=255:v=f:b=0:return\n910 r=g:v=255:b=0:return\n920 r=0:v=255:b=f:return\n930 r=0:v=g:b=255:return\n940 r=f:v=0:b=255:return\n950 r=255:v=0:b=g:return\n","sons":"10 rem bruit, sirène et échantillon en boucle\n20 cls 0:color 1:print \"bruit\"\n30 envelope 3,0,9,0,9:wave 3,3:sound 3,3000,10\n40 for t=1 to 60:wait vbl:next\n50 print \"sirène\"\n60 wave 0,1:envelope 0,2,0,15,4:sound 0,400\n70 for k=1 to 3:for f=400 to 900 step 20:sound 0,f:wait vbl:next\n80 for f=900 to 400 step -20:sound 0,f:wait vbl:next:next\n90 sound 0,0:print \"échantillon (440 Hz)\"\n100 bank 0:for i=0 to 63:poke 32768+i,128+100*sin(i/32*3.14159):next\n110 sample 0,64,28160,1\n120 for t=1 to 100:wait vbl:next:sample 0,0,0:print \"Fin.\"\n","sprites":"10 rem aquarium : des poissons (BLIT) sur un décor (AREA, LINE, TEXT)\n20 rem le décor est dessiné une fois sur la page 2, le poisson sur la page 3\n30 rem chaque image : COPY du décor sur la page cachée, BLIT des poissons\n40 page 0,3:cls 0:rem le poisson, tourné vers la droite (32 x 20 pixels)\n50 area 2,10:area 10,2:area 22,4:area 28,10:area 22,16:area 10,18:areafill 8\n60 area 2,10:area 0,3:area 0,17:areafill 7:circle 22,8,2,1,1:pset 23,8,0\n70 line 12,6,16,10,7:line 16,10,12,14,7\n75 for i=0 to 63:palette 64+i,0,40+i*2,90+i*2:next:rem eau : du sombre au clair\n76 palette 130,214,184,120:palette 131,40,150,70:rem sable, algues\n80 page 0,2:cls 0:for y=0 to 199:line 0,y,319,y,64+y*.32:next\n85 for i=0 to 11:x=10+i*27:for j=0 to 3:line x+j*2,190,x+j*3-4,150-j*6,131:next\n86 next\n90 area 0,199:area 0,175:area 80,165:area 170,178:area 260,162:area 319,172\n100 area 319,199:areafill 130\n120 t$=\"Aquarium\":text 160-len(t$)*8,6,t$,1,2\n130 dim x(5),y(5),v(5),p(5),o(63):for i=0 to 63:o(i)=6*sin(i/10.2):next\n140 for i=0 to 5:x(i)=rnd(1)*280:y(i)=40+i*20:p(i)=int(rnd(1)*64)\n145 v(i)=(1+rnd(1)*2)*(1-2*(rnd(1)<.5)):next\n150 d=0\n160 page 1-d,d:copy 2,d\n170 for i=0 to 5:x(i)=x(i)+v(i):if x(i)<0 or x(i)>288 then v(i)=-v(i)\n180 m=-(v(i)<0):p(i)=(p(i)+1) and 63\n190 blit 3,0,0,32,20,x(i),y(i)+o(p(i)),0,m:next\n200 wait vbl:page d,d:d=1-d:goto 160\n","transitions":"10 rem transitions entre pages (WIPE), dégradés (RAMP), pot de peinture\n20 rem (PAINT) : chaque écran se prépare sur une page cachée ; Échap\n30 dim n$(4):for i=0 to 4:read n$(i):next\n40 data \"0 fondu par pixels\",\"1 volet latéral\",\"2 volet du haut\"\n50 data \"3 iris\",\"4 rideau\"\n60 palette 255,255,255,255:v=0:p=1:cls 0\n70 t$=\"Transitions, dégradés, pot de peinture\":text 160-len(t$)*4,95,t$,255\n80 for e=0 to 4:b=16+(p-1)*112:page v,p\n90 if e and 1 then gosub 300:goto 110\n100 gosub 200\n110 t$=n$(e):x=160-len(t$)*8:text x+3,181,t$,b+111,2:text x,178,t$,255,2\n120 wipe p,e,80\n130 if peek(65261) then 130\n140 for i=1 to 60:wait vbl:next:v=p:p=3-p:next:goto 80\n200 rem un paysage : ciel en dégradé, soleil, deux collines pleines\n210 r=rnd(1)*200:ramp b,b+99,r/3,10,80,255,100+r/2,40+r/4\n220 for y=0 to 199:line 0,y,319,y,b+y/2:next\n230 palette b+100,255,240,150:circle 60+rnd(1)*200,90,22,b+100,1\n240 ramp b+101,b+102,30,70,40,10,35,20:palette b+111,0,0,0\n250 for k=0 to 1:area 0,200:for x=0 to 320 step 20\n260 area x,130+k*25-sin(x/50+r+k*2)*20:next:area 320,200:areafill b+101+k\n270 next:return\n300 rem un vitrail : des traits noirs, puis PAINT dans les cases\n310 palette b+111,10,10,10:palette b+110,90,90,90:cls b+110\n320 r=rnd(1)*255:ramp b,b+99,255,r,60,40,60+r/2,255\n330 for i=1 to 9:x=rnd(1)*320:line x,0,rnd(1)*320,199,b+111\n340 y=rnd(1)*200:line 0,y,319,rnd(1)*200,b+111:next\n350 for i=1 to 3:circle rnd(1)*320,rnd(1)*200,20+rnd(1)*60,b+111:next\n360 for i=1 to 60:x=rnd(1)*320:y=rnd(1)*200\n370 if point(x,y)=b+110 then paint x,y,b+rnd(1)*99\n380 next:return\n"};</script>
-<script>
-// ui.js — REBOOT 65 : affichage, clavier et fichiers dans le navigateur.
+<script data-r65="lecteur">
+window.REBOOT65_ROM = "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AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAEzT8Ezy8EwP8UyO8kzi8AAAAAAAAAAAAAAAAAAAAAAATHTkTLHlTAHmTCrmTFzmTADkTN/jTInmTKzmTL3mTHnmTF/kTDXkTGfmAAAAAAAAAAAAAAAAAAAAAJPjAONH4w==";
+</script>
+<script data-r65="studio">
+window.REBOOT65_EXEMPLES = {"cycle":"10 rem cycle de palette : la scène 4 du moteur DOS, à 35 images/s\n20 rem 1 s fixe, 5 s à droite, 5 s à gauche, 3 s de fondu au rouge\n30 cls 0:for i=0 to 255:x=65+(i and 15)*12:y=5+int(i/16)*12\n40 box x,y,x+9,y+9,i,1:next:rem carrés de 10 pixels, 2 d'écart\n50 rem palette de départ en 0, palette rouge en 768 (mémoire étendue)\n60 bank 0:poke 65078,0:for i=0 to 767:poke 32768+i,peek(65079):next\n70 for i=0 to 255:a=33536+i*3:j=sgn(i)*255:poke a,j:poke a+1,i:poke a+2,i\n80 next\n90 fade 0,0:for t=1 to 50:wait vbl:next\n100 s=1:gosub 200:s=-1:gosub 200\n110 for t=1 to 105:gosub 300:fade 0,t*255/105:next\n120 for t=1 to 50:wait vbl:next:goto 90\n200 for t=1 to 175:gosub 300:rotate 0,255,s:next:return\n300 wait vbl:k=k+.7:if k<1 then 300\n310 k=k-1:return\n","dessin":"10 rem dessin à la souris (MOUSE) : bouton gauche ou doigt pour tracer,\n20 rem bouton droit pour remplir une zone (PAINT), en bas les couleurs ;\n30 rem touche E pour effacer, Échap pour arrêter\n40 ramp 16,23,255,0,0,255,230,0:ramp 24,31,200,255,0,0,160,90\n50 ramp 32,39,0,220,255,40,0,160:ramp 40,47,255,90,200,0,0,0\n60 palette 8,245,238,220:c=40:d=0\n70 cls 8:for i=0 to 31:box i*10,190,i*10+9,199,16+i,1:next\n80 box 0,187,319,189,c,1:t$=\"Dessinez !\":text 160-len(t$)*8,80,t$,46,2\n100 b=mouse(2):x=mouse(0):y=mouse(1):if b=0 then d=0:goto 160\n110 if y>186 then if b=1 then c=16+int(x/10):box 0,187,319,189,c,1:goto 160\n120 if y>186 then y=186\n130 if b=2 then if point(x,y)<>c then paint x,y,c:goto 160\n140 if b<>1 then 160\n150 if d then line u,w,x,y,c\n155 u=x:w=y:d=1\n160 get k$:if k$=\"e\" or k$=\"E\" then 70\n170 goto 100\n","musique":"10 rem au clair de la lune, à deux voix\n20 envelope 0,1,6,8,7:wave 0,2,100:volume 0,180,90\n30 envelope 1,4,8,6,9:wave 1,0:volume 1,220,170\n40 for i=1 to 11:read n,d\n50 f=262*2^(n/12)\n60 sound 0,f,d*12:sound 1,f/2,d*12\n70 for t=1 to d*13:wait vbl:next\n80 next\n90 data 0,1,0,1,0,1,2,1,4,2,2,2,0,1,4,1,2,1,2,1,0,4\n","police":"10 rem la police 8 x 10, comme la scène 5 du moteur DOS : six écrans de\n20 rem 6 s, fondu entrant 2 s, sortant 1 s (FADE), palette rouge ; TEXT écrit\n30 rem au pixel près et agrandit les lettres (tailles 1 à 8)\n40 cls 0:bank 0:for i=0 to 767:poke 32768+i,0:next:rem palette noire en 0\n50 for i=0 to 255:a=33536+i*3:poke a,sgn(i)*255:poke a+1,i:poke a+2,i:next\n60 fade 0,0:v=0:s=0:gosub 1000:page 0,0:t0=ti\n70 for t=0 to 255 step 2.5:wait vbl:fade 0,t:next\n80 for s=1 to 5:v=1-v:gosub 1000\n90 if ti-t0<s*360 then 90\n100 page v,v:next\n110 if ti-t0<2100 then 110\n120 for t=255 to 0 step -5:wait vbl:fade 0,t:next:goto 60\n900 rem titre centré au pixel près (8 pixels par caractère), et un trait\n910 text 160-len(t$)*4,2,t$,255:line 4,13,315,13,100:return\n920 rem t$ centré sur la ligne y, en taille z, entre deux lignes de repère\n930 rem qui passent par le haut et le bas des majuscules\n940 line 0,y+2*z,319,y+2*z,60:line 0,y+8*z,319,y+8*z,60\n950 text 160-len(t$)*4*z,y,t$,255,z:return\n1000 page 1-v,v:color 255,0,0:cls 0\n1010 on s+1 gosub 1100,1200,1300,1400,1500,1600:return\n1100 t$=\"Police 8 × 10 : codes 32 à 127\":gosub 900:b=32\n1110 for c=0 to 95:locate 4+(c and 15)*2,4+int(c/16)*2:print chr$(b+c);\n1120 next:print:return\n1200 t$=\"Police 8 × 10 : codes 160 à 255\":gosub 900:b=160:goto 1110\n1300 t$=\"En inverse : codes 160 à 255\":gosub 900\n1310 for c=0 to 95:locate 4+(c and 15)*2,4+int(c/16)*2\n1320 print chr$(18);chr$(160+c);chr$(146);:next:print:return\n1400 t$=\"Les majuscules accentuées, taille 2\":gosub 900:z=2\n1410 y=40:t$=\"EÉÈÊË AÀÂÄ CÇ\":gosub 940\n1420 y=85:t$=\"IÎÏ OÔÖ UÙÛÜ YŸ Œ\":gosub 940\n1430 y=130:t$=\"eéèêë aàâä cç\":gosub 940:return\n1500 t$=\"Tailles 3 et 4\":gosub 900\n1510 z=4:y=35:t$=\"ÉLÈVE\":gosub 940\n1520 z=3:y=110:t$=\"À BIENTÔT\":gosub 940\n1530 z=1:y=170:t$=\"la lettre garde sa hauteur\":gosub 940:return\n1600 t$=\"Du texte sans fond\":gosub 900\n1610 for y=16 to 199:line 0,y,319,y,y+50:next\n1620 restore:for i=0 to 5:read t$:text 160-len(t$)*4,40+i*22,t$,0:next:return\n1630 data \"Dès Noël où un zéphyr haï me vêt\",\"de glaçons würmiens, je dîne\"\n1640 data \"d'exquis rôtis de bœuf au kir\",\"à l'âge mûr & cætera !\"\n1650 data \"DÈS NOËL OÙ UN ZÉPHYR HAÏ\",\"ME VÊT DE GLAÇONS WÜRMIENS\"\n","primitives":"10 rem primitives en mouvement : LINE, AREA, CIRCLE, PSET, TEXT, ROTATE\n20 rem et FADE (d'après la scène 9 du moteur DOS) ; Échap pour arrêter\n25 cls 0:t$=\"Primitives graphiques en mouvement\":text 160-len(t$)*4,95,t$,1\n30 dim c(255),s(255),x(23),y(23),u(23),w(23)\n40 for i=0 to 64:x=cos(i*.024544):c(i)=x:c(128-i)=-x:c(128+i)=-x\n50 c((256-i) and 255)=x:next:for i=0 to 255:s(i)=c((i-64) and 255):next\n60 rem tables de 256 pas par tour : c = cosinus, s = sinus\n70 rem palette noire en 0 : le circuit remplit 771 octets de zéros\n75 for i=0 to 9:poke 65104+i,0:next:poke 65110,3:poke 65111,3:poke 65114,5\n80 for i=1 to 254:h=(i-1)/42.17:j=int(h):f=(h-j)*255:g=255-f\n90 on j+1 gosub 900,910,920,930,940,950:a=33536+i*3\n100 poke a,r:poke a+1,v:poke a+2,b:next:for i=0 to 2:poke 34301+i,255:next\n110 def fnm(x)=1+x-int(x/254)*254:rem couleur de l'arc-en-ciel, 1 à 254\n115 fade 0,0:color 255,0,1\n120 for t=1 to 5:k=0:ni=1:wv=peek(769):cls 0:on t gosub 200,300,400,500,600\n125 next:goto 120\n130 rem fondu : entrée (q=1) ou sortie (q=-1), en gardant le cycle\n140 for f=0 to 255 step 17:n=0:gosub 170:fade 0,(q<0)*-255+q*f:rotate 1,254,k\n150 next:return\n160 rem attendre que ni images soient passées depuis la fois précédente\n165 rem (compteur d'images en 769), puis faire tourner les couleurs de n crans\n170 wv=(wv+ni) and 255\n172 dv=(peek(769)-wv) and 255:if dv>127 then wait vbl:goto 172\n174 if dv then wv=peek(769):rem en retard : on repart de cette image\n176 k=(k+n) and 255:rotate 1,254,n:return\n180 rem titre t$ centré au pixel près, en haut (8 pixels par caractère)\n190 text 160-len(t$)*4,1,t$,255:return\n200 t$=\"Spirale de lignes (LINE)\":gosub 180:q=1:gosub 140\n210 for i=0 to 299:a=(i*7) and 255:r=170-i*.55:o=fnm(i*.84)\n220 line 160,100,160+c(a)*r,100+s(a)*r,o:n=1:gosub 170:next\n230 for i=1 to 50:gosub 170:next:q=-1:gosub 140:return\n300 t$=\"Le qix (LINE qui rebondit)\":gosub 180:q=1:gosub 140\n310 x1=60:y1=40:x2=250:y2=150:a1=4:b1=3:a2=-3:b2=5\n320 for i=0 to 299:j=i-int(i/24)*24:if i>23 then line x(j),y(j),u(j),w(j),0\n330 x1=x1+a1:y1=y1+b1:x2=x2+a2:y2=y2+b2\n340 if x1<0 or x1>319 then a1=-a1:x1=x1+2*a1\n350 if y1<12 or y1>199 then b1=-b1:y1=y1+2*b1\n360 if x2<0 or x2>319 then a2=-a2:x2=x2+2*a2\n370 if y2<12 or y2>199 then b2=-b2:y2=y2+2*b2\n380 line x1,y1,x2,y2,fnm(i*3):x(j)=x1:y(j)=y1:u(j)=x2:w(j)=y2\n390 n=0:gosub 170:next:q=-1:gosub 140:return\n400 t$=\"Polygones pleins (AREA)\":gosub 180:q=1:gosub 140\n405 rem un polygone toutes les 3 images (60 ms), sans jamais prendre de retard\n410 for m=3 to 6:r=150:a0=m*20:o=fnm(a0*2):da=256/m:ni=3:wv=peek(769)\n415 for i=0 to 32:gosub 800:if r>85 then gosub 190\n420 r=r*.93:a0=a0+7:o=o+14:if o>254 then o=o-254\n425 n=3:gosub 170:next:next:ni=1:q=-1:gosub 140:return\n500 t$=\"Un tunnel (CIRCLE plein)\":gosub 180:q=1:gosub 140\n510 for i=0 to 49:r=200-i*4:circle 160,100,r,fnm(i*5),1:circle 160,100,r-2,0\n520 n=0:gosub 170:next\n530 for i=1 to 200:n=-3:gosub 170:next:q=-1:gosub 140:return\n600 t$=\"Ronds dans l'eau (CIRCLE + PSET)\":gosub 180:q=1:gosub 140\n610 for e=1 to 6:x0=30+rnd(1)*260:y0=30+rnd(1)*150:for r=2 to 70 step 3\n620 circle x0,y0,r,fnm(r*3.6):pset rnd(1)*320,12+rnd(1)*188,255:n=1:gosub 170\n630 next:next:q=-1:gosub 140:return\n800 rem polygone plein de m côtés, centre (160,100), rayon r, angle a0,\n805 rem couleur o\n810 b=a0:if m and 1 then 840\n815 rem m pair : chaque sommet a son opposé, symétrique par rapport au centre\n820 for j=1 to m/2:a=b and 255:u(j)=c(a)*r:w(j)=s(a)*r:area 160+u(j),100+w(j)\n825 b=b+da:next:for j=1 to m/2:area 160-u(j),100-w(j):next:areafill o:return\n840 for j=1 to m:a=b and 255:area 160+c(a)*r,100+s(a)*r:b=b+da\n850 next:areafill o:return\n900 r=255:v=f:b=0:return\n910 r=g:v=255:b=0:return\n920 r=0:v=255:b=f:return\n930 r=0:v=g:b=255:return\n940 r=f:v=0:b=255:return\n950 r=255:v=0:b=g:return\n","sons":"10 rem bruit, sirène et échantillon en boucle\n20 cls 0:color 1:print \"bruit\"\n30 envelope 3,0,9,0,9:wave 3,3:sound 3,3000,10\n40 for t=1 to 60:wait vbl:next\n50 print \"sirène\"\n60 wave 0,1:envelope 0,2,0,15,4:sound 0,400\n70 for k=1 to 3:for f=400 to 900 step 20:sound 0,f:wait vbl:next\n80 for f=900 to 400 step -20:sound 0,f:wait vbl:next:next\n90 sound 0,0:print \"échantillon (440 Hz)\"\n100 bank 0:for i=0 to 63:poke 32768+i,128+100*sin(i/32*3.14159):next\n110 sample 0,64,28160,1\n120 for t=1 to 100:wait vbl:next:sample 0,0,0:print \"Fin.\"\n","sprites":"10 rem aquarium : des poissons (BLIT) sur un décor (AREA, LINE, TEXT)\n20 rem le décor est dessiné une fois sur la page 2, le poisson sur la page 3\n30 rem chaque image : COPY du décor sur la page cachée, BLIT des poissons\n40 page 0,3:cls 0:rem le poisson, tourné vers la droite (32 x 20 pixels)\n50 area 2,10:area 10,2:area 22,4:area 28,10:area 22,16:area 10,18:areafill 8\n60 area 2,10:area 0,3:area 0,17:areafill 7:circle 22,8,2,1,1:pset 23,8,0\n70 line 12,6,16,10,7:line 16,10,12,14,7\n75 for i=0 to 63:palette 64+i,0,40+i*2,90+i*2:next:rem eau : du sombre au clair\n76 palette 130,214,184,120:palette 131,40,150,70:rem sable, algues\n80 page 0,2:cls 0:for y=0 to 199:line 0,y,319,y,64+y*.32:next\n85 for i=0 to 11:x=10+i*27:for j=0 to 3:line x+j*2,190,x+j*3-4,150-j*6,131:next\n86 next\n90 area 0,199:area 0,175:area 80,165:area 170,178:area 260,162:area 319,172\n100 area 319,199:areafill 130\n120 t$=\"Aquarium\":text 160-len(t$)*8,6,t$,1,2\n130 dim x(5),y(5),v(5),p(5),o(63):for i=0 to 63:o(i)=6*sin(i/10.2):next\n140 for i=0 to 5:x(i)=rnd(1)*280:y(i)=40+i*20:p(i)=int(rnd(1)*64)\n145 v(i)=(1+rnd(1)*2)*(1-2*(rnd(1)<.5)):next\n150 d=0\n160 page 1-d,d:copy 2,d\n170 for i=0 to 5:x(i)=x(i)+v(i):if x(i)<0 or x(i)>288 then v(i)=-v(i)\n180 m=-(v(i)<0):p(i)=(p(i)+1) and 63\n190 blit 3,0,0,32,20,x(i),y(i)+o(p(i)),0,m:next\n200 wait vbl:page d,d:d=1-d:goto 160\n","transitions":"10 rem transitions entre pages (WIPE), dégradés (RAMP), pot de peinture\n20 rem (PAINT) : chaque écran se prépare sur une page cachée ; Échap\n30 dim n$(4):for i=0 to 4:read n$(i):next\n40 data \"0 fondu par pixels\",\"1 volet latéral\",\"2 volet du haut\"\n50 data \"3 iris\",\"4 rideau\"\n60 palette 255,255,255,255:v=0:p=1:cls 0\n70 t$=\"Transitions, dégradés, pot de peinture\":text 160-len(t$)*4,95,t$,255\n80 for e=0 to 4:b=16+(p-1)*112:page v,p\n90 if e and 1 then gosub 300:goto 110\n100 gosub 200\n110 t$=n$(e):x=160-len(t$)*8:text x+3,181,t$,b+111,2:text x,178,t$,255,2\n120 wipe p,e,80\n130 if peek(65261) then 130\n140 for i=1 to 60:wait vbl:next:v=p:p=3-p:next:goto 80\n200 rem un paysage : ciel en dégradé, soleil, deux collines pleines\n210 r=rnd(1)*200:ramp b,b+99,r/3,10,80,255,100+r/2,40+r/4\n220 for y=0 to 199:line 0,y,319,y,b+y/2:next\n230 palette b+100,255,240,150:circle 60+rnd(1)*200,90,22,b+100,1\n240 ramp b+101,b+102,30,70,40,10,35,20:palette b+111,0,0,0\n250 for k=0 to 1:area 0,200:for x=0 to 320 step 20\n260 area x,130+k*25-sin(x/50+r+k*2)*20:next:area 320,200:areafill b+101+k\n270 next:return\n300 rem un vitrail : des traits noirs, puis PAINT dans les cases\n310 palette b+111,10,10,10:palette b+110,90,90,90:cls b+110\n320 r=rnd(1)*255:ramp b,b+99,255,r,60,40,60+r/2,255\n330 for i=1 to 9:x=rnd(1)*320:line x,0,rnd(1)*320,199,b+111\n340 y=rnd(1)*200:line 0,y,319,rnd(1)*200,b+111:next\n350 for i=1 to 3:circle rnd(1)*320,rnd(1)*200,20+rnd(1)*60,b+111:next\n360 for i=1 to 60:x=rnd(1)*320:y=rnd(1)*200\n370 if point(x,y)=b+110 then paint x,y,b+rnd(1)*99\n380 next:return\n"};
+</script>
+<script data-r65="lecteur">
+// ui/noyau.js — REBOOT 65 (lecteur) : la machine dans la page, le bus, les outils
+// communs à tous les modules de la page, et les fichiers gardés dans le navigateur.
+// Les modules de la page partagent l'objet window.R65UI.
 // © 2026 ENTROPIE, licence MIT.
 (function () {
 'use strict';
-// copie de la page telle qu'elle est arrivée (pour « Publier »)
+// copie de la page telle qu'elle est arrivée (pour « Publier ») : aucun module
+// n'a encore touché à la page ; les scripts qui suivent celui-ci n'y sont pas
+// encore (voir ui/publier.js)
 const SOURCE_PAGE = '<!DOCTYPE html>\n' + document.documentElement.outerHTML;
-const {Machine, L, H, PAGE, ECART_PAGE, COLS} = window.Reboot65;
-
-const ecran = document.getElementById('ecran');
-// L'image de 320 × 200 (16/10, pixels carrés, comme sur un écran plat
-// d'aujourd'hui) est agrandie 6 fois (1920 × 1200), puis mise à la taille
-// de la fenêtre : toutes les lignes de pixels gardent la même épaisseur.
-const ctx = ecran.getContext('2d');
-const tampon = document.createElement('canvas'); tampon.width = L; tampon.height = H;
-const ctxT = tampon.getContext('2d');
-const image = ctxT.createImageData(L, H);
-const pixels = new Uint32Array(image.data.buffer);
-const pal32 = new Uint32Array(256);
+const {Machine} = window.Reboot65;
 
 function base64EnOctets(b64) {
   const s = atob(b64), o = new Uint8Array(s.length);
@@ -2508,6 +2555,31 @@ function octetsEnBase64(o) {
 const rom = base64EnOctets(window.REBOOT65_ROM);
 const m = new Machine(rom, window.Police.construire(false));
 window.machine = m;
+const bus = new window.Bus();
+
+function telecharger(nom, donnees, type) {
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(new Blob([donnees], {type: type || 'application/octet-stream'}));
+  a.download = nom; document.body.appendChild(a); a.click();
+  setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 1000);
+}
+function horodatage() {
+  const d = new Date(), z = n => String(n).padStart(2, '0');
+  return d.getFullYear() + z(d.getMonth() + 1) + z(d.getDate()) + '-' + z(d.getHours()) + z(d.getMinutes()) + z(d.getSeconds());
+}
+const infoEtat = document.getElementById('infoEtat');
+function informer(t) { infoEtat.textContent = t; clearTimeout(informer.m); informer.m = setTimeout(() => { infoEtat.textContent = ''; }, 6000); }
+function nomPropre(t) { return t.normalize('NFC').replace(/[^\p{L}\p{N} ._-]/gu, '').trim(); }
+function lireTexte(f, suite) {
+  const r = new FileReader();
+  r.onload = () => {
+    const o = new Uint8Array(r.result);
+    let t = new TextDecoder('utf-8').decode(o);
+    if (t.includes('�')) t = new TextDecoder('iso-8859-15').decode(o);
+    suite(t);
+  };
+  r.readAsArrayBuffer(f);
+}
 
 // ---- fichiers : gardés dans le navigateur (localStorage)
 const PREFIXE = 'reboot65:';
@@ -2539,10 +2611,28 @@ m.stockage = {
     } catch (e) { return null; }
   },
   ecrire(nom, data, type) {
-    try { localStorage.setItem(cle(nom, type), octetsEnBase64(data)); setTimeout(listerFichiers, 0); return true; }
+    try { localStorage.setItem(cle(nom, type), octetsEnBase64(data)); setTimeout(() => bus.emit('fichiers:change'), 0); return true; }
     catch (e) { return false; }
   }
 };
+
+window.R65UI = {
+  SOURCE_PAGE, m, bus,
+  ecran: document.getElementById('ecran'),
+  saisie: document.getElementById('saisie'),
+  base64EnOctets, octetsEnBase64, telecharger, horodatage, informer, nomPropre, lireTexte,
+  PREFIXE, PREFIXE_ET, cle, nomsFichiers,
+};
+})();
+
+</script>
+<script data-r65="lecteur">
+// ui/entrees.js — REBOOT 65 (lecteur) : clavier, collage, souris et toucher.
+// © 2026 ENTROPIE, licence MIT.
+(function () {
+'use strict';
+const U = window.R65UI, m = U.m, ecran = U.ecran, saisie = U.saisie;
+const {L, H} = window.Reboot65;
 
 // ---- clavier
 const ISO15 = {'€':0xA4,'Š':0xA6,'š':0xA8,'Ž':0xB4,'ž':0xB8,'Œ':0xBC,'œ':0xBD,'Ÿ':0xBE,'π':0xFF};
@@ -2576,7 +2666,6 @@ function clavier(e) {
 }
 // Les caractères imprimables arrivent par une zone de saisie invisible :
 // cela gère les touches mortes (^ ¨), les compositions et le collage.
-const saisie = document.getElementById('saisie');
 function texteSaisi() {
   const t = saisie.value; saisie.value = '';
   for (const ch of t) { const c = codeCaractere(ch); if (c >= 0) m.appuyer(c); }
@@ -2584,6 +2673,7 @@ function texteSaisi() {
 saisie.addEventListener('keydown', clavier);
 saisie.addEventListener('input', e => { if (!e.isComposing) texteSaisi(); });
 saisie.addEventListener('compositionend', texteSaisi);
+// tape un texte (un programme entier) comme au clavier
 function coller(texte) {
   texte = texte.replace(/\r\n?/g, '\n');
   for (const ch of texte) {
@@ -2600,71 +2690,40 @@ saisie.addEventListener('paste', e => {
 ecran.addEventListener('mousedown', e => { saisie.focus(); e.preventDefault(); });
 saisie.addEventListener('focus', () => ecran.classList.add('actif'));
 saisie.addEventListener('blur', () => ecran.classList.remove('actif'));
-
-// ---- boutons
-document.getElementById('reinit').addEventListener('click', () => { m.reset(); saisie.focus(); });
-// ---- fenêtre « Coller un programme »
-const fen = document.getElementById('fenetre');
-const zone = document.getElementById('programme');
-const avert = document.getElementById('avert');
-const fichier = document.getElementById('fichier');
-document.getElementById('coller').addEventListener('click', () => {
-  avert.textContent = '';
-  fen.showModal();
-  zone.focus();
-});
-document.getElementById('annuler').addEventListener('click', () => { fen.close(); saisie.focus(); });
-document.getElementById('ouvrir').addEventListener('click', () => fichier.click());
-fichier.addEventListener('change', () => {
-  const f = fichier.files[0]; if (!f) return;
-  const r = new FileReader();
-  r.onload = () => {
-    // un .bas peut être en UTF-8 ou en ISO-8859-15 : on essaie UTF-8 d'abord
-    const o = new Uint8Array(r.result);
-    let t = new TextDecoder('utf-8').decode(o);
-    if (t.includes('\uFFFD')) t = new TextDecoder('iso-8859-15').decode(o);
-    zone.value = t; fichier.value = '';
-  };
-  r.readAsArrayBuffer(f);
-});
-document.getElementById('taper').addEventListener('click', () => {
-  let t = zone.value.replace(/\r\n?/g, '\n');
-  if (!t.trim()) { avert.textContent = 'La zone est vide : collez ou tapez un programme.'; return; }
-  const longues = t.split('\n').map((l, i) => [i + 1, l.length]).filter(x => x[1] > 80);
-  if (longues.length && !avert.dataset.vu) {
-    avert.textContent = 'Attention : ' + (longues.length === 1 ? 'la ligne ' + longues[0][0] + ' dépasse'
-      : 'les lignes ' + longues.map(x => x[0]).join(', ') + ' dépassent') +
-      ' 80 caractères et ' + (longues.length === 1 ? 'sera coupée' : 'seront coupées') +
-      ' par le BASIC. Cliquez encore sur « Taper le programme » pour continuer.';
-    avert.dataset.vu = '1'; return;
-  }
-  delete avert.dataset.vu;
-  if (!t.endsWith('\n')) t += '\n';
-  if (document.getElementById('lancer').checked) t += 'run\n';
-  fen.close();
-  if (document.getElementById('effacer').checked) {
-    m.reset();
-    setTimeout(() => coller(t), 400);
-  } else coller(t);
-  saisie.focus();
-});
-zone.addEventListener('input', () => { delete avert.dataset.vu; avert.textContent = ''; });
-
-// ---- exemples : la machine redémarre, puis le programme est tapé et lancé
-const choix = document.getElementById('exemples');
-for (const nom of Object.keys(window.REBOOT65_EXEMPLES || {})) {
-  const o = document.createElement('option'); o.value = nom; o.textContent = nom; choix.appendChild(o);
+// tape une commande si le BASIC attend une ligne ; sinon ne fait rien et renvoie false
+function taperSiPret(texte) {
+  if (m.con.edition) { coller(texte); return true; }
+  return false;
 }
-choix.addEventListener('change', () => {
-  const t = window.REBOOT65_EXEMPLES[choix.value];
-  choix.selectedIndex = 0;
-  if (!t) return;
-  m.reset();
-  setTimeout(() => { coller(t + (t.endsWith('\n') ? '' : '\n') + 'run\n'); }, 400);
-  saisie.focus();
-});
 
-// ---- son : le navigateur n'autorise le son qu'après un geste (clic, touche)
+// ---- souris et toucher : position en pixels de la machine, boutons
+function suivreSouris(e) {
+  const r = ecran.getBoundingClientRect();
+  m.souris.x = Math.max(0, Math.min(L - 1, Math.floor((e.clientX - r.left) / r.width * L)));
+  m.souris.y = Math.max(0, Math.min(H - 1, Math.floor((e.clientY - r.top) / r.height * H)));
+}
+ecran.addEventListener('pointermove', suivreSouris);
+ecran.addEventListener('pointerdown', e => {
+  suivreSouris(e);
+  m.souris.boutons |= e.button === 2 ? 2 : e.button === 1 ? 4 : 1;
+  if (e.pointerType !== 'mouse') ecran.setPointerCapture(e.pointerId);
+});
+window.addEventListener('pointerup', e => { m.souris.boutons &= ~(e.button === 2 ? 2 : e.button === 1 ? 4 : 1); });
+ecran.addEventListener('contextmenu', e => e.preventDefault());
+ecran.style.touchAction = 'none';
+
+Object.assign(U, {codeCaractere, coller, taperSiPret});
+})();
+
+</script>
+<script data-r65="lecteur">
+// ui/son.js — REBOOT 65 (lecteur) : sortie du son dans le navigateur.
+// Le navigateur n'autorise le son qu'après un geste (clic, touche).
+// © 2026 ENTROPIE, licence MIT.
+(function () {
+'use strict';
+const U = window.R65UI, m = U.m, saisie = U.saisie;
+
 let audio = null, sonCoupe = false, procSon = null;
 const boutonSon = document.getElementById('son');
 function demarrerSon() {
@@ -2689,67 +2748,80 @@ boutonSon.addEventListener('click', () => {
   saisie.focus();
 });
 
+// le contexte audio et le nœud qui produit le son (null tant que le son n'a pas démarré)
+U.demarrerSon = demarrerSon;
+U.sortieSon = () => ({audio, proc: procSon});
+})();
 
-// ---- état de la machine : sauver, reprendre
-const infoEtat = document.getElementById('infoEtat');
-function horodatage() {
-  const d = new Date(), z = n => String(n).padStart(2, '0');
-  return d.getFullYear() + z(d.getMonth() + 1) + z(d.getDate()) + '-' + z(d.getHours()) + z(d.getMinutes()) + z(d.getSeconds());
-}
-function informer(t) { infoEtat.textContent = t; clearTimeout(informer.m); informer.m = setTimeout(() => { infoEtat.textContent = ''; }, 6000); }
-async function compresser(o) {
-  if (!window.CompressionStream) return o;
-  const flux = new Blob([o]).stream().pipeThrough(new CompressionStream('gzip'));
-  return new Uint8Array(await new Response(flux).arrayBuffer());
-}
-async function decompresser(o) {
-  if (o[0] !== 0x1F || o[1] !== 0x8B) return o;
-  if (!window.DecompressionStream) throw new Error('Ce navigateur ne sait pas décompresser cet état.');
-  const flux = new Blob([o]).stream().pipeThrough(new DecompressionStream('gzip'));
-  return new Uint8Array(await new Response(flux).arrayBuffer());
-}
-document.getElementById('sauverEtat').addEventListener('click', async () => {
-  const brut = m.sauverEtat({version: (document.querySelector('.version') || {textContent: ''}).textContent.replace('Version ', ''), date: new Date().toISOString()});
-  const o = await compresser(brut);
-  telecharger('reboot65-etat-' + horodatage() + '.r65', o);
-  informer('État enregistré (' + Math.round(o.length / 1024) + ' Ko).');
-  saisie.focus();
-});
-async function reprendreEtat(f) {
-  try {
-    const o = await decompresser(new Uint8Array(await f.arrayBuffer()));
-    const e = window.Reboot65.Machine.enteteEtat(o);
-    if (!e) throw new Error('« ' + f.name + ' » n\'est pas un état de REBOOT 65.');
-    if (!m.memeROM(e) && !confirm('Cet état a été enregistré avec une autre version de REBOOT 65' +
-        (e.info && e.info.version ? ' (' + e.info.version + ')' : '') + '. La ROM a changé : le programme en cours peut ne pas reprendre correctement. Continuer ?')) return;
-    m.chargerEtat(o);
-    informer('État repris : ' + f.name);
-  } catch (x) { alert(x.message); }
-  saisie.focus();
-}
-const fichierEtat = document.getElementById('fichierEtat');
-document.getElementById('reprendreEtat').addEventListener('click', () => fichierEtat.click());
-fichierEtat.addEventListener('change', () => { if (fichierEtat.files[0]) reprendreEtat(fichierEtat.files[0]); fichierEtat.value = ''; });
+</script>
+<script data-r65="lecteur">
+// ui/affichage.js — REBOOT 65 (lecteur) : l'écran de la machine dans la page.
+// L'image de 320 × 200 (16/10, pixels carrés, comme sur un écran plat
+// d'aujourd'hui) est agrandie 6 fois (1920 × 1200), puis mise à la taille
+// de la fenêtre : toutes les lignes de pixels gardent la même épaisseur.
+// © 2026 ENTROPIE, licence MIT.
+(function () {
+'use strict';
+const U = window.R65UI, m = U.m, ecran = U.ecran, bus = U.bus;
+const {L, H, PAGE, COLS} = window.Reboot65;
 
-// ---- programme en mémoire -> fichier texte .bas (UTF-8)
-function nomPropre(t) { return t.normalize('NFC').replace(/[^\p{L}\p{N} ._-]/gu, '').trim(); }
-function telechargerBas(texte, nom) {
-  telecharger(nom + '.bas', new TextEncoder().encode(texte.replace(/\n/g, '\r\n')), 'text/plain;charset=utf-8');
-}
-document.getElementById('telechargerBas').addEventListener('click', () => {
-  const texte = m.programmeEnTexte();
-  if (!texte) { informer('Il n\'y a pas de programme en mémoire.'); saisie.focus(); return; }
-  const n = prompt('Nom du fichier (sans .bas) :', nomPropre(m.nomFichier().replace(/,.*$/, '')).toLowerCase() || 'programme');
-  if (n !== null && nomPropre(n)) {
-    telechargerBas(texte, nomPropre(n));
-    informer(texte.split('\n').length - 1 + ' lignes enregistrées dans ' + nomPropre(n) + '.bas');
+const ctx = ecran.getContext('2d');
+const tampon = document.createElement('canvas'); tampon.width = L; tampon.height = H;
+const ctxT = tampon.getContext('2d');
+const image = ctxT.createImageData(L, H);
+const pixels = new Uint32Array(image.data.buffer);
+const pal32 = new Uint32Array(256);
+
+// L'image est prise au début de chaque image de la machine (50 par seconde),
+// comme le ferait un vrai écran au retour de trame : on ne montre jamais un
+// dessin à moitié fait, et chaque image de la machine compte une fois.
+const vue = {img: new Uint8Array(PAGE), pal: new Uint8Array(768), n: 0};
+m.surImage = () => {
+  vue.img.set(m.imageAffichee()); vue.pal.set(m.palette); vue.n++;
+  bus.emit('machine:image', vue);
+};
+// convertit une image (numéros de couleur + palette) en pixels, avec le curseur
+function rendre(img, pal, dest, curseur) {
+  for (let i = 0; i < 256; i++) pal32[i] = 0xFF000000 | (pal[i*3+2] << 16) | (pal[i*3+1] << 8) | pal[i*3];
+  for (let i = 0; i < PAGE; i++) dest[i] = pal32[img[i]];
+  const con = m.con;
+  if (curseur && !m.volet.actif && (con.edition || con.curseurVisible) && (Math.floor(performance.now() / 400) & 1) === 0 && m.pageVue === m.pageDessin) {
+    const k = con.row * COLS + con.col, code = con.ch[k];
+    const f = pal32[con.bg[k]], b = pal32[con.fg[k]];
+    for (let y = 0; y < 10; y++) {
+      const bits = m.police[code * 10 + y];
+      const o = (con.row * 10 + y) * L + con.col * 8;
+      for (let x = 0; x < 8; x++) dest[o + x] = (bits & (0x80 >> x)) ? f : b;
+    }
   }
-  saisie.focus();
-});
+}
+function dessiner() {
+  rendre(vue.img, vue.pal, pixels, true);
+  ctxT.putImageData(image, 0, 0);
+  ctx.imageSmoothingEnabled = false;
+  ctx.drawImage(tampon, 0, 0, ecran.width, ecran.height);
+}
 
-// ---- vidéo : l'écran (1280 × 800, 16/10, 50 images par seconde) et le son
+Object.assign(U, {rendre, dessiner, vue});
+})();
+
+</script>
+<script data-r65="lecteur">
+// ui/video.js — REBOOT 65 (lecteur) : enregistrer une vidéo de l'écran et du son
+// (1280 × 800, 16/10, 50 images par seconde). © 2026 ENTROPIE, licence MIT.
+(function () {
+'use strict';
+const U = window.R65UI, saisie = U.saisie;
+const {L, H} = window.Reboot65;
+
 const boutonVideo = document.getElementById('video');
 let video = null, toileVideo = null;
+const fileVideo = [];                         // images en attente pour la vidéo
+U.bus.on('machine:image', vue => {
+  if (!toileVideo) return;
+  if (fileVideo.length > 5) fileVideo.shift();   // retard trop grand : on rattrape
+  fileVideo.push({img: vue.img.slice(), pal: vue.pal.slice()});
+});
 function formatVideo() {
   // MP4 (H.264 + AAC) si le navigateur sait le faire : il se lit partout ; sinon WebM
   const essais = ['video/mp4;codecs=avc1.640033,mp4a.40.2', 'video/mp4;codecs=avc1.640033,opus', 'video/mp4;codecs=avc1',
@@ -2759,10 +2831,10 @@ function formatVideo() {
 function arreterVideo() { if (video && video.rec.state !== 'inactive') video.rec.stop(); }
 boutonVideo.addEventListener('click', () => {
   if (video) { arreterVideo(); saisie.focus(); return; }
-  if (!window.MediaRecorder || !ecran.captureStream) { alert('Ce navigateur ne sait pas enregistrer de vidéo.'); return; }
-  demarrerSon();
+  if (!window.MediaRecorder || !U.ecran.captureStream) { alert('Ce navigateur ne sait pas enregistrer de vidéo.'); return; }
+  U.demarrerSon();
   // la vidéo est filmée sur une toile à part de 1280 × 800, où chaque image
-  // est recopiée agrandie exactement 4 fois (voir dessiner)
+  // est recopiée agrandie exactement 4 fois (voir imageVideo)
   const toile = document.createElement('canvas'); toile.width = L * 4; toile.height = H * 4;
   toileVideo = toile;
   // la toile reçoit une image de la machine toutes les 20 ms (voir imageVideo) ;
@@ -2772,6 +2844,7 @@ boutonVideo.addEventListener('click', () => {
   const flux = toile.captureStream(50);
   fileVideo.length = 0; derniereV = null;
   let sortieSon = null;
+  const {audio, proc: procSon} = U.sortieSon();
   if (audio && procSon) {
     sortieSon = audio.createMediaStreamDestination();
     procSon.connect(sortieSon);
@@ -2788,8 +2861,8 @@ boutonVideo.addEventListener('click', () => {
     const t = rec.mimeType || type || 'video/webm';
     const ext = /mp4/.test(t) ? 'mp4' : 'webm';
     const blob = new Blob(morceaux, {type: t});
-    telecharger('reboot65-video-' + horodatage() + '.' + ext, blob, t);
-    informer('Vidéo enregistrée (' + ext.toUpperCase() + ', ' + Math.round(blob.size / 1048576 * 10) / 10 + ' Mo).');
+    U.telecharger('reboot65-video-' + U.horodatage() + '.' + ext, blob, t);
+    U.informer('Vidéo enregistrée (' + ext.toUpperCase() + ', ' + Math.round(blob.size / 1048576 * 10) / 10 + ' Mo).');
     boutonVideo.textContent = 'Enregistrer une vidéo';
     toileVideo = null;
     boutonVideo.classList.remove('enregistre');
@@ -2805,7 +2878,196 @@ boutonVideo.addEventListener('click', () => {
   saisie.focus();
 });
 
-// ---- panneaux (moniteur, assembleur, fichiers)
+// vidéo : une image de la vidéo par image de la machine, à intervalles réguliers
+// de 20 ms (et non au rythme de l'écran de l'ordinateur, souvent 60 Hz)
+const tamponV = document.createElement('canvas'); tamponV.width = L; tamponV.height = H;
+const ctxTV = tamponV.getContext('2d'), imageV = ctxTV.createImageData(L, H), pixelsV = new Uint32Array(imageV.data.buffer);
+let derniereV = null;
+function imageVideo() {
+  const f = fileVideo.shift() || derniereV;   // rien de neuf : on répète la précédente
+  if (!f) return;
+  derniereV = f;
+  U.rendre(f.img, f.pal, pixelsV, true);
+  ctxTV.putImageData(imageV, 0, 0);
+  const cv = toileVideo.getContext('2d');
+  cv.imageSmoothingEnabled = false;
+  cv.drawImage(tamponV, 0, 0, toileVideo.width, toileVideo.height);
+}
+})();
+
+</script>
+<script data-r65="lecteur">
+// ui/etat.js — REBOOT 65 (lecteur) : sauver l'état de la machine, reprendre un état.
+// © 2026 ENTROPIE, licence MIT.
+(function () {
+'use strict';
+const U = window.R65UI, m = U.m, saisie = U.saisie;
+
+async function compresser(o) {
+  if (!window.CompressionStream) return o;
+  const flux = new Blob([o]).stream().pipeThrough(new CompressionStream('gzip'));
+  return new Uint8Array(await new Response(flux).arrayBuffer());
+}
+async function decompresser(o) {
+  if (o[0] !== 0x1F || o[1] !== 0x8B) return o;
+  if (!window.DecompressionStream) throw new Error('Ce navigateur ne sait pas décompresser cet état.');
+  const flux = new Blob([o]).stream().pipeThrough(new DecompressionStream('gzip'));
+  return new Uint8Array(await new Response(flux).arrayBuffer());
+}
+document.getElementById('sauverEtat').addEventListener('click', async () => {
+  const brut = m.sauverEtat({version: (document.querySelector('.version') || {textContent: ''}).textContent.replace('Version ', ''), date: new Date().toISOString()});
+  const o = await compresser(brut);
+  U.telecharger('reboot65-etat-' + U.horodatage() + '.r65', o);
+  U.informer('État enregistré (' + Math.round(o.length / 1024) + ' Ko).');
+  saisie.focus();
+});
+async function reprendreEtat(f) {
+  try {
+    const o = await decompresser(new Uint8Array(await f.arrayBuffer()));
+    const e = window.Reboot65.Machine.enteteEtat(o);
+    if (!e) throw new Error('« ' + f.name + ' » n\'est pas un état de REBOOT 65.');
+    if (!m.memeROM(e) && !confirm('Cet état a été enregistré avec une autre version de REBOOT 65' +
+        (e.info && e.info.version ? ' (' + e.info.version + ')' : '') + '. La ROM a changé : le programme en cours peut ne pas reprendre correctement. Continuer ?')) return;
+    m.chargerEtat(o);
+    U.informer('État repris : ' + f.name);
+    U.bus.emit('etat:repris', e);
+  } catch (x) { alert(x.message); }
+  saisie.focus();
+}
+const fichierEtat = document.getElementById('fichierEtat');
+document.getElementById('reprendreEtat').addEventListener('click', () => fichierEtat.click());
+fichierEtat.addEventListener('change', () => { if (fichierEtat.files[0]) reprendreEtat(fichierEtat.files[0]); fichierEtat.value = ''; });
+
+Object.assign(U, {compresser, decompresser, reprendreEtat});
+})();
+
+</script>
+<script data-r65="lecteur">
+// ui/oeuvre.js — REBOOT 65 (lecteur) : page d'œuvre publiée, démarrage au premier clic.
+// L'œuvre est décrite par window.REBOOT65_OEUVRE (voir ui/publier.js).
+// © 2026 ENTROPIE, licence MIT.
+(function () {
+'use strict';
+const U = window.R65UI, m = U.m;
+const OE = window.REBOOT65_OEUVRE;
+function injecterOeuvre() {
+  if (!m.con.edition) { setTimeout(injecterOeuvre, 50); return; }
+  const prog = U.base64EnOctets(OE.programme), deb = m.ram[0x28] | m.ram[0x29] << 8;
+  m.ram.set(prog, deb);
+  const fin = deb + prog.length;
+  m.ram[0x2A] = fin & 255; m.ram[0x2B] = fin >> 8;
+  if (OE.etendue) m.xram.set(U.base64EnOctets(OE.etendue.donnees), OE.etendue.adresse);
+  if (OE.lancer) U.coller('RUN\n');
+}
+if (OE) {
+  document.title = OE.titre;
+  if (OE.seul) document.body.classList.add('oeuvre');
+  const voile = document.getElementById('voile');
+  voile.hidden = false;
+  voile.addEventListener('click', () => {
+    voile.hidden = true; U.demarrerSon(); m.reset(); U.bus.emit('machine:reset'); injecterOeuvre(); U.saisie.focus();
+  });
+}
+})();
+
+</script>
+<script data-r65="studio">
+// ui/programmes.js — REBOOT 65 (studio) : fenêtre « Coller un programme »,
+// menu des exemples, « Enregistrer en .bas ». © 2026 ENTROPIE, licence MIT.
+(function () {
+'use strict';
+const U = window.R65UI, m = U.m, saisie = U.saisie;
+
+// ---- fenêtre « Coller un programme »
+const fen = document.getElementById('fenetre');
+const zone = document.getElementById('programme');
+const avert = document.getElementById('avert');
+const fichier = document.getElementById('fichier');
+document.getElementById('coller').addEventListener('click', () => {
+  avert.textContent = '';
+  fen.showModal();
+  zone.focus();
+});
+document.getElementById('annuler').addEventListener('click', () => { fen.close(); saisie.focus(); });
+document.getElementById('ouvrir').addEventListener('click', () => fichier.click());
+fichier.addEventListener('change', () => {
+  const f = fichier.files[0]; if (!f) return;
+  const r = new FileReader();
+  r.onload = () => {
+    // un .bas peut être en UTF-8 ou en ISO-8859-15 : on essaie UTF-8 d'abord
+    const o = new Uint8Array(r.result);
+    let t = new TextDecoder('utf-8').decode(o);
+    if (t.includes('�')) t = new TextDecoder('iso-8859-15').decode(o);
+    zone.value = t; fichier.value = '';
+  };
+  r.readAsArrayBuffer(f);
+});
+document.getElementById('taper').addEventListener('click', () => {
+  let t = zone.value.replace(/\r\n?/g, '\n');
+  if (!t.trim()) { avert.textContent = 'La zone est vide : collez ou tapez un programme.'; return; }
+  const longues = t.split('\n').map((l, i) => [i + 1, l.length]).filter(x => x[1] > 80);
+  if (longues.length && !avert.dataset.vu) {
+    avert.textContent = 'Attention : ' + (longues.length === 1 ? 'la ligne ' + longues[0][0] + ' dépasse'
+      : 'les lignes ' + longues.map(x => x[0]).join(', ') + ' dépassent') +
+      ' 80 caractères et ' + (longues.length === 1 ? 'sera coupée' : 'seront coupées') +
+      ' par le BASIC. Cliquez encore sur « Taper le programme » pour continuer.';
+    avert.dataset.vu = '1'; return;
+  }
+  delete avert.dataset.vu;
+  if (!t.endsWith('\n')) t += '\n';
+  if (document.getElementById('lancer').checked) t += 'run\n';
+  fen.close();
+  if (document.getElementById('effacer').checked) {
+    m.reset(); U.bus.emit('machine:reset');
+    setTimeout(() => U.coller(t), 400);
+  } else U.coller(t);
+  saisie.focus();
+});
+zone.addEventListener('input', () => { delete avert.dataset.vu; avert.textContent = ''; });
+// ouvre la fenêtre avec un texte (fichier .bas ou .txt déposé sur la page)
+function ouvrirCollage(t) { zone.value = t; avert.textContent = ''; fen.showModal(); }
+
+// ---- exemples : la machine redémarre, puis le programme est tapé et lancé
+const choix = document.getElementById('exemples');
+for (const nom of Object.keys(window.REBOOT65_EXEMPLES || {})) {
+  const o = document.createElement('option'); o.value = nom; o.textContent = nom; choix.appendChild(o);
+}
+choix.addEventListener('change', () => {
+  const t = window.REBOOT65_EXEMPLES[choix.value];
+  choix.selectedIndex = 0;
+  if (!t) return;
+  m.reset(); U.bus.emit('machine:reset');
+  setTimeout(() => { U.coller(t + (t.endsWith('\n') ? '' : '\n') + 'run\n'); }, 400);
+  saisie.focus();
+});
+
+// ---- programme en mémoire -> fichier texte .bas (UTF-8)
+function telechargerBas(texte, nom) {
+  U.telecharger(nom + '.bas', new TextEncoder().encode(texte.replace(/\n/g, '\r\n')), 'text/plain;charset=utf-8');
+}
+document.getElementById('telechargerBas').addEventListener('click', () => {
+  const texte = m.programmeEnTexte();
+  if (!texte) { U.informer('Il n\'y a pas de programme en mémoire.'); saisie.focus(); return; }
+  const n = prompt('Nom du fichier (sans .bas) :', U.nomPropre(m.nomFichier().replace(/,.*$/, '')).toLowerCase() || 'programme');
+  if (n !== null && U.nomPropre(n)) {
+    telechargerBas(texte, U.nomPropre(n));
+    U.informer(texte.split('\n').length - 1 + ' lignes enregistrées dans ' + U.nomPropre(n) + '.bas');
+  }
+  saisie.focus();
+});
+
+Object.assign(U, {ouvrirCollage, telechargerBas});
+})();
+
+</script>
+<script data-r65="studio">
+// ui/outils.js — REBOOT 65 (studio) : panneaux sous l'écran, moniteur, assembleur.
+// © 2026 ENTROPIE, licence MIT.
+(function () {
+'use strict';
+const U = window.R65UI, m = U.m;
+
+// ---- panneaux (moniteur, assembleur, fichiers) : un seul ouvert à la fois
 const mon = new window.Moniteur(m);
 document.querySelectorAll('button.onglet').forEach(b => b.addEventListener('click', () => {
   const p = document.getElementById(b.dataset.panneau), ouvrir = p.hidden;
@@ -2814,21 +3076,11 @@ document.querySelectorAll('button.onglet').forEach(b => b.addEventListener('clic
   if (ouvrir) {
     p.hidden = false; b.classList.add('ouvert');
     if (p.id === 'pMoniteur') document.getElementById('monCmd').focus();
-    if (p.id === 'pFichiers') listerFichiers();
+    U.bus.emit('panneau:ouvert', p.id);
   }
 }));
-function telecharger(nom, donnees, type) {
-  const a = document.createElement('a');
-  a.href = URL.createObjectURL(new Blob([donnees], {type: type || 'application/octet-stream'}));
-  a.download = nom; document.body.appendChild(a); a.click();
-  setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 1000);
-}
-function taperSiPret(texte) {
-  if (m.con.edition) { coller(texte); return true; }
-  return false;
-}
 
-// moniteur
+// ---- moniteur
 const monSortie = document.getElementById('monSortie'), monCmd = document.getElementById('monCmd');
 const histo = []; let histoPos = 0;
 function monEcrire(t) { monSortie.textContent += '\n' + t; monSortie.scrollTop = monSortie.scrollHeight; }
@@ -2844,13 +3096,13 @@ monCmd.addEventListener('keydown', e => {
   if (r === null) {
     const a = parseInt(t.slice(1).trim().replace(/^\$/, ''), 16);
     if (isNaN(a)) r = '? syntaxe : g adresse';
-    else r = taperSiPret('SYS ' + a + '\n') ? 'SYS ' + a + ' tapé dans le BASIC' : '? le BASIC n\'attend pas de commande (programme en cours ?)';
+    else r = U.taperSiPret('SYS ' + a + '\n') ? 'SYS ' + a + ' tapé dans le BASIC' : '? le BASIC n\'attend pas de commande (programme en cours ?)';
   }
   if (r) monEcrire(r);
   if (/^a\s/i.test(t) && mon.suiteA && !r.startsWith('?')) monCmd.value = 'a ' + mon.suiteA.toString(16).toUpperCase().padStart(4, '0') + ' ';
 });
 
-// assembleur
+// ---- assembleur
 const asmSource = document.getElementById('asmSource'), asmSortie = document.getElementById('asmSortie');
 asmSource.value = [
   '; Exemple : écrire un message avec CHROUT ($FFD2), comme sur le C64.',
@@ -2884,10 +3136,26 @@ document.getElementById('asmCharger').addEventListener('click', () => {
 });
 const fichierAsm = document.getElementById('fichierAsm');
 document.getElementById('asmOuvrir').addEventListener('click', () => fichierAsm.click());
-fichierAsm.addEventListener('change', () => { const f = fichierAsm.files[0]; if (f) lireTexte(f, t => { asmSource.value = t; }); fichierAsm.value = ''; });
-document.getElementById('asmEnregistrer').addEventListener('click', () => telecharger('programme.s', asmSource.value, 'text/plain;charset=utf-8'));
+fichierAsm.addEventListener('change', () => { const f = fichierAsm.files[0]; if (f) U.lireTexte(f, t => { asmSource.value = t; }); fichierAsm.value = ''; });
+document.getElementById('asmEnregistrer').addEventListener('click', () => U.telecharger('programme.s', asmSource.value, 'text/plain;charset=utf-8'));
+// ouvre un source dans l'assembleur (fichier .s ou .asm déposé sur la page)
+function ouvrirSource(t) {
+  asmSource.value = t;
+  if (document.getElementById('pAssembleur').hidden) document.querySelector('[data-panneau=pAssembleur]').click();
+}
 
-// fichiers
+Object.assign(U, {moniteur: mon, ouvrirSource});
+})();
+
+</script>
+<script data-r65="studio">
+// ui/fichiers.js — REBOOT 65 (studio) : panneau Fichiers, mémoire étendue (images,
+// sons, fichiers), import par glisser-déposer, conversion des images.
+// © 2026 ENTROPIE, licence MIT.
+(function () {
+'use strict';
+const U = window.R65UI, m = U.m, saisie = U.saisie;
+
 // ---- ce qui a été chargé en mémoire étendue : images, sons, fichiers.
 // Gardé dans le navigateur (comme les programmes) pour pouvoir le remettre en
 // mémoire après un rechargement de la page ; sinon, seulement pour la séance.
@@ -2898,26 +3166,26 @@ const etendue = {
     try {
       for (let i = 0; i < localStorage.length; i++) {
         const k = localStorage.key(i);
-        if (k.startsWith(PREFIXE_ET)) { try { const e = JSON.parse(localStorage.getItem(k)); e.garde = true; l.set(e.nom, e); } catch (x) {} }
+        if (k.startsWith(U.PREFIXE_ET)) { try { const e = JSON.parse(localStorage.getItem(k)); e.garde = true; l.set(e.nom, e); } catch (x) {} }
       }
     } catch (x) {}
     return [...l.values()].sort((a, b) => a.adresse - b.adresse || a.nom.localeCompare(b.nom));
   },
   ajouter(e, octets) {
-    const v = Object.assign({}, e, {donnees: octetsEnBase64(octets)});
+    const v = Object.assign({}, e, {donnees: U.octetsEnBase64(octets)});
     // un nouveau chargement remplace ce qui occupait la même zone
     for (const x of this.liste()) if (x.nom !== e.nom && x.adresse < e.adresse + octets.length && e.adresse < x.adresse + x.taille) this.supprimer(x.nom);
     let garde = false;
-    try { localStorage.setItem(PREFIXE_ET + e.nom, JSON.stringify(v)); garde = true; etendueSeance.delete(e.nom); } catch (x) {}
+    try { localStorage.setItem(U.PREFIXE_ET + e.nom, JSON.stringify(v)); garde = true; etendueSeance.delete(e.nom); } catch (x) {}
     if (!garde) etendueSeance.set(e.nom, Object.assign(v, {garde: false}));
     listerFichiers();
     return garde;
   },
   supprimer(nom) {
     etendueSeance.delete(nom);
-    try { localStorage.removeItem(PREFIXE_ET + nom); } catch (x) {}
+    try { localStorage.removeItem(U.PREFIXE_ET + nom); } catch (x) {}
   },
-  remettre(e) { const o = base64EnOctets(e.donnees); m.xram.set(o.subarray(0, Math.max(0, 0x200000 - e.adresse)), e.adresse); return o; }
+  remettre(e) { const o = U.base64EnOctets(e.donnees); m.xram.set(o.subarray(0, Math.max(0, 0x200000 - e.adresse)), e.adresse); return o; }
 };
 function wav8(octets, freq) {
   const o = new Uint8Array(44 + octets.length), d = new DataView(o.buffer);
@@ -2929,12 +3197,12 @@ function wav8(octets, freq) {
   return o;
 }
 function telechargerImage(e) {
-  const o = base64EnOctets(e.donnees), c = document.createElement('canvas'); c.width = 320; c.height = 200;
+  const o = U.base64EnOctets(e.donnees), c = document.createElement('canvas'); c.width = 320; c.height = 200;
   const g = c.getContext('2d'), id = g.createImageData(320, 200);
   for (let i = 0; i < 64000; i++) { const p = o[768 + i] * 3;
     id.data[i*4] = o[p]; id.data[i*4+1] = o[p+1]; id.data[i*4+2] = o[p+2]; id.data[i*4+3] = 255; }
   g.putImageData(id, 0, 0);
-  c.toBlob(b => telecharger(nomPropre(e.nom) + '.png', b, 'image/png'), 'image/png');
+  c.toBlob(b => U.telecharger(U.nomPropre(e.nom) + '.png', b, 'image/png'), 'image/png');
 }
 function lignesEtendue(t) {
   const liste = etendue.liste();
@@ -2947,7 +3215,7 @@ function lignesEtendue(t) {
     tr.innerHTML = '<td><code></code></td><td class="aide"></td><td></td>';
     tr.children[0].firstChild.textContent = e.nom;
     const bouton = (texte, f) => { const b = document.createElement('button'); b.textContent = texte; b.onclick = f; return b; };
-    const commande = c => { etendue.remettre(e); if (!taperSiPret(c + '\n')) alert('Remis en mémoire étendue. Le BASIC n\'attend pas de commande : tapez ' + c + '.'); saisie.focus(); };
+    const commande = c => { etendue.remettre(e); if (!U.taperSiPret(c + '\n')) alert('Remis en mémoire étendue. Le BASIC n\'attend pas de commande : tapez ' + c + '.'); saisie.focus(); };
     const boutons = [];
     let desc;
     if (e.genre === 'image') {
@@ -2956,11 +3224,11 @@ function lignesEtendue(t) {
     } else if (e.genre === 'son') {
       const c = 'SAMPLE ' + e.adresse + ',' + e.taille + ',' + e.freq;
       desc = 'son, ' + (e.taille / e.freq).toFixed(2) + ' s à ' + e.freq + ' Hz, adresse ' + e.adresse;
-      boutons.push(bouton('Écouter', () => commande(c)), ' ', bouton('Télécharger .wav', () => telecharger(nomPropre(e.nom) + '.wav', wav8(base64EnOctets(e.donnees), e.freq), 'audio/wav')));
+      boutons.push(bouton('Écouter', () => commande(c)), ' ', bouton('Télécharger .wav', () => U.telecharger(U.nomPropre(e.nom) + '.wav', wav8(U.base64EnOctets(e.donnees), e.freq), 'audio/wav')));
     } else {
       desc = e.taille + ' octets, adresse ' + e.adresse + ' (banque ' + (e.adresse >> 13) + ')';
       boutons.push(bouton('Remettre en mémoire', () => { etendue.remettre(e); saisie.focus(); }), ' ',
-        bouton('Télécharger', () => telecharger(e.fichier || nomPropre(e.nom), base64EnOctets(e.donnees))));
+        bouton('Télécharger', () => U.telecharger(e.fichier || U.nomPropre(e.nom), U.base64EnOctets(e.donnees))));
     }
     if (!e.garde) desc += ' — trop gros pour être gardé dans le navigateur : perdu en fermant la page';
     tr.children[1].textContent = desc;
@@ -2972,7 +3240,7 @@ function lignesEtendue(t) {
 
 function listerFichiers() {
   const t = document.getElementById('listeFichiers'); t.innerHTML = '';
-  const noms = nomsFichiers();
+  const noms = U.nomsFichiers();
   if (!noms.length && !etendue.liste().length) { t.innerHTML = '<tr><td class="aide">Aucun fichier pour l\'instant.</td></tr>'; return; }
   for (const {nom: n, type} of noms) {
     const d = m.stockage.lire(n, type);
@@ -2986,20 +3254,20 @@ function listerFichiers() {
     const boutons = [];
     if (type === 'prg') {
       const bLoad = document.createElement('button'); bLoad.textContent = 'LOAD';
-      bLoad.onclick = () => { if (!taperSiPret('LOAD "' + n + '"\n')) alert('Le BASIC n\'attend pas de commande.'); saisie.focus(); };
+      bLoad.onclick = () => { if (!U.taperSiPret('LOAD "' + n + '"\n')) alert('Le BASIC n\'attend pas de commande.'); saisie.focus(); };
       boutons.push(bLoad, ' ');
     }
     const ext = type === 'prg' ? '.prg' : '.seq';
     const bDl = document.createElement('button'); bDl.textContent = 'Télécharger ' + ext;
-    bDl.onclick = () => telecharger(n + ext, m.stockage.lire(n, type));
+    bDl.onclick = () => U.telecharger(n + ext, m.stockage.lire(n, type));
     const bSup = document.createElement('button'); bSup.textContent = 'Supprimer';
-    bSup.onclick = () => { if (confirm('Supprimer « ' + n + ' » ?')) { try { localStorage.removeItem(cle(n, type)); } catch (e) {} listerFichiers(); } };
+    bSup.onclick = () => { if (confirm('Supprimer « ' + n + ' » ?')) { try { localStorage.removeItem(U.cle(n, type)); } catch (e) {} listerFichiers(); } };
     boutons.push(bDl, ' ');
     if (type === 'prg') {
       const d = m.stockage.lire(n, type);
       if (d && d.length > 2 && [0x0401, 0x0801].includes(d[0] | d[1] << 8)) {   // programme BASIC (REBOOT 65 ou C64)
         const bBas = document.createElement('button'); bBas.textContent = 'Télécharger .bas';
-        bBas.onclick = () => telechargerBas(m.listerBASIC(m.stockage.lire(n, type).subarray(2)), nomPropre(n) || 'programme');
+        bBas.onclick = () => U.telechargerBas(m.listerBASIC(m.stockage.lire(n, type).subarray(2)), U.nomPropre(n) || 'programme');
         boutons.push(bBas, ' ');
       }
     }
@@ -3015,27 +3283,17 @@ fichierImport.addEventListener('change', () => { for (const f of fichierImport.f
 window.addEventListener('dragover', e => e.preventDefault());
 window.addEventListener('drop', e => { e.preventDefault(); for (const f of e.dataTransfer.files) recevoirFichier(f); });
 
-function lireTexte(f, suite) {
-  const r = new FileReader();
-  r.onload = () => {
-    const o = new Uint8Array(r.result);
-    let t = new TextDecoder('utf-8').decode(o);
-    if (t.includes('�')) t = new TextDecoder('iso-8859-15').decode(o);
-    suite(t);
-  };
-  r.readAsArrayBuffer(f);
-}
 function recevoirFichier(f) {
   const ext = (f.name.match(/\.([^.]+)$/) || ['', ''])[1].toLowerCase();
   const base = f.name.replace(/\.[^.]+$/, '');
-  if (ext === 'r65') { reprendreEtat(f); return; }
+  if (ext === 'r65') { U.reprendreEtat(f); return; }
   if (ext === 'prg') {
     const r = new FileReader();
     r.onload = () => {
       const d = new Uint8Array(r.result);
       m.stockage.ecrire(base, d);
       listerFichiers();
-      if (!taperSiPret('LOAD "' + base + '"\n')) alert('« ' + base + ' » est rangé dans les fichiers : tapez LOAD "' + base + '".');
+      if (!U.taperSiPret('LOAD "' + base + '"\n')) alert('« ' + base + ' » est rangé dans les fichiers : tapez LOAD "' + base + '".');
       saisie.focus();
     };
     r.readAsArrayBuffer(f);
@@ -3045,9 +3303,9 @@ function recevoirFichier(f) {
       alert('Fichier de données « ' + base + ' » rangé : OPEN 1,8,2,"' + base + '" pour le lire.'); };
     r.readAsArrayBuffer(f);
   } else if (ext === 'bas' || ext === 'txt') {
-    lireTexte(f, t => { zone.value = t; avert.textContent = ''; fen.showModal(); });
+    U.lireTexte(f, t => U.ouvrirCollage(t));
   } else if (ext === 's' || ext === 'asm') {
-    lireTexte(f, t => { asmSource.value = t; if (document.getElementById('pAssembleur').hidden) document.querySelector('[data-panneau=pAssembleur]').click(); });
+    U.lireTexte(f, U.ouvrirSource);
   } else if (/^(png|jpe?g|gif|webp|bmp|avif)$/.test(ext)) ouvrirImage(f);
   else ouvrirEtendue(f, /^(wav|mp3|ogg|oga|flac|aif|aiff|m4a)$/.test(ext));
 }
@@ -3129,7 +3387,7 @@ document.getElementById('etCharger').addEventListener('click', () => {
     if (estSon) {
       try {
         const AC = window.AudioContext || window.webkitAudioContext;
-        const ac = audio || new AC();
+        const ac = U.sortieSon().audio || new AC();
         const buf = await ac.decodeAudioData(r.result.slice(0));
         const n = Math.ceil(buf.duration * freq);
         const off = new OfflineAudioContext(1, n, freq);
@@ -3152,7 +3410,47 @@ document.getElementById('etCharger').addEventListener('click', () => {
   r.readAsArrayBuffer(fichierEt);
 });
 
-// publier : une page autonome avec le programme en mémoire
+U.bus.on('fichiers:change', listerFichiers);
+U.bus.on('panneau:ouvert', id => { if (id === 'pFichiers') listerFichiers(); });
+listerFichiers();
+Object.assign(U, {listerFichiers, recevoirFichier, etendue});
+})();
+
+</script>
+<script data-r65="studio">
+// ui/publier.js — REBOOT 65 (studio) : publier une œuvre.
+// La page publiée est le lecteur : la page actuelle sans ce qui sert seulement
+// au studio (scripts marqués data-r65="studio", éléments marqués data-studio).
+// © 2026 ENTROPIE, licence MIT.
+(function () {
+'use strict';
+const U = window.R65UI, m = U.m;
+
+// la page du lecteur, à partir de la page telle qu'elle est arrivée ;
+// oeuvre : l'objet placé dans window.REBOOT65_OEUVRE (ou rien)
+function pageLecteur(titre, oeuvre) {
+  // U.SOURCE_PAGE est la page copiée par ui/noyau.js, avant toute modification ;
+  // elle s'arrête aux scripts déjà lus à ce moment-là. Les scripts du lecteur
+  // sont donc repris ici, tous et dans l'ordre, dans la page chargée (le texte
+  // d'un script ne change pas quand il s'exécute).
+  const doc = new DOMParser().parseFromString(U.SOURCE_PAGE, 'text/html');
+  doc.querySelectorAll('[data-studio], script[data-r65], script#oeuvre').forEach(e => e.remove());
+  for (const s of document.querySelectorAll('script[data-r65="lecteur"]')) {
+    const c = doc.createElement('script');
+    c.setAttribute('data-r65', 'lecteur');
+    c.textContent = s.textContent;
+    doc.body.appendChild(c);
+  }
+  doc.title = titre;
+  if (oeuvre) {
+    const s = doc.createElement('script');
+    s.id = 'oeuvre';
+    s.textContent = 'window.REBOOT65_OEUVRE = ' + JSON.stringify(oeuvre).replace(/</g, '\\u003c') + ';';
+    doc.body.insertBefore(s, doc.body.firstChild);
+  }
+  return '<!DOCTYPE html>\n' + doc.documentElement.outerHTML;
+}
+
 const fenPub = document.getElementById('fenPublier');
 document.getElementById('publier').addEventListener('click', () => {
   const deb = m.ram[0x28] | m.ram[0x29] << 8, fin = m.ram[0x2A] | m.ram[0x2B] << 8;
@@ -3170,122 +3468,45 @@ document.getElementById('pubCreer').addEventListener('click', () => {
   const titre = document.getElementById('pubTitre').value.trim() || 'REBOOT 65';
   const oeuvre = {
     titre, lancer: document.getElementById('pubLancer').checked, seul: document.getElementById('pubSeul').checked,
-    debut: deb, programme: octetsEnBase64(m.ram.slice(deb, fin))
+    debut: deb, programme: U.octetsEnBase64(m.ram.slice(deb, fin))
   };
   if (document.getElementById('pubEtendue').checked) {
     const a = Math.max(0, Math.min(0x1FFFFF, parseInt(document.getElementById('pubEtDebut').value, 10) || 0));
     const n = Math.max(0, Math.min(0x200000 - a, parseInt(document.getElementById('pubEtLong').value, 10) || 0));
-    oeuvre.etendue = {adresse: a, donnees: octetsEnBase64(m.xram.slice(a, a + n))};
+    oeuvre.etendue = {adresse: a, donnees: U.octetsEnBase64(m.xram.slice(a, a + n))};
   }
-  // (les balises sont coupées en morceaux pour ne pas apparaître telles quelles dans ce script)
-  const OUV = '<scr' + 'ipt id="oeu' + 'vre">', FERM = '</scr' + 'ipt>';
-  let page = SOURCE_PAGE;
-  const i0 = page.indexOf(OUV);
-  if (i0 >= 0) page = page.slice(0, i0) + page.slice(page.indexOf(FERM, i0) + FERM.length);
-  const esc = t => t.replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
-  page = page.replace(/<title>[\s\S]*?<\/title>/, '<title>' + esc(titre) + '</title>');
-  page = page.replace(/<body([^>]*)>/, (t) => t + '\n' + OUV + 'window.REBOOT65_OEUVRE = ' + JSON.stringify(oeuvre).replace(/</g, '\\u003c') + ';' + FERM);
+  const page = pageLecteur(titre, oeuvre);
   const nom = titre.normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[^A-Za-z0-9 _.-]/g, '').trim().replace(/\s+/g, '-') || 'oeuvre';
-  telecharger(nom + '.html', page, 'text/html;charset=utf-8');
+  U.telecharger(nom + '.html', page, 'text/html;charset=utf-8');
   fenPub.close();
 });
 
-// ---- souris et toucher : position en pixels de la machine, boutons
-function suivreSouris(e) {
-  const r = ecran.getBoundingClientRect();
-  m.souris.x = Math.max(0, Math.min(L - 1, Math.floor((e.clientX - r.left) / r.width * L)));
-  m.souris.y = Math.max(0, Math.min(H - 1, Math.floor((e.clientY - r.top) / r.height * H)));
-}
-ecran.addEventListener('pointermove', suivreSouris);
-ecran.addEventListener('pointerdown', e => {
-  suivreSouris(e);
-  m.souris.boutons |= e.button === 2 ? 2 : e.button === 1 ? 4 : 1;
-  if (e.pointerType !== 'mouse') ecran.setPointerCapture(e.pointerId);
-});
-window.addEventListener('pointerup', e => { m.souris.boutons &= ~(e.button === 2 ? 2 : e.button === 1 ? 4 : 1); });
-ecran.addEventListener('contextmenu', e => e.preventDefault());
-ecran.style.touchAction = 'none';
+U.pageLecteur = pageLecteur;
+})();
 
-// ---- affichage
-// L'image est prise au début de chaque image de la machine (50 par seconde),
-// comme le ferait un vrai écran au retour de trame : on ne montre jamais un
-// dessin à moitié fait, et chaque image de la machine compte une fois.
-const vue = {img: new Uint8Array(PAGE), pal: new Uint8Array(768), n: 0};
-const fileVideo = [];                         // images en attente pour la vidéo
-m.surImage = () => {
-  vue.img.set(m.imageAffichee()); vue.pal.set(m.palette); vue.n++;
-  if (toileVideo) {
-    if (fileVideo.length > 5) fileVideo.shift();   // retard trop grand : on rattrape
-    fileVideo.push({img: vue.img.slice(), pal: vue.pal.slice()});
-  }
-};
-// convertit une image (numéros de couleur + palette) en pixels, avec le curseur
-function rendre(img, pal, dest, curseur) {
-  for (let i = 0; i < 256; i++) pal32[i] = 0xFF000000 | (pal[i*3+2] << 16) | (pal[i*3+1] << 8) | pal[i*3];
-  for (let i = 0; i < PAGE; i++) dest[i] = pal32[img[i]];
-  const con = m.con;
-  if (curseur && !m.volet.actif && (con.edition || con.curseurVisible) && (Math.floor(performance.now() / 400) & 1) === 0 && m.pageVue === m.pageDessin) {
-    const k = con.row * COLS + con.col, code = con.ch[k];
-    const f = pal32[con.bg[k]], b = pal32[con.fg[k]];
-    for (let y = 0; y < 10; y++) {
-      const bits = m.police[code * 10 + y];
-      const o = (con.row * 10 + y) * L + con.col * 8;
-      for (let x = 0; x < 8; x++) dest[o + x] = (bits & (0x80 >> x)) ? f : b;
-    }
-  }
-}
-function dessiner() {
-  rendre(vue.img, vue.pal, pixels, true);
-  ctxT.putImageData(image, 0, 0);
-  ctx.imageSmoothingEnabled = false;
-  ctx.drawImage(tampon, 0, 0, ecran.width, ecran.height);
-}
-// vidéo : une image de la vidéo par image de la machine, à intervalles réguliers
-// de 20 ms (et non au rythme de l'écran de l'ordinateur, souvent 60 Hz)
-const tamponV = document.createElement('canvas'); tamponV.width = L; tamponV.height = H;
-const ctxTV = tamponV.getContext('2d'), imageV = ctxTV.createImageData(L, H), pixelsV = new Uint32Array(imageV.data.buffer);
-let derniereV = null;
-function imageVideo() {
-  const f = fileVideo.shift() || derniereV;   // rien de neuf : on répète la précédente
-  if (!f) return;
-  derniereV = f;
-  rendre(f.img, f.pal, pixelsV, true);
-  ctxTV.putImageData(imageV, 0, 0);
-  const cv = toileVideo.getContext('2d');
-  cv.imageSmoothingEnabled = false;
-  cv.drawImage(tamponV, 0, 0, toileVideo.width, toileVideo.height);
-}
+</script>
+<script data-r65="lecteur">
+// ui/demarrage.js — REBOOT 65 (lecteur) : dernier module chargé. Bouton
+// Réinitialiser, boucle d'exécution, démarrage de la machine.
+// © 2026 ENTROPIE, licence MIT.
+(function () {
+'use strict';
+const U = window.R65UI, m = U.m, saisie = U.saisie;
 
+document.getElementById('reinit').addEventListener('click', () => { m.reset(); U.bus.emit('machine:reset'); saisie.focus(); });
+
+// Le temps de la machine avance du temps écoulé dans le navigateur
+// (au plus 100 ms d'un coup : si la page a été suspendue, la machine ne rattrape pas).
 let avant = performance.now();
 function boucle(t) {
   let dt = t - avant; avant = t;
   if (dt > 100) dt = 100;
   if (dt > 0) m.executer(Math.round(8000 * dt));
-  dessiner();
+  U.dessiner();
   requestAnimationFrame(boucle);
 }
-// ---- page d'œuvre publiée : démarrage au premier clic
-const OE = window.REBOOT65_OEUVRE;
-function injecterOeuvre() {
-  if (!m.con.edition) { setTimeout(injecterOeuvre, 50); return; }
-  const prog = base64EnOctets(OE.programme), deb = m.ram[0x28] | m.ram[0x29] << 8;
-  m.ram.set(prog, deb);
-  const fin = deb + prog.length;
-  m.ram[0x2A] = fin & 255; m.ram[0x2B] = fin >> 8;
-  if (OE.etendue) m.xram.set(base64EnOctets(OE.etendue.donnees), OE.etendue.adresse);
-  if (OE.lancer) coller('RUN\n');
-}
-if (OE) {
-  document.title = OE.titre;
-  if (OE.seul) document.body.classList.add('oeuvre');
-  const voile = document.getElementById('voile');
-  voile.hidden = false;
-  voile.addEventListener('click', () => {
-    voile.hidden = true; demarrerSon(); m.reset(); injecterOeuvre(); saisie.focus();
-  });
-}
-listerFichiers();
 m.reset();
+U.bus.emit('page:prete');
 saisie.focus();
 requestAnimationFrame(boucle);
 })();
